@@ -1,5 +1,5 @@
 # The PUBLISHED package, never this working tree. `scripts/run.py` reads the constraint
 # from here, resolves it against PyPI, and skips the whole run when nothing satisfies it.
-vpndetection>=5.0,<6
+vpndetection>=6.0,<7
 
 pytest>=8.0

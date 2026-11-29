@@ -15,7 +15,7 @@ import httpx
 import pytest
 from tiers import Rung
 
-from vpndetection import AsyncVPNDetection, Result, VPNDetection
+from vpndetection import AsyncVPNDetection, Result, VPNDetection, VPNDetectionError
 
 STAGING = "https://api-staging.vpndetection.io"
 
@@ -299,6 +299,9 @@ class Answer:
     rung: Rung
     result: Result
     carried_key: bool
+    # A key whose organization's lookups with every field are used is answered the basics
+    # with `cap_reached` true, and the call raises `quota_exceeded` carrying them as `result`.
+    capped: bool = False
 
     @property
     def raw(self) -> dict[str, Any]:
@@ -318,11 +321,16 @@ def answer_for(rung: Rung) -> Answer:
     """
     if rung.tier not in _answers:
         client, recorder = client_for(rung)
+        capped = False
         try:
             result = client.lookup(PROBE)
+        except VPNDetectionError as err:
+            assert_capped(err)
+            assert err.result is not None
+            result, capped = err.result, True
         finally:
             client.close()
-        answer = Answer(rung=rung, result=result, carried_key=recorder.carried_key())
+        answer = Answer(rung=rung, result=result, carried_key=recorder.carried_key(), capped=capped)
         # Checked here rather than in one test, so no comparison anywhere can be made
         # against a tier that silently ran unauthenticated: an empty or unsent key answers
         # the keyless shape, which satisfies every containment check vacuously.
@@ -330,6 +338,16 @@ def answer_for(rung: Rung) -> Answer:
             pytest.fail(f"{rung.tier}: the key never reached the wire")
         _answers[rung.tier] = answer
     return _answers[rung.tier]
+
+
+def assert_capped(err: VPNDetectionError) -> None:
+    """What a key past its organization's lookups with every field raises: `quota_exceeded`,
+    status 200, never retried, carrying the basics as `result`."""
+    assert (err.kind, err.status, err.retryable) == ("quota_exceeded", 200, False), repr(err)
+    assert err.result is not None, "a capped answer's error carries it as `result`"
+    assert err.result.cap_reached is True, "the carried answer says it is capped"
+    assert err.result.raw.get("cap_reached") is True
+    assert err.result.is_vpn is None and "is_vpn" not in err.result.raw, "the basics: no is_vpn"
 
 
 def assert_served_by_tier(answer: Answer) -> None:
@@ -348,22 +366,22 @@ def assert_shape(tier: str, result: Result) -> None:
     """
     raw = result.raw
     assert isinstance(raw.get("ip"), str), f"{tier}: ip is {raw.get('ip')!r}, want a string"
-    # `is_vpn` is on every answer but a free key's past its organization's full answers for the
-    # day, which says so with `trial_expired`: it reads False there, and `raw` was without it.
-    if "is_vpn" in raw or raw.get("trial_expired") is not True:
+    # `is_vpn` is on every answer but the basics, one with `cap_reached` true: it reads None
+    # there, never False, and `raw` is without it.
+    if "is_vpn" in raw or raw.get("cap_reached") is not True:
         assert isinstance(raw.get("is_vpn"), bool), (
             f"{tier}: is_vpn is {raw.get('is_vpn')!r}, and it is on every answer but the basics"
         )
-    assert result.is_vpn is raw.get("is_vpn", False), f"{tier}: is_vpn did not survive the mapping"
+    assert result.is_vpn is raw.get("is_vpn"), f"{tier}: is_vpn did not survive the mapping"
 
-    # The AS's `type` is a paid plan's member: an answer without it is read, with the type
-    # empty, and one with it is read as served. Neither is required, so a run passes whether
-    # the plan serves it or not.
+    # The AS's `type` is on a full answer: the basics leave it out, and it reads None there,
+    # never the empty string, while one served is read as served. Neither is required, so a
+    # run passes whether the plan serves it or not.
     asn = raw.get("asn")
     if isinstance(asn, dict):
         assert isinstance(asn.get("type", ""), str), f"{tier}: asn.type is {asn.get('type')!r}"
         assert result.asn is not None, f"{tier}: asn was served and the client dropped it"
-        assert result.asn.type == asn.get("type", ""), f"{tier}: asn.type did not survive"
+        assert result.asn.type == asn.get("type"), f"{tier}: asn.type did not survive"
 
     for name, spec in MEMBERS.items():
         flag = f"is_{name}"
