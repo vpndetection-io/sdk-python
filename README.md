@@ -17,7 +17,7 @@ Requires Python 3.11 or newer. Type hints are included, and the package ships `p
 
 ## Usage
 
-**No API key needed to start.** Unlimited, the free plan, answers `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status, with no daily or monthly cap, with a key or without one.
+**Lookups need no API key to try.** The free plan answers each address's first lookups of the day without one. A free API key answers your organization's first lookups each day with every field, and the basics with no cap. The Data plan answers every field on every lookup. The basics are `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status; a free key past its organization's full answers for the day gets them without `is_vpn`.
 
 ```python
 from vpndetection import VPNDetection
@@ -39,7 +39,7 @@ with VPNDetection() as client:
 
 ### With an API key
 
-A paid plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address), the AS's `type` (isp, hosting, education, government or business), city-level `location`, the `company` and the `abuse` contact, and the provider (its ID and its name), confidence and last-seen detail behind each flag. Its quotas differ only in how many lookups they include, and a free account tries every field. Create a key in the [console](https://app.vpndetection.io), then pass it in:
+A paid plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address), the AS's `type` (isp, hosting, education, government or business), city-level `location`, the `company` and the `abuse` contact, and the provider (its ID and its name), confidence and last-seen detail behind each flag. Its quotas differ only in how many lookups they include. Create a key in the [console](https://app.vpndetection.io), then pass it in:
 
 ```python
 import os
@@ -87,7 +87,7 @@ print(acct.usage.requests)    # 580
 print(acct.usage.window_end)  # when the allowance resets
 ```
 
-Usage counts against the anniversary of your subscription on a paid plan, not the calendar month and not the billing period, and against its organization's trial of every field on the free plan; it is the same number a lookup is gated on. `hard_limit` is `None` on an uncapped plan, which is not the same as zero.
+Usage counts against the anniversary of your subscription on a paid plan, not the calendar month and not the billing period, and against the UTC day's lookups answered with every field on the free plan; it is the same number a lookup is gated on. `hard_limit` is `None` on an uncapped plan, which is not the same as zero.
 
 Both are on the async client too: `await client.my_ip()` and `await client.my_entitlement()`.
 
@@ -115,7 +115,7 @@ results = client.lookup_batch(many_ips, concurrency=4, retries=4, timeout=30)
 
 ### Is that crawler who it says it is?
 
-Pass the `User-Agent` the visitor sent, and on a paid plan the answer's `user_agent` says which client it names and whether this address is it: `verified` when its operator vouches for the address, `spoofed` when it does not, `unverifiable` for a bot nothing published can confirm, and `not_bot` for a browser, an app or a script. A batch takes a map from address to agent, and an address with none sends none. Unlimited, without a key or past a free key's trial, never carries `user_agent`.
+Pass the `User-Agent` the visitor sent, and on a paid plan the answer's `user_agent` says which client it names and whether this address is it: `verified` when its operator vouches for the address, `spoofed` when it does not, `unverifiable` for a bot nothing published can confirm, and `not_bot` for a browser, an app or a script. A batch takes a map from address to agent, and an address with none sends none. A lookup without a key, or a free key's past its organization's full answers for the day, never carries `user_agent`.
 
 ```python
 result = client.lookup("66.249.66.1", user_agent=request_user_agent)
@@ -202,7 +202,7 @@ result = client.lookup("45.83.91.1", timeout=2)
 
 **Changed in 5.3.0:** a timeout of 0 or less, NaN, infinity or a string used to be accepted, and then failed every call.
 
-Note that `rate_limited` and `quota_exceeded` both arrive as HTTP 429 and are not the same thing. A rate limit is when the API faces extreme traffic bursts and so retrying later works; but a spent quota needs your allowance raised or the window to roll over. The library retries rate limits for you, but not if your quota is exceeded.
+Note that `rate_limited` and `quota_exceeded` both arrive as HTTP 429 and are not the same thing. A rate limit is when the API faces extreme traffic bursts and so retrying later works; but a spent quota needs your allowance raised or the window to roll over. The library retries rate limits for you, but not if your quota is exceeded. A `429` without `Retry-After` is a spent allowance too: a lookup with no key past its address's lookups for the day, which a free API key answers past. It is sent once and raised as `quota_exceeded`, with the API's message.
 
 ### Database downloads
 
@@ -290,16 +290,17 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Fields your plan does not include
 
-Unlimited leaves out `is_hosting`, `is_cdn`, the four proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the AS's `type`, and of the detail behind each flag it answers only Tor's and relay's; a free-plan key's answer carries `trial_expired`, true once its trial is spent, and a paid key's carries `cap_reached`, true once its organization's overage cap is reached and the answer has Unlimited's. Those are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". The exception is `asn.type`, which stays a plain `str` and reads `""` when the answer leaves it out: `result.raw["asn"]` tells a served type from a missing one.
+The free plan leaves out `is_hosting`, `is_cdn`, the four proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the AS's `type`, and of the detail behind each flag it answers only Tor's and relay's. A free-plan key's answer carries `trial_expired`: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics. A paid key's carries `cap_reached`, true once its organization's overage cap is reached and the answer has the basics and `is_vpn`. Those are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". The exceptions are `asn.type` and `is_vpn`, which stay plain types and read `""` and `False` when the answer leaves them out: `result.raw` tells a served one from a missing one. `is_vpn` is absent from a free key's answer past its organization's full answers for the day, when `trial_expired` is true, and the `False` it reads then means "not in this answer", never "not a VPN".
 
 ```python
 result.flagged("is_hosting")   # False rather than None on a plan without it
-result.is_hosting is None      # True on Unlimited: not in your plan
-result.is_bot is None          # True on Unlimited: not in your plan
-result.asn.type == ""          # True on Unlimited, which leaves it out
-"type" in result.raw["asn"]    # False on Unlimited: it was not in the answer
-result.trial_expired is True    # a free-plan key's trial is spent
-result.cap_reached is True      # a paid key past its overage cap
+result.is_hosting is None      # True on the free plan: not in your plan
+result.is_bot is None          # True on the free plan: not in your plan
+result.asn.type == ""          # True on the free plan, which leaves it out
+"type" in result.raw["asn"]    # False on the free plan: it was not in the answer
+result.trial_expired is True   # a free key's full answers for the day are used up
+"is_vpn" in result.raw         # False then: result.is_vpn reads False, "not in this answer"
+result.cap_reached is True     # a paid key past its overage cap
 ```
 
 ## Other Libraries
