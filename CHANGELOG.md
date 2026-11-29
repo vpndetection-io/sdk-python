@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 5.25.0 - 2026-11-29
+
+### Features
+
+- Read an answer without is_vpn: a free key past its day's full answers ([`642166f`](https://github.com/vpndetection-io/sdk-python/commit/642166f6044f8a566b2381c8a8eab561034c43cf))
+
 ## 5.24.0 - 2026-11-27
 
 ### Features

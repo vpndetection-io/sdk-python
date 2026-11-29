@@ -62,7 +62,7 @@ from .models import (
     WebDetail,
 )
 
-__version__ = "5.24.0"
+__version__ = "5.25.0"
 
 __all__ = [
     "DATABASE_FORMATS",
