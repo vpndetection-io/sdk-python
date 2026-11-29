@@ -103,16 +103,17 @@ def sync_detailed(
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
     there. An overage cap reached part way through answers the remaining
-    entries with Unlimited's fields and `cap_reached` `true`, in `results`.
+    entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
 
     The call itself fails only for the reasons below, and a `429` on the
-    call always carries `Retry-After`: the batch is admitted or refused
-    whole by the rate limit, never per entry.
+    call carries `Retry-After` unless a lookup with no key is past its
+    address's daily allowance: the batch is admitted or refused whole,
+    never per entry.
 
     A batch needs a paid plan: without a key the call is refused with `401`,
     and with a key on the free plan with `402`, unless it names one address,
     which is answered as `GET /{ip}` would answer it, under the same rate
-    limit. Unlimited looks up one address at a time.
+    limit. The free plan looks up one address at a time.
 
     Args:
         body (BatchLookupRequest):
@@ -154,16 +155,17 @@ def sync(
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
     there. An overage cap reached part way through answers the remaining
-    entries with Unlimited's fields and `cap_reached` `true`, in `results`.
+    entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
 
     The call itself fails only for the reasons below, and a `429` on the
-    call always carries `Retry-After`: the batch is admitted or refused
-    whole by the rate limit, never per entry.
+    call carries `Retry-After` unless a lookup with no key is past its
+    address's daily allowance: the batch is admitted or refused whole,
+    never per entry.
 
     A batch needs a paid plan: without a key the call is refused with `401`,
     and with a key on the free plan with `402`, unless it names one address,
     which is answered as `GET /{ip}` would answer it, under the same rate
-    limit. Unlimited looks up one address at a time.
+    limit. The free plan looks up one address at a time.
 
     Args:
         body (BatchLookupRequest):
@@ -200,16 +202,17 @@ async def asyncio_detailed(
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
     there. An overage cap reached part way through answers the remaining
-    entries with Unlimited's fields and `cap_reached` `true`, in `results`.
+    entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
 
     The call itself fails only for the reasons below, and a `429` on the
-    call always carries `Retry-After`: the batch is admitted or refused
-    whole by the rate limit, never per entry.
+    call carries `Retry-After` unless a lookup with no key is past its
+    address's daily allowance: the batch is admitted or refused whole,
+    never per entry.
 
     A batch needs a paid plan: without a key the call is refused with `401`,
     and with a key on the free plan with `402`, unless it names one address,
     which is answered as `GET /{ip}` would answer it, under the same rate
-    limit. Unlimited looks up one address at a time.
+    limit. The free plan looks up one address at a time.
 
     Args:
         body (BatchLookupRequest):
@@ -249,16 +252,17 @@ async def asyncio(
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
     there. An overage cap reached part way through answers the remaining
-    entries with Unlimited's fields and `cap_reached` `true`, in `results`.
+    entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
 
     The call itself fails only for the reasons below, and a `429` on the
-    call always carries `Retry-After`: the batch is admitted or refused
-    whole by the rate limit, never per entry.
+    call carries `Retry-After` unless a lookup with no key is past its
+    address's daily allowance: the batch is admitted or refused whole,
+    never per entry.
 
     A batch needs a paid plan: without a key the call is refused with `401`,
     and with a key on the free plan with `402`, unless it names one address,
     which is answered as `GET /{ip}` would answer it, under the same rate
-    limit. Unlimited looks up one address at a time.
+    limit. The free plan looks up one address at a time.
 
     Args:
         body (BatchLookupRequest):

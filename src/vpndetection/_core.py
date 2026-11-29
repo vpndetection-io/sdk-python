@@ -41,7 +41,7 @@ DEFAULT_CONCURRENCY = 8
 DEFAULT_RETRIES = 2
 DEFAULT_CACHE_MAX_SIZE = 10_000
 DEFAULT_CACHE_TTL = 3600.0
-# The longest a spent trial's or a reached cap's answer is cached, in seconds.
+# The longest an answer past the day's full answers, or past a reached cap, is cached (seconds).
 REDUCED_TTL = 60.0
 DEFAULT_TIMEOUT = 30.0
 DEFAULT_DOWNLOADS_LIMIT = 50
@@ -805,10 +805,10 @@ class Cache:
     shape. The lock is not optional, because the sync batch drives lookups from a thread
     pool and `TLRUCache` is not thread-safe.
 
-    A reduced answer, a spent trial's or a reached cap's, can change as soon as the
-    organization's trial, plan or cap does, so it stays a minute at most rather than the
-    TTL. It is still cached, or a busy process would send every repeat of an address to
-    the API.
+    A reduced answer, one past the day's full answers or past a reached cap, can change as
+    soon as the organization's day, plan or cap does, so it stays a minute at most rather
+    than the TTL. It is still cached, or a busy process would send every repeat of an
+    address to the API.
     """
 
     def __init__(

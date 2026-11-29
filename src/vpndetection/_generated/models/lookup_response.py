@@ -34,20 +34,22 @@ T = TypeVar("T", bound="LookupResponse")
 @_attrs_define
 class LookupResponse:
     """The union of every tier's answer. Every answer carries `ip`, `is_bogon`,
-    `is_vpn`, the Tor and relay members, `is_anycast`, `hostname`, `location` and
-    `asn`, with or without a key;
+    the Tor and relay members, `is_anycast`, `hostname`, `location` and
+    `asn`, with or without a key, and `is_vpn` all but a free-plan key's past
+    its day's full answers;
     each remaining field is present when your tier includes it, and absent
     otherwise. A client that must work across plans should treat an absent
     flag as unknown rather than as `false`.
 
         Attributes:
             ip (str): The address that was looked up, normalized. Example: 1.1.1.1.
-            is_vpn (bool): Whether the address is VPN infrastructure. Keys off presence in the
-                VPN dataset, so an unattributed range with no provider is still
-                `true`.
             is_bogon (bool | Unset): Whether the address is reserved space (RFC 1918, loopback, link-local,
                 documentation ranges and their IPv6 equivalents), answered from the
                 address alone. Every answer, with or without a key.
+            is_vpn (bool | Unset): Whether the address is VPN infrastructure. Keys off presence in the
+                VPN dataset, so an unattributed range with no provider is still
+                `true`. Absent from a free-plan key's answer past its day's full
+                answers.
             is_hosting (bool | Unset): Whether the address belongs to a hosting or cloud provider. On a paid plan.
             is_relay (bool | Unset): Whether the address is privacy relay or enterprise web gateway egress, such as iCloud
                 Private Relay or Zscaler. Every answer, with or without a key.
@@ -151,18 +153,18 @@ class LookupResponse:
                 strings where no record covers the address.
             user_agent (UserAgentVerdict | Unset):
             trial_expired (bool | Unset): On every answer to a key on the free plan, and on no other: `false`
-                while its organization's trial of every field lasts, `true` once the
-                answer has Unlimited's.
+                while its organization's lookups of the UTC day answer every field,
+                `true` once those are used up and the answer has the basics.
             cap_reached (bool | Unset): On every answer to a key on a paid plan, and on no other: `false`
                 while the answer has every field, `true` once its organization's
-                overage cap is reached and the answer has Unlimited's. Lookups
+                overage cap is reached and the answer has the basics and `is_vpn`. Lookups
                 answered past the cap are not billed; raising or removing the cap in
                 Billing turns it `false` again.
     """
 
     ip: str
-    is_vpn: bool
     is_bogon: bool | Unset = UNSET
+    is_vpn: bool | Unset = UNSET
     is_hosting: bool | Unset = UNSET
     is_relay: bool | Unset = UNSET
     is_tor: bool | Unset = UNSET
@@ -210,9 +212,9 @@ class LookupResponse:
     def to_dict(self) -> dict[str, Any]:
         ip = self.ip
 
-        is_vpn = self.is_vpn
-
         is_bogon = self.is_bogon
+
+        is_vpn = self.is_vpn
 
         is_hosting = self.is_hosting
 
@@ -350,11 +352,12 @@ class LookupResponse:
         field_dict.update(
             {
                 "ip": ip,
-                "is_vpn": is_vpn,
             }
         )
         if is_bogon is not UNSET:
             field_dict["is_bogon"] = is_bogon
+        if is_vpn is not UNSET:
+            field_dict["is_vpn"] = is_vpn
         if is_hosting is not UNSET:
             field_dict["is_hosting"] = is_hosting
         if is_relay is not UNSET:
@@ -465,9 +468,9 @@ class LookupResponse:
         d = dict(src_dict)
         ip = d.pop("ip")
 
-        is_vpn = d.pop("is_vpn")
-
         is_bogon = d.pop("is_bogon", UNSET)
+
+        is_vpn = d.pop("is_vpn", UNSET)
 
         is_hosting = d.pop("is_hosting", UNSET)
 
@@ -667,8 +670,8 @@ class LookupResponse:
 
         lookup_response = cls(
             ip=ip,
-            is_vpn=is_vpn,
             is_bogon=is_bogon,
+            is_vpn=is_vpn,
             is_hosting=is_hosting,
             is_relay=is_relay,
             is_tor=is_tor,

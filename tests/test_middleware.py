@@ -208,7 +208,7 @@ ASN_ANSWER = {
     "country": "US",
     "rpki_status": "valid",
 }
-UNLIMITED_BODY = {"ip": PUBLIC_IP, "is_vpn": True, "asn": ASN_ANSWER}
+FREE_BODY = {"ip": PUBLIC_IP, "is_vpn": True, "asn": ASN_ANSWER}
 PAID_BODY = {"ip": PUBLIC_IP, "is_vpn": True, "asn": {**ASN_ANSWER, "type": "hosting"}}
 
 
@@ -226,9 +226,7 @@ def test_a_condition_on_the_asn_type_never_matches_an_answer_that_lacks_it(
     condition: Any,
 ) -> None:
     warnings: list[str] = []
-    core = _core(
-        client=_serving(UNLIMITED_BODY), block_condition=condition, on_warn=warnings.append
-    )
+    core = _core(client=_serving(FREE_BODY), block_condition=condition, on_warn=warnings.append)
 
     lookup = core.evaluate(Req())
 
@@ -259,7 +257,7 @@ def test_the_same_condition_blocks_an_answer_that_carries_the_type() -> None:
 
 def test_a_condition_on_the_asn_type_raises_on_request_and_can_be_silenced() -> None:
     strict = _core(
-        client=_serving(UNLIMITED_BODY),
+        client=_serving(FREE_BODY),
         block_condition={"asn": {"type": "hosting"}},
         on_missing_field="raise",
     )
@@ -270,7 +268,7 @@ def test_a_condition_on_the_asn_type_raises_on_request_and_can_be_silenced() -> 
         raise AssertionError("ignore must not warn")
 
     quiet = _core(
-        client=_serving(UNLIMITED_BODY),
+        client=_serving(FREE_BODY),
         block_condition={"asn": {"type": "hosting"}},
         on_missing_field="ignore",
         on_warn=fail,
@@ -280,7 +278,7 @@ def test_a_condition_on_the_asn_type_raises_on_request_and_can_be_silenced() -> 
 
 
 def test_a_cached_answer_still_knows_the_asn_type_was_left_out() -> None:
-    stub = Stub({PUBLIC_IP: {"body": UNLIMITED_BODY}})
+    stub = Stub({PUBLIC_IP: {"body": FREE_BODY}})
     client = VPNDetection(retries=0, transport=stub.transport)
     warnings: list[str] = []
     core = _core(client=client, block_condition={"asn": {"type": ""}}, on_warn=warnings.append)
@@ -298,7 +296,7 @@ def test_a_cached_answer_still_knows_the_asn_type_was_left_out() -> None:
 def test_the_async_core_reads_the_asn_type_as_left_out_too() -> None:
     async def evaluate() -> tuple[Lookup | None, list[str]]:
         warnings: list[str] = []
-        stub = Stub({PUBLIC_IP: {"body": UNLIMITED_BODY}})
+        stub = Stub({PUBLIC_IP: {"body": FREE_BODY}})
         async with AsyncVPNDetection(cache=False, retries=0, transport=stub.transport) as client:
             core: AsyncCore[Req] = AsyncCore(
                 Options(
@@ -318,7 +316,7 @@ def test_the_async_core_reads_the_asn_type_as_left_out_too() -> None:
 
 
 def test_a_type_built_by_hand_is_a_value_whatever_the_answer_it_replaces_carried() -> None:
-    result = to_result(UNLIMITED_BODY)
+    result = to_result(FREE_BODY)
     assert result.asn is not None
     assert missing_members({"asn": {"type": "hosting"}}, result) == ["asn.type"]
     assert matches({"asn": {"type": "hosting"}}, result) is False
@@ -329,6 +327,118 @@ def test_a_type_built_by_hand_is_a_value_whatever_the_answer_it_replaces_carried
 
     bare = Result(ip=PUBLIC_IP, is_vpn=True, asn=result.asn)
     assert missing_members({"asn": {"type": "hosting"}}, bare) == []
+
+
+# A free-plan key past its organization's full answers for the day gets the basics, with no
+# `is_vpn`, which the type reads as false. The core knows the answer left it out, so a condition
+# on it never matches and is a plan gap, never a false, and a cached answer says so too.
+BASICS_BODY = {"ip": PUBLIC_IP, "is_relay": False, "is_tor": False, "trial_expired": True}
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        {"is_vpn": True},
+        [{"is_hosting": True}, {"is_vpn": True}],
+        {"is_vpn": True, "is_tor": False},
+    ],
+    ids=["the verdict", "one of two", "with a term the answer carries"],
+)
+def test_a_condition_on_is_vpn_never_matches_an_answer_that_lacks_it(condition: Any) -> None:
+    warnings: list[str] = []
+    core = _core(client=_serving(BASICS_BODY), block_condition=condition, on_warn=warnings.append)
+
+    lookup = core.evaluate(Req())
+
+    assert lookup is not None and lookup.error is None
+    assert lookup.result is not None and lookup.result.trial_expired is True, "the answer is read"
+    assert lookup.result.is_vpn is False
+    assert lookup.blocked is False
+    assert len(warnings) == 1 and "is_vpn" in warnings[0], warnings
+
+
+def test_a_condition_on_is_vpn_blocks_an_answer_that_carries_it() -> None:
+    warnings: list[str] = []
+    for served, blocked in ((True, True), (False, False)):
+        core = _core(
+            client=_serving({"ip": PUBLIC_IP, "is_vpn": served}),
+            block_condition={"is_vpn": True},
+            on_warn=warnings.append,
+        )
+        lookup = core.evaluate(Req())
+        assert lookup is not None and lookup.blocked is blocked, served
+    assert warnings == [], "a served is_vpn is no plan gap"
+
+
+def test_a_condition_on_is_vpn_raises_on_request_and_can_be_silenced() -> None:
+    strict = _core(
+        client=_serving(BASICS_BODY), block_condition={"is_vpn": True}, on_missing_field="raise"
+    )
+    with pytest.raises(ValueError, match="is_vpn"):
+        strict.evaluate(Req())
+
+    def fail(_: str) -> None:
+        raise AssertionError("ignore must not warn")
+
+    quiet = _core(
+        client=_serving(BASICS_BODY),
+        block_condition={"is_vpn": True},
+        on_missing_field="ignore",
+        on_warn=fail,
+    )
+    lookup = quiet.evaluate(Req())
+    assert lookup is not None and lookup.blocked is False
+
+
+def test_a_cached_answer_still_knows_is_vpn_was_left_out() -> None:
+    stub = Stub({PUBLIC_IP: {"body": BASICS_BODY}})
+    client = VPNDetection(retries=0, transport=stub.transport)
+    warnings: list[str] = []
+    core = _core(client=client, block_condition={"is_vpn": True}, on_warn=warnings.append)
+
+    first = core.evaluate(Req())
+    second = core.evaluate(Req())
+
+    assert len(stub.calls) == 1, "the second lookup was the cache's"
+    for lookup in (first, second):
+        assert lookup is not None and lookup.blocked is False
+    assert len(warnings) == 1, "warned once, as for any member the plan lacks"
+    assert "is_vpn" in warnings[0]
+
+
+def test_the_async_core_reads_is_vpn_as_left_out_too() -> None:
+    async def evaluate() -> tuple[Lookup | None, list[str]]:
+        warnings: list[str] = []
+        stub = Stub({PUBLIC_IP: {"body": BASICS_BODY}})
+        async with AsyncVPNDetection(cache=False, retries=0, transport=stub.transport) as client:
+            core: AsyncCore[Req] = AsyncCore(
+                Options(
+                    client=client,
+                    block_condition={"is_vpn": True},
+                    on_warn=warnings.append,
+                ),
+                SELECTORS.default,
+            )
+            return await core.evaluate(Req()), warnings
+
+    lookup, warnings = asyncio.run(evaluate())
+
+    assert lookup is not None and lookup.blocked is False
+    assert lookup.result is not None and lookup.result.trial_expired is True
+    assert len(warnings) == 1 and warnings[0].startswith("block_condition names is_vpn")
+
+
+def test_an_is_vpn_built_by_hand_is_a_value_whatever_the_answer_it_replaces_carried() -> None:
+    result = to_result(BASICS_BODY)
+    assert missing_members({"is_vpn": True}, result) == ["is_vpn"]
+    assert matches({"is_vpn": True}, result) is False
+
+    built = dataclasses.replace(result, is_vpn=True)
+    assert missing_members({"is_vpn": True}, built) == []
+    assert matches({"is_vpn": True}, built) is True
+
+    bare = Result(ip=PUBLIC_IP, is_vpn=False)
+    assert missing_members({"is_vpn": True}, bare) == []
 
 
 def test_selectors_read_what_they_say_they_read() -> None:

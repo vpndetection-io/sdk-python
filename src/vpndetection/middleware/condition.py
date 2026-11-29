@@ -50,14 +50,16 @@ def matches(condition: Conditions, result: Any) -> bool:
 
 def missing_members(condition: Conditions, result: Any) -> list[str]:
     """The members a condition names that this answer did not carry: a top-level member,
-    or a paid one inside an object every plan gets, by its path (``asn.type``).
+    ``is_vpn`` among them, or a paid one inside an object every plan gets, by its path
+    (``asn.type``).
 
     A field your plan does not include is absent rather than false, so a condition
     naming one can never match and the block would silently never fire. Gating is per
     top-level member, so a detail object present but empty is a real answer meaning the
-    flag is false, not a plan gap. Inside an object that is present, only a member the
-    type holds at its empty value (``asn.type``) is reported, and only when the answer as
-    served lacked it: the empty value is never read as one the answer carried.
+    flag is false, not a plan gap. A member the type holds at its empty value (``is_vpn``,
+    ``asn.type``) is reported only when the answer as served lacked it, and never read as
+    false or empty: ``is_vpn`` is left out of a free key's answer past its day's full
+    answers, and a condition on it is a plan gap there.
 
     A locally answered bogon needs no special case: it is synthesized in the widest
     shape, so every member is present and nothing reads as missing.
@@ -134,7 +136,7 @@ def _wire_of(raw: Any, member: str) -> Any:
 
 def _left_out(value: Any, member: str, raw: Any) -> bool:
     """Whether the served answer lacked a member the type holds at its empty value
-    (``asn.type``). The type reads the empty string either way, so only the answer as
+    (``is_vpn``, ``asn.type``). The type reads the empty string either way, so only the answer as
     served says; one with none (a bogon's, or a type built by hand) reads as it was built,
     and a value that is not the empty one is a value whatever the answer carried."""
     fields = getattr(value, "__dataclass_fields__", {})

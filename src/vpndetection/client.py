@@ -109,9 +109,10 @@ T = TypeVar("T")
 class VPNDetection:
     """A client for the VPNDetection API.
 
-    No API key is needed to start: without one a lookup is on Unlimited, the free plan,
-    answering `ip`, `is_vpn`, the Tor and relay members, `location` and `asn` with no daily or
-    monthly cap. A batch needs a paid plan.
+    Lookups need no API key to try: the free plan answers each address's first lookups of the
+    day without one. A free API key answers your organization's first lookups each day with
+    every field, and the basics with no cap. The Data plan answers every field on every
+    lookup. A batch needs a paid plan.
 
     The cache is per instance, so an answer is never shared between two clients holding
     different API keys and therefore entitled to different fields.
@@ -301,8 +302,7 @@ class VPNDetection:
 
         Usage counts against the ALLOWANCE WINDOW - on a paid plan the anniversary of
         the subscription, not the calendar month and not the billing period, and on the
-        free plan its trial of every field - and it is the same number a lookup is gated
-        on. It can lag by a few seconds, because requests are counted in memory and
+        free plan the UTC day - and it is the same number a lookup is gated on. It can lag by a few seconds, because requests are counted in memory and
         flushed in aggregate.
 
         Deliberately NOT cached: the whole point is what has been spent, and a cached

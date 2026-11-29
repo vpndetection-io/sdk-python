@@ -22,6 +22,7 @@ import pytest
 from helpers import ClientFactory
 
 from vpndetection import Asn, Result, VPNDetectionError, _core
+from vpndetection.middleware import missing_members
 
 LOOKUP = {"ip": "8.8.8.8", "is_vpn": False}
 
@@ -175,16 +176,19 @@ NOT_THE_APIS = {
 class Raw:
     """Answers every request with one status and body, and counts what reached it."""
 
-    def __init__(self, status: int, body: str) -> None:
+    def __init__(self, status: int, body: str, content_type: str = "text/html") -> None:
         self.paths: list[str] = []
         self.transport = httpx.MockTransport(self._handle)
         self._status = status
         self._body = body
+        self._content_type = content_type
 
     def _handle(self, request: httpx.Request) -> httpx.Response:
         self.paths.append(request.url.path)
         return httpx.Response(
-            self._status, content=self._body.encode(), headers={"content-type": "text/html"}
+            self._status,
+            content=self._body.encode(),
+            headers={"content-type": self._content_type},
         )
 
 
@@ -236,6 +240,10 @@ def test_a_4xx_whose_body_is_not_the_apis_is_classified_by_its_status_and_sent_o
 MALFORMED = {
     "a lookup's ip null": ("lookup", {**LOOKUP, "ip": None}),
     "a lookup's is_vpn a string": ("lookup", {**LOOKUP, "is_vpn": "yes"}),
+    "a lookup's is_vpn null": ("lookup", {**LOOKUP, "is_vpn": None}),
+    "a lookup's is_vpn a number": ("lookup", {**LOOKUP, "is_vpn": 1}),
+    "my_ip's is_vpn a string": ("my_ip", {**LOOKUP, "is_vpn": "yes"}),
+    "my_ip's is_vpn null": ("my_ip", {**LOOKUP, "is_vpn": None}),
     "a lookup's is_hosting a number": ("lookup", {**LOOKUP, "is_hosting": 1}),
     "my_ip's ip null": ("my_ip", {**LOOKUP, "ip": None}),
     "databases null": ("list", {"databases": None}),
@@ -391,9 +399,9 @@ def test_the_fixtures_above_read_as_answers(make_client: ClientFactory) -> None:
         assert origin.paths == [path]
 
 
-# Unlimited's answer carries the AS without its `type`, a paid plan's member (spec 2026.11.26).
+# The free plan's answer carries the AS without its `type`, a paid plan's member (spec 2026.11.26).
 # Each answer is read, so a keyless lookup does not fail the moment the API stops sending it.
-UNLIMITED_ASN: dict[str, Any] = {name: value for name, value in ASN.items() if name != "type"}
+FREE_ASN: dict[str, Any] = {name: value for name, value in ASN.items() if name != "type"}
 
 
 @pytest.mark.parametrize("call", ["lookup", "my_ip"])
@@ -401,7 +409,7 @@ def test_an_answer_whose_asn_lacks_the_type_is_read_with_the_type_empty(
     make_client: ClientFactory, call: str
 ) -> None:
     path, run = CALLS[call]
-    origin = Raw(200, json.dumps({**LOOKUP, "asn": UNLIMITED_ASN}))
+    origin = Raw(200, json.dumps({**LOOKUP, "asn": FREE_ASN}))
     client = make_client(transport=origin.transport, cache=False, retries=2)
 
     result = run(client)
@@ -421,7 +429,7 @@ def test_an_answer_whose_asn_lacks_the_type_is_read_with_the_type_empty(
 
 
 def test_a_batch_entry_whose_asn_lacks_the_type_is_read_too(make_client: ClientFactory) -> None:
-    body = {"results": {"8.8.8.8": {**LOOKUP, "asn": UNLIMITED_ASN}}}
+    body = {"results": {"8.8.8.8": {**LOOKUP, "asn": FREE_ASN}}}
     origin = Raw(200, json.dumps(body))
     client = make_client(transport=origin.transport, cache=False, retries=2)
 
@@ -462,6 +470,140 @@ def test_the_asn_keeps_the_type_and_the_constructor_it_had() -> None:
     assert typing.get_type_hints(Asn)["type"] is str
     assert Asn().type == ""
     assert Asn(15169, "Google LLC", "google.com", "hosting").type == "hosting"
+
+
+# A free-plan key past its organization's full answers for the day gets the basics: no `is_vpn`
+# and no AS `type`, and `trial_expired` true (spec 2026.11.28). Each answer is read, and `is_vpn`
+# keeps its type, a plain bool: one an answer leaves out reads False, and `raw` says whether the
+# answer carried it.
+BASICS: dict[str, Any] = {
+    "ip": "8.8.8.8",
+    "is_relay": False,
+    "is_tor": False,
+    "asn": FREE_ASN,
+    "trial_expired": True,
+}
+
+
+@pytest.mark.parametrize("call", ["lookup", "my_ip"])
+def test_an_answer_without_is_vpn_is_read_with_it_false_and_left_out(
+    make_client: ClientFactory, call: str
+) -> None:
+    path, run = CALLS[call]
+    origin = Raw(200, json.dumps(BASICS), "application/json")
+    client = make_client(transport=origin.transport, cache=False, retries=2)
+
+    result = run(client)
+
+    assert isinstance(result, Result), f"{call} answered {result!r}"
+    assert result.is_vpn is False
+    assert "is_vpn" not in result.raw, "raw is the answer as served"
+    assert result.trial_expired is True
+    assert result.flagged("is_vpn") is False
+    assert missing_members({"is_vpn": True}, result) == ["is_vpn"], "the core sees it left out"
+    assert origin.paths == [path], "a readable answer is never retried"
+
+
+def test_a_batch_entry_without_is_vpn_is_read_too(make_client: ClientFactory) -> None:
+    body = {"results": {"8.8.8.8": BASICS, "1.1.1.1": {"ip": "1.1.1.1", "is_vpn": True}}}
+    origin = Raw(200, json.dumps(body), "application/json")
+    client = make_client(transport=origin.transport, cache=False, retries=2)
+
+    answers = client.lookup_batch(["8.8.8.8", "1.1.1.1"])
+
+    basics, full = answers["8.8.8.8"], answers["1.1.1.1"]
+    assert isinstance(basics, Result) and isinstance(full, Result), repr(answers)
+    assert basics.is_vpn is False and "is_vpn" not in basics.raw
+    assert missing_members({"is_vpn": True}, basics) == ["is_vpn"]
+    assert full.is_vpn is True and missing_members({"is_vpn": True}, full) == []
+    assert origin.paths == ["/batch"]
+
+
+def test_a_batch_entry_whose_is_vpn_is_null_is_that_addresss_failure(
+    make_client: ClientFactory,
+) -> None:
+    body = {"results": {"8.8.8.8": {**LOOKUP, "is_vpn": None}, "1.1.1.1": BASICS}}
+    origin = Raw(200, json.dumps(body), "application/json")
+    client = make_client(transport=origin.transport, cache=False, retries=0)
+
+    answers = client.lookup_batch(["8.8.8.8", "1.1.1.1"])
+
+    assert isinstance(answers["8.8.8.8"], VPNDetectionError)
+    assert answers["8.8.8.8"].kind == "server_error"
+    assert isinstance(answers["1.1.1.1"], Result)
+
+
+@pytest.mark.parametrize("served", [True, False])
+def test_an_is_vpn_the_answer_carries_is_read_as_served(
+    make_client: ClientFactory, served: bool
+) -> None:
+    origin = Raw(200, json.dumps({**LOOKUP, "is_vpn": served}), "application/json")
+    client = make_client(transport=origin.transport, cache=False)
+
+    result = client.lookup("8.8.8.8")
+
+    assert result.is_vpn is served and result.raw["is_vpn"] is served
+    assert missing_members({"is_vpn": True}, result) == []
+
+
+def test_a_cached_answer_keeps_is_vpn_among_what_the_wire_left_out(
+    make_client: ClientFactory,
+) -> None:
+    origin = Raw(200, json.dumps(BASICS), "application/json")
+    client = make_client(transport=origin.transport)
+
+    first, second = client.lookup("8.8.8.8"), client.lookup("8.8.8.8")
+
+    assert origin.paths == ["/8.8.8.8"], "the second lookup was the cache's"
+    assert second is first
+    assert missing_members({"is_vpn": True}, second) == ["is_vpn"]
+
+
+def test_the_result_keeps_is_vpn_a_bool_at_the_place_it_had() -> None:
+    """A minor never moves a member of a public type: `is_vpn` stays a `bool` second in the
+    constructor, so a `Result` built by hand, by position or by name, still builds."""
+    names = [member.name for member in dataclasses.fields(Result)]
+    assert names[:3] == ["ip", "is_vpn", "is_bogon"]
+    assert typing.get_type_hints(Result)["is_vpn"] is bool
+    assert Result("1.1.1.1", True).is_vpn is True
+    assert Result(ip="1.1.1.1", is_vpn=False).is_vpn is False
+
+
+# A 429 with no Retry-After is a lookup with no key past its address's lookups for the day: a
+# spent allowance, never retried, whose message reaches the caller (spec 2026.11.28).
+SPENT = "lookups without an API key are used up for today; a free key answers on: https://x.example"
+
+
+@pytest.mark.parametrize("call", ["lookup", "my_ip"])
+def test_a_429_without_retry_after_is_sent_once_and_keeps_the_apis_message(
+    make_client: ClientFactory, call: str
+) -> None:
+    path, run = CALLS[call]
+    origin = Raw(429, json.dumps({"error": SPENT}), "application/json")
+    client = make_client(transport=origin.transport, cache=False, retries=2)
+
+    outcome = outcome_of(lambda: run(client))
+
+    assert isinstance(outcome, VPNDetectionError), f"{call} answered {outcome!r}"
+    assert (outcome.kind, outcome.status, outcome.retryable) == ("quota_exceeded", 429, False)
+    assert str(outcome) == SPENT
+    assert origin.paths == [path]
+
+
+def test_a_batch_429_without_retry_after_is_sent_once_and_keeps_the_apis_message(
+    make_client: ClientFactory,
+) -> None:
+    origin = Raw(429, json.dumps({"error": SPENT}), "application/json")
+    client = make_client(transport=origin.transport, cache=False, retries=2)
+
+    answers = client.lookup_batch(["8.8.8.8", "1.1.1.1"])
+
+    assert list(answers) == ["8.8.8.8", "1.1.1.1"]
+    for address, outcome in answers.items():
+        assert isinstance(outcome, VPNDetectionError), f"{address} answered {outcome!r}"
+        assert (outcome.kind, outcome.status, outcome.retryable) == ("quota_exceeded", 429, False)
+        assert str(outcome) == SPENT
+    assert origin.paths == ["/batch"], "the whole call is sent once"
 
 
 # A date-time and a date are RFC 3339's and nothing else. 5.12.0 read them with

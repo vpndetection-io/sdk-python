@@ -337,8 +337,8 @@ class Asn:
     """The AS announcing the address, on every answer, with or without a key: `asn` is 0
     where none does. Every answer carries `country` and `rpki_status`, and one without
     them is refused as the server's failure; they are `None` only on an `Asn` built by
-    hand. `type` is on a paid plan's answers: Unlimited's leaves it out, and it reads as
-    the empty string then, which `raw["asn"]` tells from a served one."""
+    hand. `type` is on a paid plan's answers: the free plan's leaves it out, and it reads
+    as the empty string then, which `raw["asn"]` tells from a served one."""
 
     asn: int = 0
     name: str = ""
@@ -390,7 +390,11 @@ class Result:
     """
 
     ip: str
-    is_vpn: bool
+    #: Whether the address is VPN infrastructure. Absent from a free key's answer past its
+    #: organization's full answers for the day, when `trial_expired` is true: it reads `False`
+    #: then, which means "not in this answer", never "not a VPN". `raw` (the answer as served)
+    #: says whether the answer carried it.
+    is_vpn: bool = field(default=False, metadata=_HELD)
     is_bogon: bool = False
 
     is_hosting: bool | None = None
@@ -417,13 +421,14 @@ class Result:
 
     raw: dict[str, Any] = field(default_factory=dict)
 
-    #: On answers to a key on the free plan only: False while its organization's trial of
-    #: every field lasts, True once the answer has Unlimited's.
+    #: On answers to a key on the free plan only: False while its organization's lookups of
+    #: the UTC day answer every field, True once those are used up and the answer has the
+    #: basics.
     trial_expired: bool | None = None
 
     #: On answers to a key on a paid plan only: False while the answer has every field, True
-    #: once its organization's overage cap is reached and the answer has Unlimited's. Lookups
-    #: answered past the cap are not billed.
+    #: once its organization's overage cap is reached and the answer has the basics and
+    #: `is_vpn`. Lookups answered past the cap are not billed.
     cap_reached: bool | None = None
 
     # The members below came after the ones above, and go last so a `Result` built by hand
@@ -489,13 +494,14 @@ def to_result(body: dict[str, Any]) -> Result:
         raise TypeError(f"the answer's ip is not an address: {parsed.ip!r}")
     for flag in (*_FLAGS, "is_bogon", "trial_expired", "cap_reached"):
         value = getattr(parsed, flag)
-        if not isinstance(value, bool) and not (
-            flag != "is_vpn" and isinstance(value, Unset | None)
-        ):
+        # `is_vpn` is left out of a free key's answer past its day's full answers, but one
+        # that is present is a boolean: null is no more an answer there than for `ip`.
+        none_ok = flag != "is_vpn"
+        if not isinstance(value, bool | Unset) and not (none_ok and value is None):
             raise TypeError(f"the answer's {flag} is not a boolean: {value!r}")
     return Result(
         ip=parsed.ip,
-        is_vpn=parsed.is_vpn,
+        is_vpn=False if isinstance(parsed.is_vpn, Unset) else parsed.is_vpn,
         is_bogon=parsed.is_bogon is True,
         is_hosting=_opt(parsed.is_hosting),
         is_relay=_opt(parsed.is_relay),
@@ -709,7 +715,7 @@ def _conforms(value: Any, hint: Any) -> bool:
     return True
 
 
-# The flags a lookup answers, `is_vpn` the one every plan serves.
+# The flags a lookup answers.
 _FLAGS = (
     "is_vpn",
     "is_hosting",

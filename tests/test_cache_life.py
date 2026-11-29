@@ -1,5 +1,6 @@
-"""A spent trial's or a reached cap's answer can change as soon as the organization's trial,
-plan or cap does, so it is cached for a minute at most rather than for the client's TTL."""
+"""An answer past the day's full answers, or past a reached cap, can change as soon as the
+organization's day, plan or cap does, so it is cached for a minute at most rather than for the
+client's TTL."""
 
 from __future__ import annotations
 

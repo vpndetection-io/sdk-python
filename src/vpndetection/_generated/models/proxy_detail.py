@@ -35,9 +35,11 @@ class ProxyDetail:
             hits (int | Unset): How many times the address was observed in the pool during the
                 window, as of its last day in it once it has left.
                  Example: 42.
-            hits_days_pct (int | Unset): The percentage of days in the window on which the address was seen,
-                as of its last day in it once it has left. A high value means a
-                stable pool member rather than a one-off sighting.
+            hits_days_pct (int | Unset): The highest share of the window's days, in percent, on which any
+                one proxy network saw the address, as of its last day in it once it
+                has left. An address several networks share reads its busiest
+                network's share, not the days they saw it on together. A high value
+                means a stable pool member rather than a one-off sighting.
                  Example: 63.
             providers_num (int | Unset): How many distinct proxy networks this address was seen in. Example: 2.
     """

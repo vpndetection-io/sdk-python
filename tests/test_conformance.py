@@ -15,6 +15,7 @@ import pytest
 from helpers import TESTDATA, ClientFactory, Stub, as_wire
 
 from vpndetection import DEFAULT_BASE_URL, Result, VPNDetectionError, is_bogon
+from vpndetection.middleware import missing_members
 
 # Every member a lookup case's `expect` may compare whole. A key the runner reads nowhere
 # fails the case rather than passing it unread.
@@ -38,6 +39,10 @@ DETAIL_OBJECTS = (
     "abuse",
 )
 EXPECT_KEYS = {"ip", "isBogon", "present", "absent", "emptyPresent", *DETAIL_OBJECTS}
+
+# The members of an answer whose public type has no absent value, so a corpus `absent` reads
+# its empty value there, and the middleware core still knows the wire left it out.
+HELD = {"is_vpn"}
 
 
 def test_is_bogon_matches_the_canonical_ranges() -> None:
@@ -115,7 +120,13 @@ def test_lookup_preserves_absent_versus_false_across_every_plan_shape(
         for key, value in expect.get("present", {}).items():
             assert getattr(result, key) is value, f"{name}: {key} should be {value}"
         for key in expect.get("absent", []):
-            assert getattr(result, key) is None, f"{name}: {key} must be ABSENT, not false"
+            if key in HELD:
+                # A plain bool: it reads false, and stays among the members the wire left out.
+                assert getattr(result, key) is False, f"{name}: {key} must read false"
+                assert key not in result.raw, f"{name}: {key} was on the wire"
+                assert missing_members({key: True}, result) == [key], f"{name}: {key} left out"
+            else:
+                assert getattr(result, key) is None, f"{name}: {key} must be ABSENT, not false"
             if key.startswith("is_"):
                 assert result.flagged(key) is False, f"{name}: {key} must coalesce to false"
         for key in expect.get("emptyPresent", []):
