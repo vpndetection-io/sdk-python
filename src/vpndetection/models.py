@@ -325,9 +325,9 @@ class Location:
     last_changed: str | None = None
 
 
-#: Marks a member an answer may leave out that keeps its non-optional type until the next
-#: major: it reads as that type's empty value, and `raw` (the answer as served) says whether
-#: the answer carried it. The middleware reads the mark, so it never matches the empty value.
+#: Marks a member inside an object every plan gets that an answer may leave out: it reads
+#: `None` then, and a condition naming it is a plan gap, reported by its path. The middleware
+#: reads the mark.
 _HELD: dict[str, bool] = {"held": True}
 
 
@@ -336,13 +336,13 @@ class Asn:
     """The AS announcing the address, on every answer, with or without a key: `asn` is 0
     where none does. Every answer carries `country` and `rpki_status`, and one without
     them is refused as the server's failure; they are `None` only on an `Asn` built by
-    hand. `type` is on a paid plan's answers: the free plan's leaves it out, and it reads
-    as the empty string then, which `raw["asn"]` tells from a served one."""
+    hand. `type` is on a full answer: a basics answer, one past the organization's lookups
+    with every field, leaves it out, and it reads `None` then, never the empty string."""
 
     asn: int = 0
     name: str = ""
     domain: str = ""
-    type: str = field(default="", metadata=_HELD)
+    type: str | None = field(default=None, metadata=_HELD)
     prefix: str = ""
     country: str | None = None
     rpki_status: str | None = None
@@ -389,11 +389,10 @@ class Result:
     """
 
     ip: str
-    #: Whether the address is VPN infrastructure. Absent from a free key's answer past its
-    #: organization's full answers for the day, when `trial_expired` is true: it reads `False`
-    #: then, which means "not in this answer", never "not a VPN". `raw` (the answer as served)
-    #: says whether the answer carried it.
-    is_vpn: bool = field(default=False, metadata=_HELD)
+    #: Whether the address is VPN infrastructure. Absent from a basics answer, one with
+    #: `cap_reached` true, which raises `quota_exceeded` carrying it as `result`: it reads
+    #: `None` there, which means "not in this answer", never "not a VPN".
+    is_vpn: bool | None = None
     is_bogon: bool = False
 
     is_hosting: bool | None = None
@@ -421,7 +420,8 @@ class Result:
     raw: dict[str, Any] = field(default_factory=dict)
 
     #: On every answer to a key, and on no other: False while the answer has every field,
-    #: True once its organization's allowance is used and the answer has the basics.
+    #: True once its organization's allowance is used and the answer has the basics. Such an
+    #: answer is never returned: the call raises `quota_exceeded` with it as `result`.
     cap_reached: bool | None = None
 
     # The members below came after the ones above, and go last so a `Result` built by hand
@@ -487,14 +487,14 @@ def to_result(body: dict[str, Any]) -> Result:
         raise TypeError(f"the answer's ip is not an address: {parsed.ip!r}")
     for flag in (*_FLAGS, "is_bogon", "cap_reached"):
         value = getattr(parsed, flag)
-        # `is_vpn` is left out of a free key's answer past its day's full answers, but one
-        # that is present is a boolean: null is no more an answer there than for `ip`.
+        # `is_vpn` is left out of a basics answer, but one that is present is a boolean:
+        # null is no more an answer there than for `ip`.
         none_ok = flag != "is_vpn"
         if not isinstance(value, bool | Unset) and not (none_ok and value is None):
             raise TypeError(f"the answer's {flag} is not a boolean: {value!r}")
     return Result(
         ip=parsed.ip,
-        is_vpn=False if isinstance(parsed.is_vpn, Unset) else parsed.is_vpn,
+        is_vpn=_opt(parsed.is_vpn),
         is_bogon=parsed.is_bogon is True,
         is_hosting=_opt(parsed.is_hosting),
         is_relay=_opt(parsed.is_relay),
@@ -788,14 +788,15 @@ def _asn(value: Any) -> Asn | None:
     if isinstance(value, Unset):
         return None
     if value.type_ is None:
-        # Optional in the spec, so the generated check lets a null through as absent; the
-        # public `type` stays a `str`, so one that is present is a string or the failure.
+        # Optional in the spec, so the generated check lets a null through as absent; one
+        # that is present is a string or the failure, as a null is no more an answer than
+        # for `ip`.
         raise TypeError("the answer's asn.type is null")
     return Asn(
         asn=value.asn,
         name=value.name,
         domain=value.domain,
-        type="" if isinstance(value.type_, Unset) else value.type_,
+        type=_opt(value.type_),
         prefix=value.prefix,
         country=_opt(value.country),
         rpki_status=_opt(value.rpki_status),

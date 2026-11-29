@@ -21,7 +21,7 @@ import httpx
 import pytest
 from helpers import ClientFactory
 
-from vpndetection import Asn, Result, VPNDetectionError, _core
+from vpndetection import Asn, Result, VpnDetail, VPNDetectionError, _core
 from vpndetection.middleware import missing_members
 
 LOOKUP = {"ip": "8.8.8.8", "is_vpn": False}
@@ -405,7 +405,7 @@ FREE_ASN: dict[str, Any] = {name: value for name, value in ASN.items() if name !
 
 
 @pytest.mark.parametrize("call", ["lookup", "my_ip"])
-def test_an_answer_whose_asn_lacks_the_type_is_read_with_the_type_empty(
+def test_an_answer_whose_asn_lacks_the_type_is_read_with_the_type_absent(
     make_client: ClientFactory, call: str
 ) -> None:
     path, run = CALLS[call]
@@ -419,11 +419,12 @@ def test_an_answer_whose_asn_lacks_the_type_is_read_with_the_type_empty(
         asn=15169,
         name="Google LLC",
         domain="google.com",
-        type="",
+        type=None,
         prefix="66.249.64.0/20",
         country="US",
         rpki_status="valid",
     )
+    assert result.asn.type is None, "never the empty string a served type may also be"
     assert "type" not in result.raw["asn"], "raw is the answer as served"
     assert origin.paths == [path], "a readable answer is never retried"
 
@@ -436,7 +437,7 @@ def test_a_batch_entry_whose_asn_lacks_the_type_is_read_too(make_client: ClientF
     answer = client.lookup_batch(["8.8.8.8"])["8.8.8.8"]
 
     assert isinstance(answer, Result), repr(answer)
-    assert answer.asn is not None and answer.asn.type == ""
+    assert answer.asn is not None and answer.asn.type is None
     assert "type" not in answer.raw["asn"]
     assert origin.paths == ["/batch"]
 
@@ -454,9 +455,9 @@ def test_an_asn_type_the_answer_carries_is_read_as_served(
     assert result.raw["asn"]["type"] == served
 
 
-def test_the_asn_keeps_the_type_and_the_constructor_it_had() -> None:
-    """A minor never moves a member of a public type: `type` stays a `str` at its place in
-    the constructor, so an `Asn` built by hand, by position or by name, still builds."""
+def test_the_asn_type_is_optional_at_the_place_it_had() -> None:
+    """`type` is `str | None` at its place in the constructor, so an `Asn` built by hand, by
+    position or by name, still builds, and an absent type is never the empty string."""
     members = dataclasses.fields(Asn)
     assert [member.name for member in members] == [
         "asn",
@@ -467,26 +468,25 @@ def test_the_asn_keeps_the_type_and_the_constructor_it_had() -> None:
         "country",
         "rpki_status",
     ]
-    assert typing.get_type_hints(Asn)["type"] is str
-    assert Asn().type == ""
+    assert typing.get_type_hints(Asn)["type"] == (str | None)
+    assert Asn().type is None
     assert Asn(15169, "Google LLC", "google.com", "hosting").type == "hosting"
+    assert Asn(type="").type == "", "a served empty type stays an empty string"
 
 
-# A free-plan key past its organization's full answers for the day gets the basics: no `is_vpn`
-# and no AS `type`, and `trial_expired` true (spec 2026.11.28). Each answer is read, and `is_vpn`
-# keeps its type, a plain bool: one an answer leaves out reads False, and `raw` says whether the
-# answer carried it.
+# The basics: no `is_vpn` and no AS `type`. An answer carrying `cap_reached` true raises, so
+# this one, which does not, is the shape a held member's absence reads from: `is_vpn` is
+# `None`, never `False`, and a condition on it is a plan gap.
 BASICS: dict[str, Any] = {
     "ip": "8.8.8.8",
     "is_relay": False,
     "is_tor": False,
     "asn": FREE_ASN,
-    "trial_expired": True,
 }
 
 
 @pytest.mark.parametrize("call", ["lookup", "my_ip"])
-def test_an_answer_without_is_vpn_is_read_with_it_false_and_left_out(
+def test_an_answer_without_is_vpn_is_read_with_it_absent_and_left_out(
     make_client: ClientFactory, call: str
 ) -> None:
     path, run = CALLS[call]
@@ -496,9 +496,8 @@ def test_an_answer_without_is_vpn_is_read_with_it_false_and_left_out(
     result = run(client)
 
     assert isinstance(result, Result), f"{call} answered {result!r}"
-    assert result.is_vpn is False
+    assert result.is_vpn is None, "never False: it was not checked"
     assert "is_vpn" not in result.raw, "raw is the answer as served"
-    assert result.trial_expired is True
     assert result.flagged("is_vpn") is False
     assert missing_members({"is_vpn": True}, result) == ["is_vpn"], "the core sees it left out"
     assert origin.paths == [path], "a readable answer is never retried"
@@ -513,7 +512,7 @@ def test_a_batch_entry_without_is_vpn_is_read_too(make_client: ClientFactory) ->
 
     basics, full = answers["8.8.8.8"], answers["1.1.1.1"]
     assert isinstance(basics, Result) and isinstance(full, Result), repr(answers)
-    assert basics.is_vpn is False and "is_vpn" not in basics.raw
+    assert basics.is_vpn is None and "is_vpn" not in basics.raw
     assert missing_members({"is_vpn": True}, basics) == ["is_vpn"]
     assert full.is_vpn is True and missing_members({"is_vpn": True}, full) == []
     assert origin.paths == ["/batch"]
@@ -559,14 +558,21 @@ def test_a_cached_answer_keeps_is_vpn_among_what_the_wire_left_out(
     assert missing_members({"is_vpn": True}, second) == ["is_vpn"]
 
 
-def test_the_result_keeps_is_vpn_a_bool_at_the_place_it_had() -> None:
-    """A minor never moves a member of a public type: `is_vpn` stays a `bool` second in the
-    constructor, so a `Result` built by hand, by position or by name, still builds."""
+def test_the_result_is_vpn_is_optional_at_the_place_it_had() -> None:
+    """`is_vpn` is `bool | None` second in the constructor, so a `Result` built by hand, by
+    position or by name, still builds, and one with none reads absent rather than false."""
     names = [member.name for member in dataclasses.fields(Result)]
     assert names[:3] == ["ip", "is_vpn", "is_bogon"]
-    assert typing.get_type_hints(Result)["is_vpn"] is bool
+    assert typing.get_type_hints(Result)["is_vpn"] == (bool | None)
     assert Result("1.1.1.1", True).is_vpn is True
     assert Result(ip="1.1.1.1", is_vpn=False).is_vpn is False
+    assert Result(ip="1.1.1.1").is_vpn is None
+
+
+def test_a_result_has_no_trial_expired_and_a_vpn_detail_no_method() -> None:
+    """Both went with the capped answer's major: the API sends neither."""
+    assert "trial_expired" not in {member.name for member in dataclasses.fields(Result)}
+    assert "method" not in {member.name for member in dataclasses.fields(VpnDetail)}
 
 
 # A 429 with no Retry-After is a lookup with no key past its address's lookups for the day: a

@@ -41,9 +41,8 @@ _BOUND_KEYS = frozenset({"gte", "gt", "lte", "lt"})
 
 def matches(condition: Conditions, result: Any) -> bool:
     """Whether an answer satisfies the condition, and should therefore be blocked."""
-    raw = getattr(result, "raw", None)
     for one in _as_list(condition):
-        if _matches_object(one, result, raw):
+        if _matches_object(one, result):
             return True
     return False
 
@@ -56,18 +55,15 @@ def missing_members(condition: Conditions, result: Any) -> list[str]:
     A field your plan does not include is absent rather than false, so a condition
     naming one can never match and the block would silently never fire. Gating is per
     top-level member, so a detail object present but empty is a real answer meaning the
-    flag is false, not a plan gap. A member the type holds at its empty value (``is_vpn``,
-    ``asn.type``) is reported only when the answer as served lacked it, and never read as
-    false or empty: ``is_vpn`` is left out of a free key's answer past its day's full
-    answers, and a condition on it is a plan gap there.
+    flag is false, not a plan gap. A member a basics answer leaves out, ``is_vpn`` and
+    ``asn.type``, reads ``None`` and is reported, so a condition on it is a plan gap there.
 
     A locally answered bogon needs no special case: it is synthesized in the widest
     shape, so every member is present and nothing reads as missing.
     """
     missing: list[str] = []
-    raw = getattr(result, "raw", None)
     for one in _as_list(condition):
-        _collect_missing(one, result, raw, "", missing)
+        _collect_missing(one, result, "", missing)
     return missing
 
 
@@ -110,53 +106,44 @@ def _as_list(condition: Conditions) -> list[BlockCondition]:
 
 
 def _collect_missing(
-    condition: BlockCondition, value: Any, raw: Any, prefix: str, missing: list[str]
+    condition: BlockCondition, value: Any, prefix: str, missing: list[str]
 ) -> None:
     for member, want in condition.items():
         if constraint_count(want) == 0:
             continue
         path = f"{prefix}{member}"
         got = getattr(value, member, None)
-        if _left_out(value, member, raw) or (not prefix and got is None):
+        if _left_out(value, member) or (not prefix and got is None):
             if path not in missing:
                 missing.append(path)
             continue
         if isinstance(want, dict) and not _is_bound(want) and _is_record(got):
-            _collect_missing(want, got, _wire_of(raw, member), f"{path}.", missing)
+            _collect_missing(want, got, f"{path}.", missing)
 
 
 def _is_record(value: Any) -> bool:
     return dataclasses.is_dataclass(value) and not isinstance(value, type)
 
 
-def _wire_of(raw: Any, member: str) -> Any:
-    """The part of the served answer a member was read from."""
-    return raw.get(member) if isinstance(raw, dict) else None
+def _left_out(value: Any, member: str) -> bool:
+    """Whether a member inside an object every plan gets, one the type marks as held
+    (``asn.type``), is absent from the answer: it reads ``None``, where a served one is a
+    string. A top-level member that is ``None`` is reported by ``_collect_missing`` itself."""
+    held = getattr(value, "__dataclass_fields__", {}).get(member)
+    return held is not None and bool(held.metadata.get("held")) and getattr(value, member) is None
 
 
-def _left_out(value: Any, member: str, raw: Any) -> bool:
-    """Whether the served answer lacked a member the type holds at its empty value
-    (``is_vpn``, ``asn.type``). The type reads the empty string either way, so only the answer as
-    served says; one with none (a bogon's, or a type built by hand) reads as it was built,
-    and a value that is not the empty one is a value whatever the answer carried."""
-    fields = getattr(value, "__dataclass_fields__", {})
-    held = fields.get(member)
-    if held is None or not held.metadata.get("held") or not isinstance(raw, dict) or not raw:
-        return False
-    return member not in raw and getattr(value, member, None) == held.default
-
-
-def _matches_object(condition: BlockCondition, value: Any, raw: Any = None) -> bool:
+def _matches_object(condition: BlockCondition, value: Any) -> bool:
     for member, want in condition.items():
         if constraint_count(want) == 0:
             continue
-        got = None if _left_out(value, member, raw) else getattr(value, member, None)
-        if not _matches_value(want, got, _wire_of(raw, member)):
+        got = getattr(value, member, None)
+        if not _matches_value(want, got):
             return False
     return True
 
 
-def _matches_value(want: Any, got: Any, raw: Any = None) -> bool:
+def _matches_value(want: Any, got: Any) -> bool:
     """Whether one value satisfies one want.
 
     An ABSENT member arrives here as ``None``, which is exactly what "not in your plan"
@@ -175,7 +162,7 @@ def _matches_value(want: Any, got: Any, raw: Any = None) -> bool:
     if isinstance(want, dict):
         if _is_bound(want):
             return _matches_bound(want, got)
-        return _matches_object(want, got, raw)
+        return _matches_object(want, got)
     if isinstance(want, str) and isinstance(got, str):
         # Providers are lowercase slugs on the wire and a caller should not have to
         # know that, so a string compares without case.

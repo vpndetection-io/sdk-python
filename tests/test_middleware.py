@@ -197,9 +197,9 @@ def test_a_missing_member_warns_once_or_raises_on_request() -> None:
     assert quiet.evaluate(Req()) is not None
 
 
-# A keyless answer carries the AS without its `type`, a paid plan's member, which the type reads
-# as the empty string. The core knows the answer left it out, so a condition on it never matches
-# and is reported by its path, and the empty string is never taken for a value.
+# A basics answer carries the AS without its `type`, which the type reads as `None`. A condition
+# on it never matches and is reported by its path, and the empty string is never taken for a
+# value.
 ASN_ANSWER = {
     "asn": 9009,
     "name": "M247 Europe SRL",
@@ -316,6 +316,7 @@ def test_the_async_core_reads_the_asn_type_as_left_out_too() -> None:
 
 
 def test_a_type_built_by_hand_is_a_value_whatever_the_answer_it_replaces_carried() -> None:
+    """A type is a value when it is one, and absent only as `None`, the answer's or a hand's."""
     result = to_result(FREE_BODY)
     assert result.asn is not None
     assert missing_members({"asn": {"type": "hosting"}}, result) == ["asn.type"]
@@ -326,13 +327,16 @@ def test_a_type_built_by_hand_is_a_value_whatever_the_answer_it_replaces_carried
     assert matches({"asn": {"type": "hosting"}}, built) is True
 
     bare = Result(ip=PUBLIC_IP, is_vpn=True, asn=result.asn)
-    assert missing_members({"asn": {"type": "hosting"}}, bare) == []
+    assert missing_members({"asn": {"type": "hosting"}}, bare) == ["asn.type"], "None is absence"
+
+    served_empty = dataclasses.replace(result, asn=dataclasses.replace(result.asn, type=""))
+    assert missing_members({"asn": {"type": "hosting"}}, served_empty) == [], "a served empty one"
 
 
-# A free-plan key past its organization's full answers for the day gets the basics, with no
-# `is_vpn`, which the type reads as false. The core knows the answer left it out, so a condition
-# on it never matches and is a plan gap, never a false, and a cached answer says so too.
-BASICS_BODY = {"ip": PUBLIC_IP, "is_relay": False, "is_tor": False, "trial_expired": True}
+# The basics have no `is_vpn`, which the type reads as `None`. A condition on it never matches
+# and is a plan gap, never a false, and a cached answer says so too. (An answer with
+# `cap_reached` true raises, and never reaches a condition.)
+BASICS_BODY = {"ip": PUBLIC_IP, "is_relay": False, "is_tor": False}
 
 
 @pytest.mark.parametrize(
@@ -351,8 +355,8 @@ def test_a_condition_on_is_vpn_never_matches_an_answer_that_lacks_it(condition: 
     lookup = core.evaluate(Req())
 
     assert lookup is not None and lookup.error is None
-    assert lookup.result is not None and lookup.result.trial_expired is True, "the answer is read"
-    assert lookup.result.is_vpn is False
+    assert lookup.result is not None and lookup.result.is_relay is False, "the answer is read"
+    assert lookup.result.is_vpn is None
     assert lookup.blocked is False
     assert len(warnings) == 1 and "is_vpn" in warnings[0], warnings
 
@@ -424,7 +428,7 @@ def test_the_async_core_reads_is_vpn_as_left_out_too() -> None:
     lookup, warnings = asyncio.run(evaluate())
 
     assert lookup is not None and lookup.blocked is False
-    assert lookup.result is not None and lookup.result.trial_expired is True
+    assert lookup.result is not None and lookup.result.is_vpn is None
     assert len(warnings) == 1 and warnings[0].startswith("block_condition names is_vpn")
 
 
@@ -629,3 +633,4 @@ def test_a_guard_warns_through_the_logger_by_default(caplog: pytest.LogCaptureFi
     with caplog.at_level("WARNING", logger="vpndetection"):
         Guard({"is_hosting": True}).blocks(found)
     assert ["block condition names is_hosting" in r.message for r in caplog.records] == [True]
+

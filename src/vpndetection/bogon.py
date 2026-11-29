@@ -106,7 +106,7 @@ def bogon_result(ip: str) -> Result:
             dma_code="",
             last_changed="",
         ),
-        asn=Asn(country="", rpki_status=""),
+        asn=Asn(type="", country="", rpki_status=""),
         raw={},
         is_anycast=False,
         is_carrier=False,
