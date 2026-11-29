@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.1.0 - 2026-11-29
+
+### Features
+
+- A capped answer raises CappedAnswerError, a VPNDetectionError ([`6c9e410`](https://github.com/vpndetection-io/sdk-python/commit/6c9e41001765c1cda64e3bfa2f717d4b16e75e8e))
+
 ## 6.0.0 - 2026-11-29
 
 ### Breaking changes
