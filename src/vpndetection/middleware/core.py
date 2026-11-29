@@ -71,6 +71,11 @@ MAX_AGENTS_PER_ADDRESS = 4
 _AGENTS_TTL = 60 * 60.0
 _AGENTS_MAX_ADDRESSES = 10_000
 
+# A capped lookup is logged at most this often (seconds) per middleware: every request of a
+# capped organization fails the same way, and one line a minute is the signal, a line per
+# request an outage of its own.
+_CAPPED_LOG_EVERY = 60.0
+
 # The one member of an answer that a request sending no agent never gets, so a condition
 # naming it is no plan gap for that request.
 _UNSENT = ("user_agent",)
@@ -106,7 +111,8 @@ class Lookup:
     blocked: bool
     #: The address that was classified, as the selector resolved it.
     ip: str | None = None
-    #: The answer. None when the lookup failed.
+    #: The answer. None when the lookup failed, a capped one included: its ``quota_exceeded``
+    #: is ``error``, and its basics are that error's ``result``.
     result: Result | None = None
     #: Why the lookup failed. None when it succeeded.
     error: Exception | None = None
@@ -192,6 +198,10 @@ class _Base(Generic[Req]):
         self._user_agent = user_agent
         self._agents = _CrawlerAgents() if options.allow_bots else None
         self._warned: set[str] = set()
+        # The clock the once-a-minute log reads, a seam for the tests.
+        self._timer: Callable[[], float] = time.monotonic
+        self._capped_logged: float | None = None
+        self._capped_lock = threading.Lock()
 
     @property
     def blocking(self) -> bool:
@@ -254,7 +264,28 @@ class _Base(Generic[Req]):
         )
 
     def _failed(self, ip: str, error: Exception) -> Lookup:
+        # A capped lookup is a failed one: nothing attached, no condition evaluated, and the
+        # request passes unless `fail_closed` is on. Failing open is silent, so this is the
+        # one loud signal a site gets that its lookups have the basics only.
+        if isinstance(error, VPNDetectionError) and error.result is not None:
+            self._report_capped(ip, error)
         return Lookup(blocked=self._options.fail_closed, ip=ip, error=error)
+
+    def _report_capped(self, ip: str, error: VPNDetectionError) -> None:
+        now = self._timer()
+        with self._capped_lock:
+            last = self._capped_logged
+            if last is not None and now - last < _CAPPED_LOG_EVERY:
+                return
+            self._capped_logged = now
+        _log.error(
+            "the lookup for %s failed with %s: %s. The request is %s. Logged at most once a "
+            "minute.",
+            ip,
+            error.kind,
+            error,
+            "refused" if self._options.fail_closed else "let through with no answer attached",
+        )
 
     def _report_missing(self, result: Result, unsent: bool) -> None:
         if self._condition is None:
