@@ -348,14 +348,17 @@ def assert_shape(tier: str, result: Result) -> None:
     """
     raw = result.raw
     assert isinstance(raw.get("ip"), str), f"{tier}: ip is {raw.get('ip')!r}, want a string"
-    assert isinstance(raw.get("is_vpn"), bool), (
-        f"{tier}: is_vpn is {raw.get('is_vpn')!r}, and it is on every plan"
-    )
-    assert result.is_vpn is raw["is_vpn"], f"{tier}: is_vpn did not survive the mapping"
+    # `is_vpn` is on every answer but a free key's past its organization's full answers for the
+    # day, which says so with `trial_expired`: it reads False there, and `raw` was without it.
+    if "is_vpn" in raw or raw.get("trial_expired") is not True:
+        assert isinstance(raw.get("is_vpn"), bool), (
+            f"{tier}: is_vpn is {raw.get('is_vpn')!r}, and it is on every answer but the basics"
+        )
+    assert result.is_vpn is raw.get("is_vpn", False), f"{tier}: is_vpn did not survive the mapping"
 
     # The AS's `type` is a paid plan's member: an answer without it is read, with the type
-    # empty, and one with it is read as served. Neither is required, so a run passes before
-    # and after the API stops serving it to Unlimited.
+    # empty, and one with it is read as served. Neither is required, so a run passes whether
+    # the plan serves it or not.
     asn = raw.get("asn")
     if isinstance(asn, dict):
         assert isinstance(asn.get("type", ""), str), f"{tier}: asn.type is {asn.get('type')!r}"

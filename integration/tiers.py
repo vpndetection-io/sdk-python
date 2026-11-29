@@ -21,10 +21,10 @@ class Rung:
 
     `widens` is what the rung promises against whichever observable rung sits below it:
     the first paid tier serves strictly more than no key; every paid plan answers the same
-    fields, so a higher paid tier only keeps what the one under it serves. The trial rung's
-    key is on the free plan: its answer is a paid one while its organization's trial of
-    every field lasts, and Unlimited's after, so it promises nothing and is never the rung
-    a later one is compared against.
+    fields, so a higher paid tier only keeps what the one under it serves. The free rung's
+    key is on the free plan: its answer has every field while its organization's lookups of
+    the UTC day answer in full, and the basics after, so it promises nothing and is never
+    the rung a later one is compared against.
 
     Field COUNTS are deliberately absent. Pinning "starter answers seven fields" turns a
     pricing change into a red SDK build; the relation between the tiers is what the
@@ -50,15 +50,15 @@ class Rung:
 # Ascending, one rung per plan tier.
 RUNGS = [
     Rung("unauth", None, widens=False),
-    Rung("trial", "VPNDETECTION_STAGING_KEY_FREE", widens=False),
+    Rung("free", "VPNDETECTION_STAGING_KEY_FREE", widens=False),
     Rung("starter", "VPNDETECTION_STAGING_KEY_STARTER", widens=True),
     Rung("scale", "VPNDETECTION_STAGING_KEY_SCALE", widens=False),
     Rung("max", "VPNDETECTION_STAGING_KEY_MAX", widens=False),
 ]
 
 UNAUTH = RUNGS[0]
-# A key on the free plan, with its trial of every field.
-TRIAL = RUNGS[1]
+# A key on the free plan: every field on its organization's first lookups of the UTC day.
+FREE = RUNGS[1]
 # The cheapest rung a batch can run on: POST /batch needs a paid plan.
 PAID = RUNGS[2]
 # The tier holding the dataset licenses: `db.download` is a scope the other three keys do

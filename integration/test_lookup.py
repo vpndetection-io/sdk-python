@@ -2,8 +2,9 @@
 
 Nothing here pins a field COUNT. The tiers are asserted as a RELATION, each one serving a
 superset of the tier below it, so a pricing change stays a pricing change instead of
-arriving as a red SDK build. What a served answer must satisfy on every tier: `ip` and
-`is_vpn` always; a present flag is a real boolean; a field a higher tier serves is ABSENT
+arriving as a red SDK build. What a served answer must satisfy on every tier: `ip` always, and
+`is_vpn` unless it is a free key's answer past its organization's full answers for the day
+(`trial_expired` true); a present flag is a real boolean; a field a higher tier serves is ABSENT
 on a lower one rather than false; a populated detail object carries its documented keys;
 an empty one means its flag is false.
 """
@@ -55,6 +56,9 @@ def test_each_tier_serves_a_superset_of_the_tier_below() -> None:
             below = answer
             continue
         lower = _tier_fields(below.raw)
+        if rung.tier == "free" and answer.raw.get("trial_expired") is True:
+            # The basics leave out `is_vpn`, which a lookup without a key carries.
+            lower = lower - {"is_vpn"}
         for field in lower:
             assert field in fields, f"{rung.tier} drops {field}, which {below.rung.tier} serves"
         # Without this a run in which every key resolved to the same plan would pass:
@@ -64,7 +68,7 @@ def test_each_tier_serves_a_superset_of_the_tier_below() -> None:
                 f"{rung.tier} answers {len(fields)} field(s) and {below.rung.tier} "
                 f"answers {len(lower)}, so it is no wider"
             )
-        if rung.tier != "trial":
+        if rung.tier != "free":
             below = answer
 
 
@@ -74,23 +78,24 @@ def _tier_fields(raw: dict[str, object]) -> set[str]:
     return set(raw) - {"trial_expired"}
 
 
-def test_a_free_plan_keys_answer_is_a_paid_one_or_unlimiteds_and_says_which() -> None:
-    reason = tiers.TRIAL.skip_reason()
+def test_a_free_plan_keys_answer_has_every_field_or_the_basics_and_says_which() -> None:
+    reason = tiers.FREE.skip_reason()
     if reason:
         pytest.skip(reason)
-    raw = answer_for(tiers.TRIAL).raw
+    raw = answer_for(tiers.FREE).raw
 
     assert isinstance(raw.get("trial_expired"), bool), "a free-plan key answers trial_expired"
-    # Answered in full while the organization's trial lasts, and as Unlimited's after:
-    # which half a run sees depends on when it runs.
+    # Every field while the organization's lookups of the UTC day answer in full, and the
+    # basics, without `is_vpn`, after: which half a run sees depends on the day's count.
     assert ("is_hosting" in raw) is not raw["trial_expired"]
+    assert ("is_vpn" in raw) is not raw["trial_expired"]
 
 
 def test_a_free_plan_keys_batch_of_two_is_refused_as_a_bad_request_once() -> None:
-    reason = tiers.TRIAL.skip_reason()
+    reason = tiers.FREE.skip_reason()
     if reason:
         pytest.skip(reason)
-    client, recorder = staging.client_for(tiers.TRIAL)
+    client, recorder = staging.client_for(tiers.FREE)
     try:
         got = client.lookup_batch([PROBE, "8.8.8.8"])
     finally:
@@ -106,10 +111,10 @@ def test_a_free_plan_keys_batch_of_two_is_refused_as_a_bad_request_once() -> Non
 
 
 def test_a_free_plan_keys_batch_of_one_is_answered() -> None:
-    reason = tiers.TRIAL.skip_reason()
+    reason = tiers.FREE.skip_reason()
     if reason:
         pytest.skip(reason)
-    client, _ = staging.client_for(tiers.TRIAL)
+    client, _ = staging.client_for(tiers.FREE)
     try:
         got = client.lookup_batch([PROBE])
     finally:
@@ -140,6 +145,13 @@ def test_a_field_a_higher_tier_serves_is_absent_on_a_lower_one_never_false() -> 
     for index, lower in enumerate(answers):
         higher = {field for above in answers[index + 1 :] for field in above.raw}
         for field in sorted(higher - set(lower.raw)):
+            if field == "is_vpn":
+                # A plain bool, which a free key's basics leave out and which reads False.
+                assert lower.raw.get("trial_expired") is True, (
+                    f"{lower.rung.tier} answers without is_vpn, and is no free key's basics"
+                )
+                assert lower.result.is_vpn is False
+                continue
             value, models_it = modelled(lower.result, field)
             if not models_it:
                 continue
