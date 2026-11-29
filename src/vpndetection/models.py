@@ -101,14 +101,13 @@ class VpnDetail:
 
     Every field is populated when the object itself is, empty values included.
     `provider` is the ID to key on, and `provider_name` the name the provider catalog
-    gives it, as every detail with a provider carries. `method` is deprecated: no plan is answered with it since 2026-10-20, so it is
-    `None`; read `confidence` instead. It stays until the next major.
+    gives it, as every detail with a provider carries. How the VPN was found is
+    `confidence`, which says how sure the attribution is.
     """
 
     provider: str | None = None
     last_seen: datetime.date | None = None
     confidence: str | None = None
-    method: str | None = None
     provider_name: str | None = None
 
 
@@ -421,14 +420,8 @@ class Result:
 
     raw: dict[str, Any] = field(default_factory=dict)
 
-    #: On answers to a key on the free plan only: False while its organization's lookups of
-    #: the UTC day answer every field, True once those are used up and the answer has the
-    #: basics.
-    trial_expired: bool | None = None
-
-    #: On answers to a key on a paid plan only: False while the answer has every field, True
-    #: once its organization's overage cap is reached and the answer has the basics and
-    #: `is_vpn`. Lookups answered past the cap are not billed.
+    #: On every answer to a key, and on no other: False while the answer has every field,
+    #: True once its organization's allowance is used and the answer has the basics.
     cap_reached: bool | None = None
 
     # The members below came after the ones above, and go last so a `Result` built by hand
@@ -492,7 +485,7 @@ def to_result(body: dict[str, Any]) -> Result:
     # 2026-10-15). Each is the server's failure, raised for the caller to report as one.
     if not isinstance(parsed.ip, str) or parsed.ip == "":
         raise TypeError(f"the answer's ip is not an address: {parsed.ip!r}")
-    for flag in (*_FLAGS, "is_bogon", "trial_expired", "cap_reached"):
+    for flag in (*_FLAGS, "is_bogon", "cap_reached"):
         value = getattr(parsed, flag)
         # `is_vpn` is left out of a free key's answer past its day's full answers, but one
         # that is present is a boolean: null is no more an answer there than for `ip`.
@@ -523,7 +516,6 @@ def to_result(body: dict[str, Any]) -> Result:
         location=_location(parsed.location),
         asn=_asn(parsed.asn),
         raw=body,
-        trial_expired=_opt(parsed.trial_expired),
         cap_reached=_opt(parsed.cap_reached),
         is_anycast=_opt(parsed.is_anycast),
         is_carrier=_opt(parsed.is_carrier),
@@ -761,7 +753,6 @@ def _vpn(value: Any) -> VpnDetail | None:
         provider=_opt(value.provider),
         last_seen=_opt(value.last_seen),
         confidence=_opt(value.confidence),
-        method=_opt(value.method),
         provider_name=_opt(value.provider_name),
     )
 

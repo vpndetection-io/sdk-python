@@ -103,7 +103,7 @@ def sync_detailed(
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
     there. An overage cap reached part way through answers the remaining
-    entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
+    entries with the basics and `cap_reached` `true`, in `results`.
 
     The call itself fails only for the reasons below, and a `429` on the
     call carries `Retry-After` unless a lookup with no key is past its
@@ -155,7 +155,7 @@ def sync(
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
     there. An overage cap reached part way through answers the remaining
-    entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
+    entries with the basics and `cap_reached` `true`, in `results`.
 
     The call itself fails only for the reasons below, and a `429` on the
     call carries `Retry-After` unless a lookup with no key is past its
@@ -202,7 +202,7 @@ async def asyncio_detailed(
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
     there. An overage cap reached part way through answers the remaining
-    entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
+    entries with the basics and `cap_reached` `true`, in `results`.
 
     The call itself fails only for the reasons below, and a `429` on the
     call carries `Retry-After` unless a lookup with no key is past its
@@ -252,7 +252,7 @@ async def asyncio(
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
     there. An overage cap reached part way through answers the remaining
-    entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
+    entries with the basics and `cap_reached` `true`, in `results`.
 
     The call itself fails only for the reasons below, and a `429` on the
     call carries `Retry-After` unless a lookup with no key is past its

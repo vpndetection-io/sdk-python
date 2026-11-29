@@ -490,7 +490,9 @@ def test_every_field_the_pinned_spec_serves_is_on_the_model(wire: Any, ours: Any
     renamed = {"mslmapikey": "apikey", "mslmapikey_id": "apikey_id"}
     served = {renamed.get(f.name, f.name).rstrip("_") for f in attrs.fields(wire)}
     modeled = {f.name for f in dataclasses.fields(ours)}
-    missing = served - {"additional_properties"} - modeled
+    # The spec keeps `vpn.method` as deprecated and never returned; the model dropped it.
+    dropped = {"VpnDetail": {"method"}}.get(ours.__name__, set())
+    missing = served - {"additional_properties"} - modeled - dropped
     assert missing == set(), f"{ours.__name__} lacks what the spec serves: {sorted(missing)}"
 
 

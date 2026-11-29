@@ -821,7 +821,7 @@ class Cache:
         self._lock = threading.Lock()
 
     def _expires(self, _key: Key, result: Result, now: float) -> float:
-        if result.trial_expired is True or result.cap_reached is True:
+        if result.cap_reached is True:
             return now + min(self._ttl, REDUCED_TTL)
         return now + self._ttl
 

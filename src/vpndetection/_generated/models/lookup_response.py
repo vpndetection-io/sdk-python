@@ -152,14 +152,12 @@ class LookupResponse:
                 database. On a paid plan. Every key is present whenever the object is: empty
                 strings where no record covers the address.
             user_agent (UserAgentVerdict | Unset):
-            trial_expired (bool | Unset): On every answer to a key on the free plan, and on no other: `false`
-                while its organization's lookups of the UTC day answer every field,
-                `true` once those are used up and the answer has the basics.
-            cap_reached (bool | Unset): On every answer to a key on a paid plan, and on no other: `false`
-                while the answer has every field, `true` once its organization's
-                overage cap is reached and the answer has the basics and `is_vpn`. Lookups
-                answered past the cap are not billed; raising or removing the cap in
-                Billing turns it `false` again.
+            cap_reached (bool | Unset): On every answer to a key, and on no other: `false` while the answer
+                has every field, `true` once its organization's allowance is used
+                and the answer has the basics: a free-plan key's full answers for
+                the UTC day, or a paid key's quota or overage cap. A paid key's
+                lookups answered past it are not billed, and raising or removing the
+                cap in Billing turns it `false` again.
     """
 
     ip: str
@@ -205,7 +203,6 @@ class LookupResponse:
     hostname: str | Unset = UNSET
     abuse: AbuseContact | Unset = UNSET
     user_agent: UserAgentVerdict | Unset = UNSET
-    trial_expired: bool | Unset = UNSET
     cap_reached: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -343,8 +340,6 @@ class LookupResponse:
         if not isinstance(self.user_agent, Unset):
             user_agent = self.user_agent.to_dict()
 
-        trial_expired = self.trial_expired
-
         cap_reached = self.cap_reached
 
         field_dict: dict[str, Any] = {}
@@ -438,8 +433,6 @@ class LookupResponse:
             field_dict["abuse"] = abuse
         if user_agent is not UNSET:
             field_dict["user_agent"] = user_agent
-        if trial_expired is not UNSET:
-            field_dict["trial_expired"] = trial_expired
         if cap_reached is not UNSET:
             field_dict["cap_reached"] = cap_reached
 
@@ -664,8 +657,6 @@ class LookupResponse:
         else:
             user_agent = UserAgentVerdict.from_dict(_user_agent)
 
-        trial_expired = d.pop("trial_expired", UNSET)
-
         cap_reached = d.pop("cap_reached", UNSET)
 
         lookup_response = cls(
@@ -712,7 +703,6 @@ class LookupResponse:
             hostname=hostname,
             abuse=abuse,
             user_agent=user_agent,
-            trial_expired=trial_expired,
             cap_reached=cap_reached,
         )
 
