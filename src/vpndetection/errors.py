@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from .models import Result
 
 __all__ = [
+    "CappedAnswerError",
     "ErrorKind",
     "OauthAccessDeniedError",
     "OauthError",
@@ -38,7 +39,7 @@ over or the limit is raised. The header is the only thing that distinguishes the
 
 A `quota_exceeded` with a `result` is the other kind of spent allowance: the API answered
 200 with the basics and `cap_reached` true, because the organization's lookups with every
-field are used. Never retried either.
+field are used: a `CappedAnswerError`. Never retried either.
 """
 
 _RETRYABLE: frozenset[str] = frozenset({"rate_limited", "server_error", "network"})
@@ -51,7 +52,7 @@ class VPNDetectionError(Exception):
     status: int | None
     retry_after_seconds: float | None
     result: Result | None
-    """The answer, on the `quota_exceeded` an answer with `cap_reached` true raises: the
+    """The answer, on the `CappedAnswerError` an answer with `cap_reached` true raises: the
     basics, as the call's own `Result`, so a catch still has them. `None` on every other
     error, a 429's `quota_exceeded` included."""
 
@@ -83,6 +84,38 @@ class VPNDetectionError(Exception):
             f"{type(self).__name__}(kind={self.kind!r}, status={self.status!r}, "
             f"message={str(self)!r})"
         )
+
+
+CAPPED_MESSAGE = "the organization's lookups with every field are used; this answer has the basics"
+"""What a capped answer's error says: no figure and no plan, which differ by key."""
+
+
+class CappedAnswerError(VPNDetectionError):
+    """A lookup answered with the basics because the organization's lookups with every field
+    are used: a free key's for the UTC day, or a paid key's quota or overage cap. The API
+    keeps answering such a key, so without this an integration would run on without the
+    fields it was built on and nobody would notice.
+
+    Its `kind` is `quota_exceeded`, never retryable, with `status` 200, so a catch of
+    `VPNDetectionError` or a check on `kind` holds for it too. `result` is the answer itself,
+    so a catch that carries on with the basics has them:
+
+    ```python
+    try:
+        result = client.lookup(ip)
+    except CappedAnswerError as err:
+        result = err.result
+    ```
+
+    No client option turns it off. A batch holds one as that address's value, and a cached
+    capped answer raises it again. A 429's `quota_exceeded` is the bare `VPNDetectionError`.
+    """
+
+    result: Result
+    """The answer the API served: every member it carries, `cap_reached` true."""
+
+    def __init__(self, result: Result) -> None:
+        super().__init__("quota_exceeded", CAPPED_MESSAGE, 200, result=result)
 
 
 class OauthError(VPNDetectionError):

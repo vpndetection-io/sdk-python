@@ -17,7 +17,7 @@ Requires Python 3.11 or newer. Type hints are included, and the package ships `p
 
 ## Usage
 
-**Lookups need no API key to try.** The free plan answers each address's first lookups of the day without one. A free API key answers your organization's first lookups each day with every field. The Data plan answers every field on every lookup. Past the lookups with every field, the API answers the basics and the call raises `quota_exceeded` carrying them, so a program never runs on without the fields it was built on. The basics are `ip`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status, and a lookup without a key also has `is_vpn`.
+**Lookups need no API key to try.** The free plan answers each address's first lookups of the day without one. A free API key answers your organization's first lookups each day with every field. The Data plan answers every field on every lookup. Past the lookups with every field, the API answers the basics and the call raises a [`CappedAnswerError`](#errors), a `quota_exceeded`, carrying them, so a program never runs on without the fields it was built on. The basics are `ip`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status, and a lookup without a key also has `is_vpn`.
 
 ```python
 from vpndetection import VPNDetection, VPNDetectionError
@@ -197,23 +197,28 @@ except VPNDetectionError as err:
 
 `kind` is one of `bad_request`, `unauthorized`, `forbidden`, `rate_limited`, `quota_exceeded`, `server_error` or `network`.
 
-**A capped answer raises.** When your organization's lookups with every field are used (a free key's for the UTC day, a paid key's quota or overage cap), the API keeps answering, with the basics and `cap_reached` true. The client raises that as `quota_exceeded`, not retryable, with `status` 200 and the answer as `err.result`, so a program fails where it can be seen and a `catch` still has the basics. This covers `lookup`, `my_ip` with a key and every entry of `lookup_batch`, fresh or from the cache, which holds such an answer for at most a minute and raises it again on each hit. No client option turns it off. A private address and a lookup without a key never raise it.
+**A capped answer raises.** When your organization's lookups with every field are used (a free key's for the UTC day, a paid key's quota or overage cap), the API keeps answering, with the basics and `cap_reached` true. The client raises that as a `CappedAnswerError`, a `VPNDetectionError` of kind `quota_exceeded`, not retryable, with `status` 200 and the answer as `err.result`, so a program fails where it can be seen and a `catch` still has the basics. This covers `lookup`, `my_ip` with a key and every entry of `lookup_batch`, fresh or from the cache, which holds such an answer for at most a minute and raises it again on each hit. No client option turns it off. A private address and a lookup without a key never raise it.
 
 ```python
+from vpndetection import CappedAnswerError
+
 try:
     client.lookup("45.83.91.1")
-except VPNDetectionError as err:
-    if err.kind == "quota_exceeded" and err.result is not None:
-        basics = err.result          # ip, location, asn, is_relay, is_tor; is_vpn is None
+except CappedAnswerError as err:
+    basics = err.result          # ip, location, asn, is_relay, is_tor; is_vpn is None
 ```
 
 In `lookup_batch` an entry's value is that error, as a failing address's is, and the batch returns:
 
 ```python
 for ip, answer in client.lookup_batch(["45.83.91.1", "8.8.8.8"]).items():
-    if isinstance(answer, VPNDetectionError):
+    if isinstance(answer, CappedAnswerError):
         print(ip, answer.kind)       # quota_exceeded, with answer.result holding the basics
 ```
+
+A 429's `quota_exceeded`, a keyless address's allowance for the day, is the bare `VPNDetectionError` with no `result`.
+
+**Added in 6.1.0:** `CappedAnswerError`. In 6.0.0 a capped answer raised the bare `VPNDetectionError`, with the same `kind`, `status` and `result`, so an `except VPNDetectionError` or a check on `kind` written for it still catches this one.
 
 A request that runs past its `timeout` fails with `network`. The default is 30 seconds per attempt, body included, so a retried call can take longer in total, and a database download is exempt. Set it on the client, or on a single `lookup`, `my_ip`, `my_entitlement`, `lookup_batch`, `oauth` or `database` call (the last from 5.4.0, transfers aside):
 
@@ -314,7 +319,7 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Fields your plan does not include
 
-The free plan leaves out `is_hosting`, `is_cdn`, the four proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the AS's `type`, and of the detail behind each flag it answers only Tor's and relay's. Every answer to a key carries `cap_reached`: `false` while the answer has every field, `true` once its organization's lookups with every field are used and the answer has the basics, which raises `quota_exceeded` ([above](#errors)). Those are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". `is_vpn` and the AS's `type` are `None` the same way where an answer leaves them out, the basics in the `result` of a capped answer's error: `result.raw` tells a served one from a missing one, and neither reads `False` or `""`.
+The free plan leaves out `is_hosting`, `is_cdn`, the four proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the AS's `type`, and of the detail behind each flag it answers only Tor's and relay's. Every answer to a key carries `cap_reached`: `false` while the answer has every field, `true` once its organization's lookups with every field are used and the answer has the basics, which raises `CappedAnswerError` ([above](#errors)). Those are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". `is_vpn` and the AS's `type` are `None` the same way where an answer leaves them out, the basics in the `result` of a capped answer's error: `result.raw` tells a served one from a missing one, and neither reads `False` or `""`.
 
 ```python
 result.flagged("is_hosting")   # False rather than None on a plan without it

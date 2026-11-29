@@ -25,6 +25,7 @@ from .aio import AsyncDatabaseApi, AsyncOauthApi, AsyncVPNDetection
 from .bogon import is_bogon
 from .client import DatabaseApi, OauthApi, VPNDetection
 from .errors import (
+    CappedAnswerError,
     ErrorKind,
     OauthAccessDeniedError,
     OauthError,
@@ -76,6 +77,7 @@ __all__ = [
     "AsyncVPNDetection",
     "BitTorrentDetail",
     "BotDetail",
+    "CappedAnswerError",
     "CarrierDetail",
     "ClassDetail",
     "ClientRegistration",

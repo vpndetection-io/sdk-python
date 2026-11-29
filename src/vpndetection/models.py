@@ -390,7 +390,7 @@ class Result:
 
     ip: str
     #: Whether the address is VPN infrastructure. Absent from a basics answer, one with
-    #: `cap_reached` true, which raises `quota_exceeded` carrying it as `result`: it reads
+    #: `cap_reached` true, which raises `CappedAnswerError` carrying it as `result`: it reads
     #: `None` there, which means "not in this answer", never "not a VPN".
     is_vpn: bool | None = None
     is_bogon: bool = False
@@ -421,7 +421,7 @@ class Result:
 
     #: On every answer to a key, and on no other: False while the answer has every field,
     #: True once its organization's allowance is used and the answer has the basics. Such an
-    #: answer is never returned: the call raises `quota_exceeded` with it as `result`.
+    #: answer is never returned: the call raises `CappedAnswerError` with it as `result`.
     cap_reached: bool | None = None
 
     # The members below came after the ones above, and go last so a `Result` built by hand

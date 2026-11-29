@@ -114,7 +114,7 @@ class VPNDetection:
     Lookups need no API key to try: the free plan answers each address's first lookups of the
     day without one. A free API key answers your organization's first lookups each day with
     every field, and the Data plan answers every field on every lookup. Past a key's
-    organization's lookups with every field, a lookup raises `quota_exceeded` carrying the
+    organization's lookups with every field, a lookup raises `CappedAnswerError` carrying the
     basics as `result`. A batch needs a paid plan.
 
     The cache is per instance, so an answer is never shared between two clients holding
@@ -207,9 +207,10 @@ class VPNDetection:
         the address's plain answer and from another agent's, and a bogon carries none.
 
         An answer with `cap_reached` true, one the organization's lookups with every field are
-        used up, raises `quota_exceeded` (`retryable` false, `status` 200) with the answer as
-        its `result`, which has the basics: a cached one raises again on every call, for the
-        minute it is held. A bogon and an answer without a key never raise.
+        used up, raises `CappedAnswerError`, a `VPNDetectionError` of kind `quota_exceeded`
+        (`retryable` false, `status` 200) with the answer as its `result`, which has the basics:
+        a cached one raises again on every call, for the minute it is held. A bogon and an
+        answer without a key never raise.
         """
         # Here as well as in _bound: a bogon or a cached answer returns before any request.
         check_timeout(timeout)
@@ -287,7 +288,7 @@ class VPNDetection:
         told where it used to be.
 
         `user_agent` is sent as `lookup` sends it, the empty string sending none. With a key, an
-        answer with `cap_reached` true raises `quota_exceeded` as `lookup`'s does.
+        answer with `cap_reached` true raises `CappedAnswerError` as `lookup`'s does.
         """
 
         call_retries(retries)
@@ -365,8 +366,8 @@ class VPNDetection:
         `user_agent`, an address left out or given the empty string sending none. A chunk
         sends them only when one of its addresses has one.
 
-        An entry with `cap_reached` true is that address's `quota_exceeded`, with its answer as
-        `result`, as `lookup` raises it, and the batch itself returns: the value is the error,
+        An entry with `cap_reached` true is that address's `CappedAnswerError`, with its answer
+        as `result`, as `lookup` raises it, and the batch itself returns: the value is the error,
         as a failing address's is. A cached capped entry is the error again.
         """
         check_concurrency(concurrency)

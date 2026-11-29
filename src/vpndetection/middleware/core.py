@@ -111,8 +111,8 @@ class Lookup:
     blocked: bool
     #: The address that was classified, as the selector resolved it.
     ip: str | None = None
-    #: The answer. None when the lookup failed, a capped one included: its ``quota_exceeded``
-    #: is ``error``, and its basics are that error's ``result``.
+    #: The answer. None when the lookup failed, a capped one included: its
+    #: ``CappedAnswerError`` is ``error``, and its basics are that error's ``result``.
     result: Result | None = None
     #: Why the lookup failed. None when it succeeded.
     error: Exception | None = None
