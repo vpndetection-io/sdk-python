@@ -17,17 +17,23 @@ Requires Python 3.11 or newer. Type hints are included, and the package ships `p
 
 ## Usage
 
-**Lookups need no API key to try.** The free plan answers each address's first lookups of the day without one. A free API key answers your organization's first lookups each day with every field, and the basics with no cap. The Data plan answers every field on every lookup. The basics are `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status; a free key past its organization's full answers for the day gets them without `is_vpn`.
+**Lookups need no API key to try.** The free plan answers each address's first lookups of the day without one. A free API key answers your organization's first lookups each day with every field. The Data plan answers every field on every lookup. Past the lookups with every field, the API answers the basics and the call raises `quota_exceeded` carrying them, so a program never runs on without the fields it was built on. The basics are `ip`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status, and a lookup without a key also has `is_vpn`.
 
 ```python
-from vpndetection import VPNDetection
+from vpndetection import VPNDetection, VPNDetectionError
 
 client = VPNDetection()
 
-result = client.lookup("45.83.91.1")
-print(result.is_vpn)              # True
-print(result.location.country)    # the ISO 3166 country code
-print(result.asn.name)            # who runs the announcing network
+try:
+    result = client.lookup("45.83.91.1")
+    print(result.is_vpn)              # True
+    print(result.location.country)    # the ISO 3166 country code
+    print(result.asn.name)            # who runs the announcing network
+except VPNDetectionError as err:
+    if err.kind != "quota_exceeded":
+        raise
+    # The lookups with every field are used up: err.result, when set, has the basics.
+    print(err.message)
 ```
 
 The client holds an HTTP connection pool, so use it as a context manager, or call `client.close()` when you are done with it:
@@ -191,6 +197,24 @@ except VPNDetectionError as err:
 
 `kind` is one of `bad_request`, `unauthorized`, `forbidden`, `rate_limited`, `quota_exceeded`, `server_error` or `network`.
 
+**A capped answer raises.** When your organization's lookups with every field are used (a free key's for the UTC day, a paid key's quota or overage cap), the API keeps answering, with the basics and `cap_reached` true. The client raises that as `quota_exceeded`, not retryable, with `status` 200 and the answer as `err.result`, so a program fails where it can be seen and a `catch` still has the basics. This covers `lookup`, `my_ip` with a key and every entry of `lookup_batch`, fresh or from the cache, which holds such an answer for at most a minute and raises it again on each hit. No client option turns it off. A private address and a lookup without a key never raise it.
+
+```python
+try:
+    client.lookup("45.83.91.1")
+except VPNDetectionError as err:
+    if err.kind == "quota_exceeded" and err.result is not None:
+        basics = err.result          # ip, location, asn, is_relay, is_tor; is_vpn is None
+```
+
+In `lookup_batch` an entry's value is that error, as a failing address's is, and the batch returns:
+
+```python
+for ip, answer in client.lookup_batch(["45.83.91.1", "8.8.8.8"]).items():
+    if isinstance(answer, VPNDetectionError):
+        print(ip, answer.kind)       # quota_exceeded, with answer.result holding the basics
+```
+
 A request that runs past its `timeout` fails with `network`. The default is 30 seconds per attempt, body included, so a retried call can take longer in total, and a database download is exempt. Set it on the client, or on a single `lookup`, `my_ip`, `my_entitlement`, `lookup_batch`, `oauth` or `database` call (the last from 5.4.0, transfers aside):
 
 ```python
@@ -290,17 +314,16 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Fields your plan does not include
 
-The free plan leaves out `is_hosting`, `is_cdn`, the four proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the AS's `type`, and of the detail behind each flag it answers only Tor's and relay's. A free-plan key's answer carries `trial_expired`: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics. A paid key's carries `cap_reached`, true once its organization's overage cap is reached and the answer has the basics and `is_vpn`. Those are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". The exceptions are `asn.type` and `is_vpn`, which stay plain types and read `""` and `False` when the answer leaves them out: `result.raw` tells a served one from a missing one. `is_vpn` is absent from a free key's answer past its organization's full answers for the day, when `trial_expired` is true, and the `False` it reads then means "not in this answer", never "not a VPN".
+The free plan leaves out `is_hosting`, `is_cdn`, the four proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the AS's `type`, and of the detail behind each flag it answers only Tor's and relay's. Every answer to a key carries `cap_reached`: `false` while the answer has every field, `true` once its organization's lookups with every field are used and the answer has the basics, which raises `quota_exceeded` ([above](#errors)). Those are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". `is_vpn` and the AS's `type` are `None` the same way where an answer leaves them out, the basics in the `result` of a capped answer's error: `result.raw` tells a served one from a missing one, and neither reads `False` or `""`.
 
 ```python
 result.flagged("is_hosting")   # False rather than None on a plan without it
 result.is_hosting is None      # True on the free plan: not in your plan
 result.is_bot is None          # True on the free plan: not in your plan
-result.asn.type == ""          # True on the free plan, which leaves it out
+result.asn.type is None        # True on the free plan, which leaves it out
 "type" in result.raw["asn"]    # False on the free plan: it was not in the answer
-result.trial_expired is True   # a free key's full answers for the day are used up
-"is_vpn" in result.raw         # False then: result.is_vpn reads False, "not in this answer"
-result.cap_reached is True     # a paid key past its overage cap
+err.result.is_vpn is None      # True on the basics of a capped answer: not in this answer
+err.result.cap_reached is True # that error's answer
 ```
 
 ## Other Libraries
