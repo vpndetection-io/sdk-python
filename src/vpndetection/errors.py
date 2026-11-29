@@ -5,9 +5,12 @@ from __future__ import annotations
 import datetime
 import math
 import re
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import httpx
+
+if TYPE_CHECKING:
+    from .models import Result
 
 __all__ = [
     "ErrorKind",
@@ -32,6 +35,10 @@ ErrorKind = Literal[
 A rate limit is the API protecting itself and carries `Retry-After`; retrying works. A
 spent quota carries no such header and retrying will not help until the window rolls
 over or the limit is raised. The header is the only thing that distinguishes them.
+
+A `quota_exceeded` with a `result` is the other kind of spent allowance: the API answered
+200 with the basics and `cap_reached` true, because the organization's lookups with every
+field are used. Never retried either.
 """
 
 _RETRYABLE: frozenset[str] = frozenset({"rate_limited", "server_error", "network"})
@@ -43,6 +50,10 @@ class VPNDetectionError(Exception):
     kind: ErrorKind
     status: int | None
     retry_after_seconds: float | None
+    result: Result | None
+    """The answer, on the `quota_exceeded` an answer with `cap_reached` true raises: the
+    basics, as the call's own `Result`, so a catch still has them. `None` on every other
+    error, a 429's `quota_exceeded` included."""
 
     def __init__(
         self,
@@ -50,11 +61,13 @@ class VPNDetectionError(Exception):
         message: str,
         status: int | None = None,
         retry_after_seconds: float | None = None,
+        result: Result | None = None,
     ) -> None:
         super().__init__(message)
         self.kind = kind
         self.status = status
         self.retry_after_seconds = retry_after_seconds
+        self.result = result
 
     @property
     def message(self) -> str:

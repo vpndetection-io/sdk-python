@@ -15,6 +15,7 @@ import pytest
 from helpers import TESTDATA, ClientFactory, Stub, as_wire
 
 from vpndetection import DEFAULT_BASE_URL, Result, VPNDetectionError, is_bogon
+from vpndetection._core import Cache
 from vpndetection.middleware import missing_members
 
 # Every member a lookup case's `expect` may compare whole. A key the runner reads nowhere
@@ -38,11 +39,23 @@ DETAIL_OBJECTS = (
     "hostname",
     "abuse",
 )
-EXPECT_KEYS = {"ip", "isBogon", "present", "absent", "emptyPresent", *DETAIL_OBJECTS}
-
-# The members of an answer whose public type has no absent value, so a corpus `absent` reads
-# its empty value there, and the middleware core still knows the wire left it out.
-HELD = {"is_vpn"}
+# A condition naming each member a basics answer holds absent: the middleware core reports it
+# by its path, a plan gap, and never matches it.
+HELD_CONDITIONS: dict[str, dict[str, Any]] = {
+    "is_vpn": {"is_vpn": True},
+    "asn.type": {"asn": {"type": "hosting"}},
+}
+CAPPED_MESSAGE = "the organization's lookups with every field are used; this answer has the basics"
+EXPECT_KEYS = {
+    "ip",
+    "isBogon",
+    "present",
+    "absent",
+    "emptyPresent",
+    "raises",
+    "heldAbsent",
+    *DETAIL_OBJECTS,
+}
 
 
 def test_is_bogon_matches_the_canonical_ranges() -> None:
@@ -107,11 +120,13 @@ def test_lookup_preserves_absent_versus_false_across_every_plan_shape(
         body = case["body"]
         stub = Stub({body["ip"]: {"status": case["status"], "body": body}})
         client = make_client(transport=stub.transport)
-        result = client.lookup(body["ip"])
         expect = case["expect"]
         name = case["name"]
         unread = set(expect) - EXPECT_KEYS
         assert unread == set(), f"{name}: the runner reads no {sorted(unread)}"
+
+        result = answer_of(client, body["ip"], expect.get("raises"), name)
+        assert stub.calls == [f"GET {DEFAULT_BASE_URL}/{body['ip']}"], f"{name}: sent once"
 
         assert result.ip == expect["ip"], name
         assert result.is_bogon is expect["isBogon"], name
@@ -120,15 +135,17 @@ def test_lookup_preserves_absent_versus_false_across_every_plan_shape(
         for key, value in expect.get("present", {}).items():
             assert getattr(result, key) is value, f"{name}: {key} should be {value}"
         for key in expect.get("absent", []):
-            if key in HELD:
-                # A plain bool: it reads false, and stays among the members the wire left out.
-                assert getattr(result, key) is False, f"{name}: {key} must read false"
-                assert key not in result.raw, f"{name}: {key} was on the wire"
-                assert missing_members({key: True}, result) == [key], f"{name}: {key} left out"
-            else:
-                assert getattr(result, key) is None, f"{name}: {key} must be ABSENT, not false"
+            assert getattr(result, key) is None, f"{name}: {key} must be ABSENT, not false"
             if key.startswith("is_"):
                 assert result.flagged(key) is False, f"{name}: {key} must coalesce to false"
+        for path in expect.get("heldAbsent", []):
+            member = result
+            for part in path.split("."):
+                assert member is not None, f"{name}: {path}"
+                member = getattr(member, part)
+            assert member is None, f"{name}: {path} must read absent, never false or empty"
+            condition = HELD_CONDITIONS[path]
+            assert missing_members(condition, result) == [path], f"{name}: {path} is left out"
         for key in expect.get("emptyPresent", []):
             detail = getattr(result, key)
             assert detail is not None and as_wire(detail) == {}, (
@@ -136,19 +153,35 @@ def test_lookup_preserves_absent_versus_false_across_every_plan_shape(
             )
         for key in DETAIL_OBJECTS:
             if key in expect:
-                got = served(getattr(result, key), result.raw.get(key))
+                got = served(getattr(result, key))
                 assert got == expect[key], f"{name}: {key}"
 
 
-def served(member: Any, wire: Any = None) -> Any:
+def answer_of(client: Any, ip: str, raises: dict[str, Any] | None, name: str) -> Result:
+    """What a lookup answers: the `Result`, or, for a case that `raises`, the answer its error
+    carries as `result`, after the error is held to the case's kind, retryability and status."""
+    if raises is None:
+        answer: Result = client.lookup(ip)
+        return answer
+    with pytest.raises(VPNDetectionError) as caught:
+        client.lookup(ip)
+    err = caught.value
+    assert err.kind == raises["kind"], f"{name}: kind"
+    assert err.retryable is raises["retryable"], f"{name}: retryable"
+    assert err.status == raises["status"], f"{name}: status"
+    assert str(err) == CAPPED_MESSAGE, f"{name}: message"
+    assert isinstance(err.result, Result), f"{name}: the error carries the answer as `result`"
+    return err.result
+
+
+def served(member: Any) -> Any:
     """A member of a `Result` in the shape the corpus writes it in: a detail object as its
-    wire dict, `web`'s tuple as a list of them, and `hostname` as it is. `wire` is the member
-    as the answer carried it, which says what a held member's empty value stands in for."""
+    wire dict, `web`'s tuple as a list of them, and `hostname` as it is."""
     if isinstance(member, tuple):
         return [as_wire(row) for row in member]
     if member is None or isinstance(member, str):
         return member
-    return as_wire(member, wire if isinstance(wire, dict) else None)
+    return as_wire(member)
 
 
 def test_a_429_is_classified_by_retry_after_not_by_its_status(make_client: ClientFactory) -> None:
@@ -263,6 +296,75 @@ def test_an_entry_error_is_classified_by_its_status(make_client: ClientFactory) 
         assert isinstance(got[ip], VPNDetectionError), f"{ip} should carry its error"
         assert got[ip].kind == kind, ip
     assert len(stub.calls) == case["expect"]["httpRequests"]
+
+
+def test_a_capped_entry_is_that_entrys_error(make_client: ClientFactory) -> None:
+    case = _batch("a-capped-entry-is-that-entrys-error")
+    expect = case["expect"]
+    stub = Stub({ip: {"body": body} for ip, body in case["served"].items()})
+    client = make_client(transport=stub.transport)
+
+    got = client.lookup_batch(case["input"])
+
+    assert list(got) == expect["keys"]
+    assert len(stub.calls) == expect["httpRequests"], "a capped entry is never retried"
+    for key in expect["keys"]:
+        entry = got[key]
+        if key not in expect["errorKeys"]:
+            assert isinstance(entry, Result) and entry.cap_reached is False, key
+            continue
+        assert isinstance(entry, VPNDetectionError), f"{key}: {entry!r}"
+        assert entry.kind == expect["errorKinds"][key], key
+        assert entry.retryable is expect["errorRetryable"][key], key
+        assert entry.status == expect["errorStatus"][key], key
+        assert str(entry) == CAPPED_MESSAGE, key
+        assert isinstance(entry.result, Result), f"{key}: the entry's answer is its result"
+        assert entry.result.ip == expect["errorResultIp"][key], key
+        assert entry.result.cap_reached is True and entry.result.is_vpn is None, key
+
+
+def test_a_capped_answer_raises_again_from_cache(make_client: ClientFactory) -> None:
+    case = _batch("a-capped-answer-raises-again-from-cache")
+    expect = case["expect"]
+    assert expect["everyCallRaises"] is True
+    (ip,) = case["input"]
+    routes = {ip: {"body": case["served"][ip]} for ip in case["served"]}
+
+    singles = Stub(routes)
+    one_by_one = make_client(transport=singles.transport)
+    for call in range(case["repeat"]):
+        with pytest.raises(VPNDetectionError) as caught:
+            one_by_one.lookup(ip)
+        assert caught.value.kind == expect["errorKinds"][ip], f"lookup {call}"
+        assert caught.value.result is not None and caught.value.result.ip == ip
+    assert len(singles.calls) == expect["httpRequests"], "the second lookup was the cache's"
+
+    batched = Stub(routes)
+    in_batches = make_client(transport=batched.transport)
+    for call in range(case["repeat"]):
+        entry = in_batches.lookup_batch(case["input"])[ip]
+        assert isinstance(entry, VPNDetectionError), f"batch {call}: {entry!r}"
+        assert entry.kind == expect["errorKinds"][ip]
+        assert entry.result is not None and entry.result.cap_reached is True
+    assert len(batched.calls) == expect["httpRequests"], "the second batch was the cache's"
+
+
+def test_a_capped_answer_is_cached_for_at_most_the_corpus_ttl(make_client: ClientFactory) -> None:
+    case = _batch("a-capped-answer-raises-again-from-cache")
+    (ip,) = case["input"]
+    stub = Stub({ip: {"body": case["served"][ip]}})
+    client = make_client(transport=stub.transport)
+    now = [1000.0]
+    cache = Cache(100, 3600.0, timer=lambda: now[0])
+    client.client._cache = cache
+    limit = case["expect"]["maxTtlSeconds"]
+
+    with pytest.raises(VPNDetectionError):
+        client.lookup(ip)
+    now[0] += limit - 0.01
+    assert cache.get((ip, None)) is not None
+    now[0] += 0.02
+    assert cache.get((ip, None)) is None, f"held past {limit} s"
 
 
 def test_two_clients_never_share_a_cached_answer(make_client: ClientFactory) -> None:

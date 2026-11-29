@@ -41,8 +41,12 @@ DEFAULT_CONCURRENCY = 8
 DEFAULT_RETRIES = 2
 DEFAULT_CACHE_MAX_SIZE = 10_000
 DEFAULT_CACHE_TTL = 3600.0
-# The longest an answer past the day's full answers, or past a reached cap, is cached (seconds).
+# The longest an answer with `cap_reached` true is cached (seconds).
 REDUCED_TTL = 60.0
+
+# What a capped answer raises: the organization's allowance of lookups with every field is
+# used, and the API answered the basics. No figure and no plan, which differ by key.
+CAPPED_MESSAGE = "the organization's lookups with every field are used; this answer has the basics"
 DEFAULT_TIMEOUT = 30.0
 DEFAULT_DOWNLOADS_LIMIT = 50
 
@@ -677,6 +681,29 @@ def check_user_agents(user_agents: Mapping[str, str] | None) -> dict[str, str]:
     return agents
 
 
+def capped_error(result: Result) -> VPNDetectionError:
+    """The `quota_exceeded` an answer with `cap_reached` true is: never retried, status 200,
+    the answer its `result`."""
+    return VPNDetectionError("quota_exceeded", CAPPED_MESSAGE, 200, result=result)
+
+
+def raise_if_capped(result: Result) -> Result:
+    """`result`, or the error a capped answer raises. Every lookup passes its answer
+    through here, fresh, shared or cached, since the cache holds a capped answer a minute
+    and hands it to every caller of that address."""
+    if result.cap_reached is True:
+        raise capped_error(result)
+    return result
+
+
+def entry_of(answer: Result | VPNDetectionError) -> Result | VPNDetectionError:
+    """A batch entry's value: the answer, or the error a capped one is, as a failing
+    address's value is its error."""
+    if isinstance(answer, Result) and answer.cap_reached is True:
+        return capped_error(answer)
+    return answer
+
+
 def batch_request(chunk: list[str], agents: dict[str, str]) -> BatchLookupRequest:
     """One chunk's body. `user_agents` goes only when an address of THIS chunk carries an
     agent, never as `{}`, and is keyed by each address exactly as `ips` sends it."""
@@ -805,10 +832,10 @@ class Cache:
     shape. The lock is not optional, because the sync batch drives lookups from a thread
     pool and `TLRUCache` is not thread-safe.
 
-    A reduced answer, one past the day's full answers or past a reached cap, can change as
-    soon as the organization's day, plan or cap does, so it stays a minute at most rather
-    than the TTL. It is still cached, or a busy process would send every repeat of an
-    address to the API.
+    A capped answer, one with `cap_reached` true, can change as soon as the organization's
+    day, plan or cap does, so it stays a minute at most rather than the TTL. It is still
+    cached, or a busy process would send every repeat of an address to the API: each hit
+    raises again (`raise_if_capped`).
     """
 
     def __init__(

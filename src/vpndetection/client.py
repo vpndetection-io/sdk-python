@@ -55,6 +55,7 @@ from ._core import (
     databases_of,
     downloads_of,
     entitlement_of,
+    entry_of,
     landed_error,
     metadata_of,
     oauth_body,
@@ -62,6 +63,7 @@ from ._core import (
     parse_body,
     part_file,
     pkce_challenge,
+    raise_if_capped,
     redirect_location,
     registration_body,
     request,
@@ -111,8 +113,9 @@ class VPNDetection:
 
     Lookups need no API key to try: the free plan answers each address's first lookups of the
     day without one. A free API key answers your organization's first lookups each day with
-    every field, and the basics with no cap. The Data plan answers every field on every
-    lookup. A batch needs a paid plan.
+    every field, and the Data plan answers every field on every lookup. Past a key's
+    organization's lookups with every field, a lookup raises `quota_exceeded` carrying the
+    basics as `result`. A batch needs a paid plan.
 
     The cache is per instance, so an answer is never shared between two clients holding
     different API keys and therefore entitled to different fields.
@@ -202,6 +205,11 @@ class VPNDetection:
         paid plan the answer's `user_agent` then says whose bot it names and whether this
         address is it. The empty string sends none. An answer to one is cached apart from
         the address's plain answer and from another agent's, and a bogon carries none.
+
+        An answer with `cap_reached` true, one the organization's lookups with every field are
+        used up, raises `quota_exceeded` (`retryable` false, `status` 200) with the answer as
+        its `result`, which has the basics: a cached one raises again on every call, for the
+        minute it is held. A bogon and an answer without a key never raise.
         """
         # Here as well as in _bound: a bogon or a cached answer returns before any request.
         check_timeout(timeout)
@@ -210,7 +218,11 @@ class VPNDetection:
         ip = unmapped(ip)
         if is_bogon(ip):
             return bogon_result(ip)
-        key: Key = (ip, agent)
+        return raise_if_capped(self._answer((ip, agent), retries, timeout))
+
+    def _answer(self, key: Key, retries: float | None, timeout: float | None) -> Result:
+        """The answer for an address, a capped one included: the cache holds it a minute,
+        and `lookup` raises it for every caller."""
         if self._cache is None:
             return self._serve(key, retries, timeout)
         while True:
@@ -274,7 +286,8 @@ class VPNDetection:
         is IS the question: a machine that moves between networks would otherwise be
         told where it used to be.
 
-        `user_agent` is sent as `lookup` sends it, the empty string sending none.
+        `user_agent` is sent as `lookup` sends it, the empty string sending none. With a key, an
+        answer with `cap_reached` true raises `quota_exceeded` as `lookup`'s does.
         """
 
         call_retries(retries)
@@ -286,7 +299,7 @@ class VPNDetection:
             )
             return parse_body(res, to_result)
 
-        return self._retrying(call, self._retries if retries is None else retries)
+        return raise_if_capped(self._retrying(call, self._retries if retries is None else retries))
 
     def my_entitlement(
         self, *, retries: float | None = None, timeout: float | None = None
@@ -351,6 +364,10 @@ class VPNDetection:
         `user_agents` maps an address to the `User-Agent` its client sent, as `lookup`'s
         `user_agent`, an address left out or given the empty string sending none. A chunk
         sends them only when one of its addresses has one.
+
+        An entry with `cap_reached` true is that address's `quota_exceeded`, with its answer as
+        `result`, as `lookup` raises it, and the batch itself returns: the value is the error,
+        as a failing address's is. A cached capped entry is the error again.
         """
         check_concurrency(concurrency)
         check_timeout(timeout)
@@ -417,7 +434,7 @@ class VPNDetection:
                     )
                 except VPNDetectionError as err:
                     answers[ip] = err
-        return {ip: answers[unmapped(ip)] for ip in asked}
+        return {ip: entry_of(answers[unmapped(ip)]) for ip in asked}
 
     def close(self) -> None:
         self._client.get_httpx_client().close()
