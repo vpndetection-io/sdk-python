@@ -2,6 +2,15 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.0.0 - 2026-11-29
+
+### Breaking changes
+
+- A capped answer raises quota_exceeded, carrying the basics as result ([`b2f17f6`](https://github.com/vpndetection-io/sdk-python/commit/b2f17f65eaf2b6745c14f8886128e33bd3b8d037))
+- Re-pin the spec to 2026.11.29: drop trial_expired and vpn.method ([`fc68be2`](https://github.com/vpndetection-io/sdk-python/commit/fc68be21d7b42f4717f6a066833c2aeb99610034))
+- is_vpn and the AS's type read None when an answer leaves them out ([`5a43b82`](https://github.com/vpndetection-io/sdk-python/commit/5a43b82a4dbcb75dfc5f6375bfae70dbf553c4c2))
+- Middleware: a capped lookup fails open and logs quota_exceeded once a minute ([`92f92e6`](https://github.com/vpndetection-io/sdk-python/commit/92f92e6dca3d7973e194dac576df93d118caff29))
+
 ## 5.25.0 - 2026-11-29
 
 ### Features
