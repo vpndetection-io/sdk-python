@@ -18,7 +18,7 @@ class EntitlementUsage:
             API gates on, and it can lag by a few seconds.
         quota (int): What the plan includes. Zero on a plan that includes none.
         hard_limit (int | None): Where full answers stop: past it, a paid key is answered with
-            the basics, `is_vpn` and `cap_reached: true`, uncharged, until the
+            the basics and `cap_reached: true`, uncharged, until the
             window ends or the cap is raised. NULL means never, which is the
             normal state of an uncapped paid plan and is not the same as zero.
             Above the quota and below this, requests are served and billed as
