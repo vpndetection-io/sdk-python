@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.2.1 - 2026-12-01
+
+### Fixes
+
+- Refuse a middleware retry count at build ([`73cdd2a`](https://github.com/vpndetection-io/sdk-python/commit/73cdd2abdd8c7edf4efef09a8bca095615b34948))
+- Refuse a cache size or TTL no cache can keep at build ([`e503d03`](https://github.com/vpndetection-io/sdk-python/commit/e503d03f71f0b91c6fb213487ee120d90ee21d87))
+
 ## 6.2.0 - 2026-12-01
 
 ### Features
