@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.2.0 - 2026-12-01
+
+### Features
+
+- Name the library in every request's User-Agent ([`06011bc`](https://github.com/vpndetection-io/sdk-python/commit/06011bcc0cd3ac2ebc777808a9f0e2fd2d66d1ed))
+
+### Fixes
+
+- Re-pin the spec to 2026.11.30: the identity's credential and the member list, and the cap's wording ([`eb370e0`](https://github.com/vpndetection-io/sdk-python/commit/eb370e04b4aad4ec37f40b11dfbdb0c9dc523ae1))
+
 ## 6.1.0 - 2026-11-29
 
 ### Features
