@@ -12,6 +12,7 @@ import asyncio
 import dataclasses
 import http.server
 import json
+import math
 import pathlib
 import threading
 import time
@@ -576,6 +577,28 @@ def test_a_timeout_no_lookup_can_meet_is_refused_when_the_middleware_is_built(
         Core(Options(timeout=timeout), SELECTORS.default)
     with pytest.raises(ValueError, match="timeout"):
         AsyncCore(Options(timeout=timeout), SELECTORS.default)
+
+
+@pytest.mark.parametrize("retries", [-1, 1.5, float("nan"), float("-inf"), "2", None, True])
+def test_a_retry_count_no_lookup_can_use_is_refused_when_the_middleware_is_built(
+    retries: Any,
+) -> None:
+    """Otherwise every lookup raises it, and the middleware fails open on every request, or
+    refuses every visitor under `fail_closed`."""
+    with pytest.raises(ValueError, match="retries"):
+        Core(Options(retries=retries), SELECTORS.default)
+    with pytest.raises(ValueError, match="retries"):
+        AsyncCore(Options(retries=retries), SELECTORS.default)
+    with pytest.raises(ValueError, match="retries"):
+        Core(Options(client=VPNDetection(), retries=retries, fail_closed=True), SELECTORS.default)
+    with pytest.raises(ValueError, match="retries"):
+        AsyncCore(Options(client=AsyncVPNDetection(), retries=retries), SELECTORS.default)
+
+
+@pytest.mark.parametrize("retries", [0, 2, 2.0, math.inf])
+def test_a_whole_retry_count_or_infinity_builds_the_middleware(retries: float) -> None:
+    Core(Options(retries=retries), SELECTORS.default)
+    AsyncCore(Options(retries=retries), SELECTORS.default)
 
 
 # A per-view check judges the answer the middleware attached, so it must reach the
