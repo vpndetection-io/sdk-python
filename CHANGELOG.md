@@ -2,6 +2,14 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.2.2 - 2026-12-02
+
+### Fixes
+
+- Read an optional member sent as null as absent ([`08973fb`](https://github.com/vpndetection-io/sdk-python/commit/08973fb60224ee80d483d67d665925769c192aa4))
+- Refuse what is not an address, and take ipaddress addresses in a batch ([`9515baf`](https://github.com/vpndetection-io/sdk-python/commit/9515baff1d28f319dac73e3b1ee0f8ef0dfe1f35))
+- Refuse an empty list of block conditions at build ([`c602799`](https://github.com/vpndetection-io/sdk-python/commit/c602799367207f517d703ea728f75ad0eb9d3a98))
+
 ## 6.2.1 - 2026-12-01
 
 ### Fixes
