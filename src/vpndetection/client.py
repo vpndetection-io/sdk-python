@@ -269,7 +269,12 @@ class VPNDetection:
 
         def call() -> Result:
             res = request(
-                lookup_ip, self._client, self._bound(timeout), ip=ip, user_agent=agent or UNSET
+                lookup_ip,
+                self._client,
+                self._bound(timeout),
+                decode=False,
+                ip=ip,
+                user_agent=agent or UNSET,
             )
             return parse_body(res, to_result)
 
@@ -301,7 +306,11 @@ class VPNDetection:
 
         def call() -> Result:
             res = request(
-                lookup_my_ip, self._client, self._bound(timeout), user_agent=agent or UNSET
+                lookup_my_ip,
+                self._client,
+                self._bound(timeout),
+                decode=False,
+                user_agent=agent or UNSET,
             )
             return parse_body(res, to_result)
 

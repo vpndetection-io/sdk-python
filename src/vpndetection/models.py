@@ -12,6 +12,8 @@ import typing
 from dataclasses import dataclass, field
 from typing import Any, Literal, TypeVar, get_args
 
+import attrs
+
 from ._generated import models as _generated_models
 from ._generated.models.database_format import DatabaseFormat
 from ._generated.models.database_license_type_type_1 import DatabaseLicenseTypeType1
@@ -478,7 +480,7 @@ def to_result(body: dict[str, Any]) -> Result:
     know the sentinel exists. Every field is read on PRESENCE rather than truthiness, or
     a plan that includes a field and answers `false` would lose it.
     """
-    parsed = LookupResponse.from_dict(rfc3339(LookupResponse, body))
+    parsed = LookupResponse.from_dict(rfc3339(LookupResponse, absent_nulls(LookupResponse, body)))
     check_answer(parsed)
     # The generated model takes any value it finds, so `"ip": null` or `"is_vpn": "yes"`
     # came back as the answer, from a lookup and a batch entry alike (5.7.1, measured
@@ -657,6 +659,61 @@ def _date_time(value: str, name: str) -> str:
     # Its only letters are the `T` and the `Z`.
     capitals = value.upper()
     return value if capitals == value else capitals
+
+
+# Optional in the spec, yet a null is no answer: a re-pin made `is_vpn` and the AS's `type`
+# optional and held their type, so an answer without one reads `None` and one that sends it as
+# null is refused (`to_result`, `_asn`), by the name of its generated field.
+_NULL_REFUSED = frozenset({(LookupResponse, "is_vpn"), (_generated_models.Asn, "type_")})
+
+
+def absent_nulls(model: type, body: Any) -> Any:
+    """`body` with each optional member of its model sent as null left out, at any depth, so
+    a null reads as the member being absent, which is how the API leaves one out. A required
+    member's null stays for the decoder to refuse, and so does that of the members
+    `_NULL_REFUSED` names. `body` itself is never changed, since a lookup hands it on as
+    `raw`.
+
+    The generated decoder cannot read a null day or detail object (`fromisoformat(None)`,
+    `from_dict(None)`), and `to_result` a null latitude, so 6.2.1 refused each as a
+    `server_error` while it read the null of every other optional member as absent
+    (measured 2026-12-02)."""
+    fields = getattr(model, "__attrs_attrs__", None)
+    if fields is None or not isinstance(body, dict):
+        return body
+    hints = _hints(model)
+    read = body
+    for member_field in fields:
+        # A generated field is named for the wire member, a trailing `_` added where the
+        # name is a Python builtin (`type_`).
+        name = member_field.name.removesuffix("_")
+        if name not in body:
+            continue
+        value = body[name]
+        if value is None:
+            optional = member_field.default is not attrs.NOTHING
+            if optional and (model, member_field.name) not in _NULL_REFUSED:
+                read = {key: kept for key, kept in read.items() if key != name}
+            continue
+        walked = _absent_in(hints.get(member_field.name, Any), value)
+        if walked is not value:
+            read = {**read, name: walked}
+    return read
+
+
+def _absent_in(hint: Any, value: Any) -> Any:
+    arms = _arms(hint)
+    if isinstance(value, dict):
+        for arm in arms:
+            if hasattr(arm, "__attrs_attrs__"):
+                value = absent_nulls(arm, value)
+    elif isinstance(value, list):
+        for arm in arms:
+            if typing.get_origin(arm) is list and typing.get_args(arm):
+                items = [_absent_in(typing.get_args(arm)[0], item) for item in value]
+                if any(read is not item for read, item in zip(items, value, strict=True)):
+                    value = items
+    return value
 
 
 _HINTS: dict[type, dict[str, Any]] = {}

@@ -244,7 +244,9 @@ def request(
     **params: Any,
 ) -> httpx.Response:
     """One attempt at one generated endpoint, finished within `bound` seconds, or unbounded
-    when that is None, and its answer checked by `decoded` unless `decode` is False.
+    when that is None, and its answer checked by `decoded` unless `decode` is False. A lookup
+    and a batch chunk are not: `to_result` reads them, and the generated decoder refuses a null
+    member it reads as absent.
 
     Assembled from the endpoint module's `_get_kwargs` and `_build_response` because its
     `sync_detailed` cannot take a timeout. The generated client's `with_timeout` is no way

@@ -246,7 +246,12 @@ class AsyncVPNDetection:
 
         async def call() -> Result:
             res = await request_async(
-                lookup_ip, self._client, self._bound(timeout), ip=ip, user_agent=agent or UNSET
+                lookup_ip,
+                self._client,
+                self._bound(timeout),
+                decode=False,
+                ip=ip,
+                user_agent=agent or UNSET,
             )
             return parse_body(res, to_result)
 
@@ -278,7 +283,11 @@ class AsyncVPNDetection:
 
         async def call() -> Result:
             res = await request_async(
-                lookup_my_ip, self._client, self._bound(timeout), user_agent=agent or UNSET
+                lookup_my_ip,
+                self._client,
+                self._bound(timeout),
+                decode=False,
+                user_agent=agent or UNSET,
             )
             return parse_body(res, to_result)
 
