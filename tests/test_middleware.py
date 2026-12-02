@@ -16,6 +16,7 @@ import math
 import pathlib
 import threading
 import time
+from collections.abc import Callable
 from typing import Any, Self
 
 import pytest
@@ -62,6 +63,26 @@ def test_corpus_conditions(case: dict[str, Any]) -> None:
 def test_corpus_refuses_a_condition_that_constrains_nothing(case: dict[str, Any]) -> None:
     with pytest.raises(ValueError, match="constrains nothing"):
         Core(Options(block_condition=case["condition"]), lambda _: PUBLIC_IP)
+
+
+@pytest.mark.parametrize("condition", [[], ()], ids=["a list", "a tuple"])
+def test_an_empty_list_of_conditions_is_refused_where_the_middleware_is_built(
+    condition: Any,
+) -> None:
+    """`[]` built and blocked nothing, while `[[]]`, `{}` and `[{}]` were refused; `()` was
+    refused for blocking every request, which it does not. `None`, no condition, stays valid."""
+    builds: list[Callable[[], object]] = [
+        lambda: Core(Options(block_condition=condition), lambda _: PUBLIC_IP),
+        lambda: AsyncCore(Options(block_condition=condition), lambda _: PUBLIC_IP),
+        lambda: Guard(condition),
+    ]
+    for build in builds:
+        with pytest.raises(ValueError, match="blocks nothing") as caught:
+            build()
+        assert "block_condition" in str(caught.value) and "None" in str(caught.value)
+        assert "block every request" not in str(caught.value)
+
+    assert Core(Options(block_condition=None), lambda _: PUBLIC_IP).blocking is False
 
 
 class Req:

@@ -68,15 +68,23 @@ def missing_members(condition: Conditions, result: Any) -> list[str]:
 
 
 def validate(condition: Conditions | None) -> None:
-    """Refuse a condition that constrains nothing.
+    """Refuse a condition that constrains nothing, and an empty list of them.
 
     Ignoring ``False`` means ``{"is_vpn": False}`` and ``{}`` have no terms left to
     satisfy, so they would match every answer and block all traffic. Nobody writes that
     on purpose, and failing when the middleware is built beats discovering it in
-    production.
+    production. An empty list is the opposite mistake: it matches nothing, so the
+    middleware built with one is configured to block and never does, which ``None`` says
+    plainly.
     """
     if condition is None:
         return
+    if isinstance(condition, list | tuple) and not condition:
+        raise ValueError(
+            "vpndetection: an empty list of block conditions blocks nothing; leave "
+            "block_condition as None to only enrich the request, or list the conditions to "
+            "block on"
+        )
     for one in _as_list(condition):
         if constraint_count(one) == 0:
             raise ValueError(
