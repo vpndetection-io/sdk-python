@@ -137,7 +137,9 @@ def test_a_batch_takes_ipaddress_addresses_keyed_by_their_text(
 
     answers = client.lookup_batch(batch)
 
-    assert list(answers) == [PUBLIC, "1.1.1.1", V6, "10.0.0.1", "::ffff:909:909"]
+    # Python's own spelling of the mapped address: 3.13 prints its IPv4 tail, 3.12.3 hex.
+    mapped = str(ipaddress.ip_address("::ffff:9.9.9.9"))
+    assert list(answers) == [PUBLIC, "1.1.1.1", V6, "10.0.0.1", mapped]
     assert all(isinstance(answer, Result) for answer in answers.values())
     assert answers["10.0.0.1"].is_bogon is True
     assert sent.batched() == [{"ips": [PUBLIC, "1.1.1.1", V6, "9.9.9.9"]}], (
