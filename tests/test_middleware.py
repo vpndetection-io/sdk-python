@@ -85,6 +85,37 @@ def test_an_empty_list_of_conditions_is_refused_where_the_middleware_is_built(
     assert Core(Options(block_condition=None), lambda _: PUBLIC_IP).blocking is False
 
 
+def test_a_tuple_of_conditions_reads_as_any_of_like_a_list() -> None:
+    """A tuple built and then raised AttributeError on every request it judged."""
+    for served, blocked in ((True, True), (False, False)):
+        core = _core(
+            client=_serving({"ip": PUBLIC_IP, "is_vpn": served}),
+            block_condition=({"is_tor": True}, {"is_vpn": True}),
+        )
+        lookup = core.evaluate(Req())
+        assert lookup is not None and lookup.blocked is blocked, served
+        assert lookup.result is not None and lookup.result.is_vpn is served
+
+
+@pytest.mark.parametrize(
+    "condition",
+    ["is_vpn", ["is_vpn"], [{"is_vpn": True}, "is_tor"], ({"is_vpn": True}, 1), 7],
+    ids=["a str", "a list of str", "a list with a str", "a tuple with an int", "an int"],
+)
+def test_a_condition_that_is_no_mapping_is_refused_where_the_middleware_is_built(
+    condition: Any,
+) -> None:
+    """Each built and then raised AttributeError on every request it judged."""
+    builds: list[Callable[[], object]] = [
+        lambda: Core(Options(block_condition=condition), lambda _: PUBLIC_IP),
+        lambda: AsyncCore(Options(block_condition=condition), lambda _: PUBLIC_IP),
+        lambda: Guard(condition),
+    ]
+    for build in builds:
+        with pytest.raises(TypeError, match="mapping of members"):
+            build()
+
+
 class Req:
     """The least a framework can offer, so the core is exercised without one."""
 

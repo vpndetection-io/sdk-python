@@ -7,6 +7,7 @@ API uses, so what you write here reads like what you get back.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Mapping
 from typing import Any
 
 __all__ = [
@@ -33,8 +34,8 @@ __all__ = [
 #:     {"vpn": {"confidence": ["high", "medium"]}}
 BlockCondition = dict[str, Any]
 
-#: One condition, or a list of them meaning any one blocking is enough.
-Conditions = BlockCondition | list[BlockCondition]
+#: One condition, or a list (or tuple) of them meaning any one blocking is enough.
+Conditions = BlockCondition | list[BlockCondition] | tuple[BlockCondition, ...]
 
 _BOUND_KEYS = frozenset({"gte", "gt", "lte", "lt"})
 
@@ -68,7 +69,7 @@ def missing_members(condition: Conditions, result: Any) -> list[str]:
 
 
 def validate(condition: Conditions | None) -> None:
-    """Refuse a condition that constrains nothing, and an empty list of them.
+    """Refuse a condition that constrains nothing or is no mapping, and an empty list of them.
 
     Ignoring ``False`` means ``{"is_vpn": False}`` and ``{}`` have no terms left to
     satisfy, so they would match every answer and block all traffic. Nobody writes that
@@ -92,6 +93,11 @@ def validate(condition: Conditions | None) -> None:
                 "block every request; a member set to False or None is ignored, so state "
                 "the positive signals you act on"
             )
+        if not isinstance(one, Mapping):
+            raise TypeError(
+                f"vpndetection: block condition {one!r} is no mapping of members to the values "
+                'that block, such as {"is_vpn": True}; a list of them blocks on any one'
+            )
 
 
 def constraint_count(condition: Any) -> int:
@@ -108,8 +114,8 @@ def constraint_count(condition: Any) -> int:
 
 
 def _as_list(condition: Conditions) -> list[BlockCondition]:
-    if isinstance(condition, list):
-        return condition
+    if isinstance(condition, list | tuple):
+        return list(condition)
     return [condition]
 
 
