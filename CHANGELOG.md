@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.2.3 - 2026-12-02
+
+### Fixes
+
+- Read a tuple of block conditions as a list, and refuse one that is no mapping ([`f594c4d`](https://github.com/vpndetection-io/sdk-python/commit/f594c4d73c373e3d329f5536bb60c618e895e7b4))
+
 ## 6.2.2 - 2026-12-02
 
 ### Fixes
