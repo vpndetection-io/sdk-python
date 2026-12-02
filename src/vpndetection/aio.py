@@ -34,6 +34,7 @@ from ._core import (
     POLL_DEADLINE_CAP,
     TRANSFER_CHUNK_BYTES,
     Abandoned,
+    Address,
     AsyncClock,
     Cache,
     Flights,
@@ -47,6 +48,8 @@ from ._core import (
     build_async_transfer_client,
     build_client,
     call_retries,
+    check_address,
+    check_addresses,
     check_client_concurrency,
     check_concurrency,
     check_retries,
@@ -166,13 +169,14 @@ class AsyncVPNDetection:
 
     async def lookup(
         self,
-        ip: str,
+        ip: Address,
         *,
         user_agent: str | None = None,
         retries: float | None = None,
         timeout: float | None = None,
     ) -> Result:
-        """Classify one address.
+        """Classify one address, given as a string or an `ipaddress` address. Anything else is
+        a `bad_request` with nothing sent.
 
         A bogon is answered locally and never reaches the network. Everything else is
         served, then cached for this instance. Calls that miss the cache while a request
@@ -195,7 +199,7 @@ class AsyncVPNDetection:
         check_timeout(timeout)
         call_retries(retries)
         agent = check_user_agent(user_agent)
-        ip = unmapped(ip)
+        ip = unmapped(check_address(ip))
         if is_bogon(ip):
             return bogon_result(ip)
         return raise_if_capped(await self._answer((ip, agent), retries, timeout))
@@ -326,7 +330,7 @@ class AsyncVPNDetection:
 
     async def lookup_batch(
         self,
-        ips: Iterable[str],
+        ips: Iterable[Address],
         *,
         user_agents: Mapping[str, str] | None = None,
         concurrency: int | None = None,
@@ -334,6 +338,10 @@ class AsyncVPNDetection:
         timeout: float | None = None,
     ) -> dict[str, Result | VPNDetectionError]:
         """Classify many addresses in as few requests as possible.
+
+        `ips` is a list of addresses, each a string or an `ipaddress` address, keyed in the
+        answer by its text. A string or bytes passed as the batch, or an entry that is not an
+        address, is a `bad_request` for the whole call, with nothing sent.
 
         Bogons are answered locally and cached answers are reused; everything else goes
         to the batch endpoint in chunks of up to 1000 addresses, with at most
@@ -364,7 +372,7 @@ class AsyncVPNDetection:
         check_timeout(timeout)
         call_retries(retries)
         agents = check_user_agents(user_agents)
-        asked = list(dict.fromkeys(ips))
+        asked = list(dict.fromkeys(check_addresses(ips)))
         unique = list(dict.fromkeys(unmapped(ip) for ip in asked))
         answers: dict[str, Result | VPNDetectionError] = {}
         pending: list[str] = []

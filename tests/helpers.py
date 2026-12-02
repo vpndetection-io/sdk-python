@@ -23,7 +23,7 @@ import httpx
 import pytest
 
 from vpndetection import AsyncVPNDetection, Result, VPNDetection
-from vpndetection._core import AsyncClock, Clock
+from vpndetection._core import Address, AsyncClock, Clock
 
 TESTDATA: dict[str, Any] = json.loads(
     (Path(__file__).resolve().parent.parent / "testdata" / "testdata.json").read_text()
@@ -66,7 +66,7 @@ class ClientAdapter:
     def is_bogon(self, ip: str) -> bool:
         return self.client.is_bogon(ip)
 
-    def lookup(self, ip: str, **kwargs: Any) -> Result:
+    def lookup(self, ip: Address, **kwargs: Any) -> Result:
         if isinstance(self.client, VPNDetection):
             return self.client.lookup(ip, **kwargs)
         return asyncio.run(self.client.lookup(ip, **kwargs))

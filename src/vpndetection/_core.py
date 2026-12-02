@@ -8,6 +8,7 @@ import base64
 import contextlib
 import contextvars
 import hashlib
+import ipaddress
 import json
 import math
 import os
@@ -16,7 +17,7 @@ import secrets
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import IO, Any, TypeVar, cast
@@ -713,6 +714,44 @@ def check_concurrency(concurrency: int | None) -> None:
 Key = tuple[str, str | None]
 
 
+#: What a lookup takes as an address: its text, or an `ipaddress` address.
+Address = str | ipaddress.IPv4Address | ipaddress.IPv6Address
+
+
+def check_address(ip: object) -> str:
+    """`ip` as the text a request sends: a string as given, an `ipaddress` address as its text.
+
+    Anything else is refused as `bad_request` before anything is sent, since nothing
+    downstream refuses it: 6.2.1 answered an int as a bogon with no request, sent `None` as
+    `GET /None`, and let a batch's `ipaddress` entry through to a raw `TypeError` from the
+    JSON encoder, while the same address object sent to `lookup` was a different cache key
+    from its text. An interface (`8.8.8.8/24`) is an address with a mask, never an address.
+    """
+    if isinstance(ip, str):
+        return ip
+    if isinstance(ip, ipaddress.IPv4Address | ipaddress.IPv6Address) and not isinstance(
+        ip, ipaddress.IPv4Interface | ipaddress.IPv6Interface
+    ):
+        return str(ip)
+    raise VPNDetectionError(
+        "bad_request",
+        f"an address must be a string or an ipaddress address, not {type(ip).__name__}",
+    )
+
+
+def check_addresses(ips: Iterable[object]) -> list[str]:
+    """A batch's addresses as the text each is sent as, in order, or the `bad_request` for the
+    batch or the entry that is none. A string or bytes is an iterable of the characters or
+    the numbers it holds, so 6.2.1 sent `"8.8.8.8"` as the addresses `8` and `.`."""
+    if isinstance(ips, str | bytes | bytearray) or not isinstance(ips, Iterable):
+        raise VPNDetectionError(
+            "bad_request",
+            f"a batch takes a list of addresses, not {type(ips).__name__}: "
+            "one address is a list of one, or a call to lookup",
+        )
+    return [check_address(ip) for ip in ips]
+
+
 def check_user_agent(user_agent: str | None) -> str | None:
     """The user agent a lookup sends, None for none: the empty string is none, as the API
     reads `user_agent=`, and a long one is sent whole for the API to cut. Anything but a
@@ -737,7 +776,9 @@ def check_user_agents(user_agents: Mapping[str, str] | None) -> dict[str, str]:
     for ip, agent in user_agents.items():
         checked = check_user_agent(agent)
         if checked is not None:
-            agents[unmapped(ip)] = checked
+            # A key that is an `ipaddress` address names the entry given as that address.
+            named = str(ip) if isinstance(ip, ipaddress.IPv4Address | ipaddress.IPv6Address) else ip
+            agents[unmapped(named)] = checked
     return agents
 
 
