@@ -93,14 +93,7 @@ def build_client(
     timeout: float | None,
     transport: httpx.BaseTransport | httpx.AsyncBaseTransport | None,
 ) -> AuthenticatedClient:
-    """The generated client, wired for one of our clients.
-
-    Every generated endpoint function types `client` as `AuthenticatedClient` because
-    every operation lists a security scheme, but the lookup endpoint also accepts `{}`
-    and a keyless caller must not send an empty `Authorization` header. The two classes
-    are interchangeable where the endpoints use them, so the keyless one is built as
-    `Client` and the cast lives here instead of at every call site.
-    """
+    """The generated client, wired for one of our clients."""
     api_key = check_api_key(api_key)
     # httpx drops one trailing slash when it joins a path onto the base URL and keeps the
     # rest, so a second or third reached the API as `//8.8.8.8`, which prod answers with a
@@ -113,6 +106,11 @@ def build_client(
     # On the client, so a transport passed in sees it set and a wrapper can put its name first.
     headers = {"User-Agent": user_agent()}
     if api_key is None:
+        # Every generated endpoint function types `client` as `AuthenticatedClient` because
+        # every operation lists a security scheme, but a client with no key must not send an
+        # empty `Authorization` header. The two classes are interchangeable where the
+        # endpoints use them, so that one is built as `Client` and the cast lives here
+        # instead of at every call site.
         return cast(
             AuthenticatedClient,
             Client(
@@ -783,9 +781,9 @@ def check_user_agents(user_agents: Mapping[str, str] | None) -> dict[str, str]:
 
 
 def raise_if_capped(result: Result) -> Result:
-    """`result`, or the `CappedAnswerError` a capped answer raises. Every lookup passes its
-    answer through here, fresh, shared or cached, since the cache holds a capped answer a
-    minute and hands it to every caller of that address."""
+    """`result`, or the `CappedAnswerError` an answer with `cap_reached` true raises. Every
+    lookup passes its answer through here, fresh, shared or cached, since the cache holds
+    such an answer a minute and hands it to every caller of that address."""
     if result.cap_reached is True:
         raise CappedAnswerError(result)
     return result
@@ -817,7 +815,7 @@ def chunked(ips: list[str], size: int) -> list[list[str]]:
 def entry_error(entry: dict[str, Any]) -> VPNDetectionError:
     """A per-entry failure inside a successful batch: the status the single lookup would
     have answered, and its message, with no headers at all - so a 429 here is a spent
-    allowance, which is the only kind the API puts in an entry."""
+    quota, which is the only kind the API puts in an entry."""
     return error_from_response(int(entry["status"]), httpx.Headers(), {"error": entry.get("error")})
 
 
@@ -927,10 +925,10 @@ class Cache:
     shape. The lock is not optional, because the sync batch drives lookups from a thread
     pool and `TLRUCache` is not thread-safe.
 
-    A capped answer, one with `cap_reached` true, can change as soon as the organization's
-    day, plan or cap does, so it stays a minute at most rather than the TTL. It is still
-    cached, or a busy process would send every repeat of an address to the API: each hit
-    raises again (`raise_if_capped`).
+    An answer with `cap_reached` true (none is served today) stays a minute at most rather
+    than the TTL, so whatever ends it reaches the caller soon. It is still cached, or a busy
+    process would send every repeat of an address to the API: each hit raises again
+    (`raise_if_capped`).
 
     A size or TTL it could not keep an answer under is a `ValueError` here, where the client
     is built.

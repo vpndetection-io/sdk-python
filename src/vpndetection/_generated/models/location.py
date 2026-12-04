@@ -14,7 +14,7 @@ T = TypeVar("T", bound="Location")
 @_attrs_define
 class Location:
     """Where the address is: the fields of our IP Country database on every
-    answer, with or without a key, and our IP Geolocation database's finer
+    answer, and our IP Geolocation database's finer
     ones on a paid plan. Each field your plan includes is present whenever
     the object is, so an address in no country, or a private one, answers
     empty strings and zeros.

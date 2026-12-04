@@ -17,12 +17,14 @@ Requires Python 3.11 or newer. Type hints are included, and the package ships `p
 
 ## Usage
 
-**Lookups need no API key to try.** The free plan answers each address's first lookups of the day without one. A free API key answers your organization's first lookups each day with every field. The Data plan answers every field on every lookup. Past the lookups with every field, the API answers the basics and the call raises a [`CappedAnswerError`](#errors), a `quota_exceeded`, carrying them, so a program never runs on without the fields it was built on. The basics are `ip`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status, and a lookup without a key also has `is_vpn`.
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and pass it in. A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection with their detail, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status, without its `type`. Past the quota, each lookup raises `quota_exceeded` until the quota resets. The Data plan answers every field, the hosting, CDN and proxy flags and the provider behind each flag among them, at the volume you need ([pricing](https://vpndetection.io/pricing)).
 
 ```python
+import os
+
 from vpndetection import VPNDetection, VPNDetectionError
 
-client = VPNDetection()
+client = VPNDetection(os.environ["VPNDETECTION_API_KEY"])
 
 try:
     result = client.lookup("45.83.91.1")
@@ -32,30 +34,26 @@ try:
 except VPNDetectionError as err:
     if err.kind != "quota_exceeded":
         raise
-    # The lookups with every field are used up: err.result, when set, has the basics.
+    # The organization's quota is spent: no lookup is answered until it resets.
     print(err.message)
 ```
 
 The client holds an HTTP connection pool, so use it as a context manager, or call `client.close()` when you are done with it:
 
 ```python
-with VPNDetection() as client:
+with VPNDetection(os.environ["VPNDETECTION_API_KEY"]) as client:
     print(client.lookup("45.83.91.1").is_vpn)
 ```
 
-### With an API key
+### On the Data plan
 
-A paid plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address), the AS's `type` (isp, hosting, education, government or business), city-level `location`, the `company` and the `abuse` contact, and the provider (its ID and its name), confidence and last-seen detail behind each flag. Its quotas differ only in how many lookups they include. Create a key in the [console](https://app.vpndetection.io), then pass it in:
+The Data plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address), the AS's `type` (isp, hosting, education, government or business), city-level `location`, the `company` and the `abuse` contact, and the provider (its ID and its name), confidence and last-seen detail behind each flag. Paid plans differ by quota alone. The same call and the same key, with more in the answer:
 
 ```python
-import os
-
-client = VPNDetection(os.environ["VPNDETECTION_API_KEY"])
-
 result = client.lookup("45.83.91.1")
 print(result.is_vpn)              # True
-print(result.is_hosting)          # True, on a paid plan
-print(result.vpn.provider)        # 'nordvpn', on a paid plan
+print(result.is_hosting)          # True
+print(result.vpn.provider)        # 'nordvpn'
 ```
 
 ### Async
@@ -64,10 +62,12 @@ Everything above works the same way under asyncio, with `AsyncVPNDetection`:
 
 ```python
 import asyncio
+import os
+
 from vpndetection import AsyncVPNDetection
 
 async def main():
-    async with AsyncVPNDetection() as client:
+    async with AsyncVPNDetection(os.environ["VPNDETECTION_API_KEY"]) as client:
         result = await client.lookup("45.83.91.1")
         print(result.is_vpn)   # True
 
@@ -81,7 +81,7 @@ result = client.my_ip()
 print(result.ip)   # the address we saw this call come from
 ```
 
-Same answer `lookup` would give for that address, and the same cost against your allowance. It is deliberately not cached: which address you are is the whole question, and a machine that moves between networks would otherwise be told where it used to be.
+Same answer `lookup` would give for that address, and it counts against your organization's quota the same way. It is deliberately not cached: which address you are is the whole question, and a machine that moves between networks would otherwise be told where it used to be.
 
 ### Your plan and usage
 
@@ -90,10 +90,10 @@ acct = client.my_entitlement()
 print(acct.plan.name)         # Data, what to show
 print(acct.plan.key)          # data_4, what to compare against
 print(acct.usage.requests)    # 580
-print(acct.usage.window_end)  # when the allowance resets
+print(acct.usage.window_end)  # when the quota resets
 ```
 
-Usage counts against the anniversary of your subscription on a paid plan, not the calendar month and not the billing period, and against the UTC day's lookups answered with every field on the free plan; it is the same number a lookup is gated on. `hard_limit` is `None` on an uncapped plan, which is not the same as zero.
+Usage counts against your organization's quota, from `window_start` to `window_end`: the same number a lookup is gated on. `hard_limit` is where answers stop (on the free plan, the quota); `None` means never, the normal state of a paid plan with no overage cap, which is not the same as zero.
 
 Both are on the async client too: `await client.my_ip()` and `await client.my_entitlement()`.
 
@@ -111,7 +111,7 @@ for ip, result in results.items():
     print(f"{ip}: {result.is_vpn}")
 ```
 
-Results are keyed by address, in the order you first listed each one, so duplicates in your list collapse into a single entry and one address failing never loses the rest: it carries its error as its value, with the status the API would have given that address on its own.
+Results are keyed by address, in the order you first listed each one, so duplicates in your list collapse into a single entry and one address failing never loses the rest: it carries its error as its value, with the status the API would have given that address on its own. An address a spent quota refuses carries `quota_exceeded`. An entry whose `cap_reached` is true (none is today) is that entry's [`CappedAnswerError`](#errors), and its `result` holds the answer.
 
 How many chunks are in flight at once, how many times a failed chunk is retried and how long each request may take are configurable per call:
 
@@ -121,7 +121,7 @@ results = client.lookup_batch(many_ips, concurrency=4, retries=4, timeout=30)
 
 ### Is that crawler who it says it is?
 
-Pass the `User-Agent` the visitor sent, and on a paid plan the answer's `user_agent` says which client it names and whether this address is it: `verified` when its operator vouches for the address, `spoofed` when it does not, `unverifiable` for a bot nothing published can confirm, and `not_bot` for a browser, an app or a script. A batch takes a map from address to agent, and an address with none sends none. A lookup without a key, or a free key's past its organization's full answers for the day, never carries `user_agent`.
+Pass the `User-Agent` the visitor sent, and on a paid plan the answer's `user_agent` says which client it names and whether this address is it: `verified` when its operator vouches for the address, `spoofed` when it does not, `unverifiable` for a bot nothing published can confirm, and `not_bot` for a browser, an app or a script. A batch takes a map from address to agent, and an address with none sends none. A free key's answer never carries `user_agent`.
 
 ```python
 result = client.lookup("66.249.66.1", user_agent=request_user_agent)
@@ -141,7 +141,7 @@ An answer for an address and an agent is cached apart from the address's plain a
 Answers are cached by default, so repeat lookups of the same address are free:
 
 ```python
-client = VPNDetection()
+client = VPNDetection(os.environ["VPNDETECTION_API_KEY"])
 
 result = client.lookup("45.83.91.1")
 print(result.is_vpn)    # True, API request
@@ -153,8 +153,10 @@ print(result2.is_vpn)   # True, no API request, result was cached
 You can change the default cache variables (max size, TTL in seconds, etc) on initialization, or even disable it:
 
 ```python
-client = VPNDetection(cache_max_size=50_000, cache_ttl=6 * 60 * 60)
-client_no_cache = VPNDetection(cache=False)
+client = VPNDetection(
+    os.environ["VPNDETECTION_API_KEY"], cache_max_size=50_000, cache_ttl=6 * 60 * 60
+)
+client_no_cache = VPNDetection(os.environ["VPNDETECTION_API_KEY"], cache=False)
 ```
 
 ### Private and reserved addresses
@@ -197,7 +199,7 @@ except VPNDetectionError as err:
 
 `kind` is one of `bad_request`, `unauthorized`, `forbidden`, `rate_limited`, `quota_exceeded`, `server_error` or `network`.
 
-**A capped answer raises.** When your organization's lookups with every field are used (a free key's for the UTC day, a paid key's quota or overage cap), the API keeps answering, with the basics and `cap_reached` true. The client raises that as a `CappedAnswerError`, a `VPNDetectionError` of kind `quota_exceeded`, not retryable, with `status` 200 and the answer as `err.result`, so a program fails where it can be seen and a `catch` still has the basics. This covers `lookup`, `my_ip` with a key and every entry of `lookup_batch`, fresh or from the cache, which holds such an answer for at most a minute and raises it again on each hit. No client option turns it off. A private address and a lookup without a key never raise it.
+**A capped answer raises.** The API answers a spent quota with a `429`, raised as `quota_exceeded`. An answer whose `cap_reached` is true (none is today) raises `CappedAnswerError`, a `VPNDetectionError` of kind `quota_exceeded`, not retryable, with `status` 200 and the answer as `err.result`, so a program fails where it can be seen and a `catch` still has the answer. This covers `lookup`, `my_ip` and every entry of `lookup_batch`, fresh or from the cache, which holds such an answer for at most a minute and raises it again on each hit. No client option turns it off. A private address never raises it.
 
 ```python
 from vpndetection import CappedAnswerError
@@ -205,7 +207,7 @@ from vpndetection import CappedAnswerError
 try:
     client.lookup("45.83.91.1")
 except CappedAnswerError as err:
-    basics = err.result          # ip, location, asn, is_relay, is_tor; is_vpn is None
+    answer = err.result          # the answer the API served
 ```
 
 In `lookup_batch` an entry's value is that error, as a failing address's is, and the batch returns:
@@ -213,17 +215,17 @@ In `lookup_batch` an entry's value is that error, as a failing address's is, and
 ```python
 for ip, answer in client.lookup_batch(["45.83.91.1", "8.8.8.8"]).items():
     if isinstance(answer, CappedAnswerError):
-        print(ip, answer.kind)       # quota_exceeded, with answer.result holding the basics
+        print(ip, answer.kind)       # quota_exceeded, with answer.result holding the answer
 ```
 
-A 429's `quota_exceeded`, a keyless address's allowance for the day, is the bare `VPNDetectionError` with no `result`.
+A spent quota's `429` `quota_exceeded` is the bare `VPNDetectionError` with no `result`.
 
 **Added in 6.1.0:** `CappedAnswerError`. In 6.0.0 a capped answer raised the bare `VPNDetectionError`, with the same `kind`, `status` and `result`, so an `except VPNDetectionError` or a check on `kind` written for it still catches this one.
 
 A request that runs past its `timeout` fails with `network`. The default is 30 seconds per attempt, body included, so a retried call can take longer in total, and a database download is exempt. Set it on the client, or on a single `lookup`, `my_ip`, `my_entitlement`, `lookup_batch`, `oauth` or `database` call (the last from 5.4.0, transfers aside):
 
 ```python
-client = VPNDetection(timeout=30)
+client = VPNDetection(os.environ["VPNDETECTION_API_KEY"], timeout=30)
 result = client.lookup("45.83.91.1", timeout=2)
 ```
 
@@ -231,7 +233,7 @@ result = client.lookup("45.83.91.1", timeout=2)
 
 **Changed in 5.3.0:** a timeout of 0 or less, NaN, infinity or a string used to be accepted, and then failed every call.
 
-Note that `rate_limited` and `quota_exceeded` both arrive as HTTP 429 and are not the same thing. A rate limit is when the API faces extreme traffic bursts and so retrying later works; but a spent quota needs your allowance raised or the window to roll over. The library retries rate limits for you, but not if your quota is exceeded. A `429` without `Retry-After` is a spent allowance too: a lookup with no key past its address's lookups for the day, which a free API key answers past. It is sent once and raised as `quota_exceeded`, with the API's message.
+Note that `rate_limited` and `quota_exceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After`: the API faces extreme traffic bursts, and retrying later works. One without it is `quota_exceeded`: your organization's quota is spent (or a paid key's overage cap is reached), and that lasts until the quota resets. The library retries rate limits for you, but never `quota_exceeded`: it is sent once and raised with the API's message.
 
 ### Database downloads
 
@@ -272,7 +274,7 @@ A program running on someone's own machine can let them sign in with a browser a
 ```python
 from vpndetection import VPNDetection
 
-with VPNDetection() as signin:
+with VPNDetection() as signin:  # no key yet: the sign-in hands one over
     device = signin.oauth.device_authorization(
         "your-client-id", scope="account.read apikeys.read apikeys.reveal"
     )
@@ -293,7 +295,7 @@ An app that can take a browser redirect signs the person in there instead, with 
 ```python
 from vpndetection import VPNDetection
 
-signin = VPNDetection()
+signin = VPNDetection()  # no key yet: the sign-in hands one over
 redirect_uri = "http://127.0.0.1:8765/callback"
 pkce = signin.oauth.create_pkce()
 
@@ -311,7 +313,7 @@ Check that `state` came back as you sent it before you exchange `code`, which wo
 An app with no client ID, and no client metadata document to use as one, registers itself, then signs in with the `client_id` it gets back as the client ID for `authorization_url` and `exchange_authorization_code`:
 
 ```python
-client = VPNDetection()
+client = VPNDetection()  # no key yet: the sign-in hands one over
 registration = client.oauth.register(["http://127.0.0.1:8765/callback"], client_name="Your App")
 ```
 
@@ -319,7 +321,7 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Fields your plan does not include
 
-The free plan leaves out `is_hosting`, `is_cdn`, the four proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the AS's `type`, and of the detail behind each flag it answers only Tor's and relay's. Every answer to a key carries `cap_reached`: `false` while the answer has every field, `true` once its organization's lookups with every field are used and the answer has the basics, which raises `CappedAnswerError` ([above](#errors)). Those are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". `is_vpn` and the AS's `type` are `None` the same way where an answer leaves them out, the basics in the `result` of a capped answer's error: `result.raw` tells a served one from a missing one, and neither reads `False` or `""`.
+A free key's answers leave out `is_hosting`, `is_cdn`, the four proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the city and region, the AS's `type`, and of the detail behind each flag they carry only Tor's and relay's. Every answer to a key carries `cap_reached`, `false` on every answer today: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered, and an answer whose `cap_reached` is true raises `CappedAnswerError` ([above](#errors)). Those members are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". `is_vpn` is `None` the same way where an answer leaves it out, which is unknown, never clean: `result.raw` tells a served member from a missing one, and neither reads `False` or `""`.
 
 ```python
 result.flagged("is_hosting")   # False rather than None on a plan without it
@@ -327,8 +329,8 @@ result.is_hosting is None      # True on the free plan: not in your plan
 result.is_bot is None          # True on the free plan: not in your plan
 result.asn.type is None        # True on the free plan, which leaves it out
 "type" in result.raw["asn"]    # False on the free plan: it was not in the answer
-err.result.is_vpn is None      # True on the basics of a capped answer: not in this answer
-err.result.cap_reached is True # that error's answer
+"is_vpn" in result.raw         # False when an answer leaves it out: unknown, never clean
+err.result.cap_reached is True # a CappedAnswerError's answer
 ```
 
 ## Other Libraries

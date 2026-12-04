@@ -299,8 +299,8 @@ class Answer:
     rung: Rung
     result: Result
     carried_key: bool
-    # A key whose organization's lookups with every field are used is answered the basics
-    # with `cap_reached` true, and the call raises `quota_exceeded` carrying them as `result`.
+    # An answer with `cap_reached` true (none is served today) raises `quota_exceeded`
+    # carrying it as `result`.
     capped: bool = False
 
     @property
@@ -325,6 +325,8 @@ def answer_for(rung: Rung) -> Answer:
         try:
             result = client.lookup(PROBE)
         except VPNDetectionError as err:
+            if spent_quota(err):
+                pytest.skip(f"{rung.tier}: its organization's quota is spent until it resets")
             assert_capped(err)
             assert err.result is not None
             result, capped = err.result, True
@@ -340,14 +342,20 @@ def answer_for(rung: Rung) -> Answer:
     return _answers[rung.tier]
 
 
+def spent_quota(err: VPNDetectionError) -> bool:
+    """Whether the call was refused for a spent quota: a `429` without `Retry-After`, which
+    the client raises as `quota_exceeded` with no `result` and never retries. It lasts until
+    the quota resets, so a run meeting it skips with that reason rather than failing."""
+    return (err.kind, err.status, err.result) == ("quota_exceeded", 429, None)
+
+
 def assert_capped(err: VPNDetectionError) -> None:
-    """What a key past its organization's lookups with every field raises: `quota_exceeded`,
-    status 200, never retried, carrying the basics as `result`."""
+    """What an answer with `cap_reached` true raises: `quota_exceeded`, status 200, never
+    retried, carrying the answer as `result`."""
     assert (err.kind, err.status, err.retryable) == ("quota_exceeded", 200, False), repr(err)
     assert err.result is not None, "a capped answer's error carries it as `result`"
     assert err.result.cap_reached is True, "the carried answer says it is capped"
     assert err.result.raw.get("cap_reached") is True
-    assert err.result.is_vpn is None and "is_vpn" not in err.result.raw, "the basics: no is_vpn"
 
 
 def assert_served_by_tier(answer: Answer) -> None:
@@ -366,15 +374,15 @@ def assert_shape(tier: str, result: Result) -> None:
     """
     raw = result.raw
     assert isinstance(raw.get("ip"), str), f"{tier}: ip is {raw.get('ip')!r}, want a string"
-    # `is_vpn` is on every answer but the basics, one with `cap_reached` true: it reads None
-    # there, never False, and `raw` is without it.
+    # `is_vpn` is on every answer served. One with `cap_reached` true (none is today) may
+    # leave it out, and it reads None there, never False.
     if "is_vpn" in raw or raw.get("cap_reached") is not True:
         assert isinstance(raw.get("is_vpn"), bool), (
-            f"{tier}: is_vpn is {raw.get('is_vpn')!r}, and it is on every answer but the basics"
+            f"{tier}: is_vpn is {raw.get('is_vpn')!r}, and it is on every answer served"
         )
     assert result.is_vpn is raw.get("is_vpn"), f"{tier}: is_vpn did not survive the mapping"
 
-    # The AS's `type` is on a full answer: the basics leave it out, and it reads None there,
+    # The AS's `type` is a paid plan's: the free plan leaves it out, and it reads None there,
     # never the empty string, while one served is read as served. Neither is required, so a
     # run passes whether the plan serves it or not.
     asn = raw.get("asn")

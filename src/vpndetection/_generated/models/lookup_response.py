@@ -34,9 +34,8 @@ T = TypeVar("T", bound="LookupResponse")
 @_attrs_define
 class LookupResponse:
     """The union of every tier's answer. Every answer carries `ip`, `is_bogon`,
-    the Tor and relay members, `is_anycast`, `hostname`, `location` and
-    `asn`, with or without a key, and `is_vpn` all but a free-plan key's past
-    its day's full answers;
+    the Tor and relay members, `is_anycast`, `hostname`, `location`,
+    `asn` and `is_vpn`;
     each remaining field is present when your tier includes it, and absent
     otherwise. A client that must work across plans should treat an absent
     flag as unknown rather than as `false`.
@@ -45,15 +44,14 @@ class LookupResponse:
             ip (str): The address that was looked up, normalized. Example: 1.1.1.1.
             is_bogon (bool | Unset): Whether the address is reserved space (RFC 1918, loopback, link-local,
                 documentation ranges and their IPv6 equivalents), answered from the
-                address alone. Every answer, with or without a key.
+                address alone. Every answer.
             is_vpn (bool | Unset): Whether the address is VPN infrastructure. Keys off presence in the
                 VPN dataset, so an unattributed range with no provider is still
-                `true`. Absent from a free-plan key's answer past its day's full
-                answers.
+                `true`.
             is_hosting (bool | Unset): Whether the address belongs to a hosting or cloud provider. On a paid plan.
             is_relay (bool | Unset): Whether the address is privacy relay or enterprise web gateway egress, such as iCloud
-                Private Relay or Zscaler. Every answer, with or without a key.
-            is_tor (bool | Unset): Whether the address is a Tor node. Every answer, with or without a key.
+                Private Relay or Zscaler. Every answer.
+            is_tor (bool | Unset): Whether the address is a Tor node. Every answer.
             is_cdn (bool | Unset): Whether the address belongs to a CDN. On a paid plan.
             is_bot (bool | Unset): Whether an automated client uses the address, such as a search engine's or an AI
                 company's crawler, an uptime monitor, an internet scanner or a webhook sender. `bot` says whose, what it does
@@ -65,7 +63,7 @@ class LookupResponse:
             is_pubproxy (bool | Unset): Whether a public proxy, one anyone can connect through, listens on the address or
                 sends its traffic out from it. On a paid plan.
             is_anycast (bool | Unset): Whether the address is announced from many places at once, as a public DNS resolver's
-                or a CDN's edge is. Every answer, with or without a key.
+                or a CDN's edge is. Every answer.
             is_carrier (bool | Unset): Whether the address is a mobile carrier's, where many phones can share one address.
                 On a paid plan.
             is_satellite (bool | Unset): Whether the address is a satellite operator's. On a paid plan.
@@ -135,29 +133,26 @@ class LookupResponse:
                 BitTorrent IP database. Every key is present when the object is
                 populated; the object is `{}` when `is_bittorrent` is false.
             location (Location | Unset): Where the address is: the fields of our IP Country database on every
-                answer, with or without a key, and our IP Geolocation database's finer
+                answer, and our IP Geolocation database's finer
                 ones on a paid plan. Each field your plan includes is present whenever
                 the object is, so an address in no country, or a private one, answers
                 empty strings and zeros.
-            asn (Asn | Unset): The autonomous system that announces the address. Every answer, with or
-                without a key.
+            asn (Asn | Unset): The autonomous system that announces the address. Every answer.
                 Each field is present whenever the object is: `asn` is 0 and the rest
                 empty where no announcement covers the address.
             company (Company | Unset): Who uses the address, from our IP Company database. On a paid plan. Every
                 key is present whenever the object is: empty strings where no record
                 covers the address.
             hostname (str | Unset): The name the address's reverse DNS (PTR) record points to, from our IP RDNS database; an
-                empty string when it has none. Every answer, with or without a key.
+                empty string when it has none. Every answer.
             abuse (AbuseContact | Unset): Where to report abuse from the address, from our IP Abuse Contact
                 database. On a paid plan. Every key is present whenever the object is: empty
                 strings where no record covers the address.
             user_agent (UserAgentVerdict | Unset):
-            cap_reached (bool | Unset): On every answer to a key, and on no other: `false` while the answer
-                has every field, `true` once its organization's allowance is used
-                and the answer has the basics: a free-plan key's full answers for
-                the UTC day, or a paid key's quota or overage cap. A paid key's
-                lookups answered past it are not billed, and raising or removing the
-                cap in Billing turns it `false` again.
+            cap_reached (bool | Unset): On every answer, `false`: a key past its organization's quota, or a
+                paid key's overage cap, is refused with a `429` rather than answered
+                (since 2026-12-04), and the member stays for the clients that read
+                it.
     """
 
     ip: str

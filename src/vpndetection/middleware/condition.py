@@ -56,8 +56,8 @@ def missing_members(condition: Conditions, result: Any) -> list[str]:
     A field your plan does not include is absent rather than false, so a condition
     naming one can never match and the block would silently never fire. Gating is per
     top-level member, so a detail object present but empty is a real answer meaning the
-    flag is false, not a plan gap. A member a basics answer leaves out, ``is_vpn`` and
-    ``asn.type``, reads ``None`` and is reported, so a condition on it is a plan gap there.
+    flag is false, not a plan gap. A member an answer leaves out, ``is_vpn`` and ``asn.type``
+    among them, reads ``None`` and is reported, so a condition on it is a plan gap there.
 
     A locally answered bogon needs no special case: it is synthesized in the widest
     shape, so every member is present and nothing reads as missing.

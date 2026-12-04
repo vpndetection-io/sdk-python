@@ -1,12 +1,15 @@
 """The official Python client library for the VPNDetection API.
 
+    import os
+
     from vpndetection import VPNDetection
 
-    with VPNDetection() as client:
+    with VPNDetection(os.environ["VPNDETECTION_API_KEY"]) as client:
         print(client.lookup("45.83.91.1").is_vpn)
 
-No API key is needed to start. See https://vpndetection.io for the API, and the README
-for batching, caching and the licensed dataset downloads.
+Create a free API key in the console at https://app.vpndetection.io. See
+https://vpndetection.io for the API, and the README for batching, caching and the
+licensed dataset downloads.
 """
 
 from ._core import DEFAULT_BASE_URL

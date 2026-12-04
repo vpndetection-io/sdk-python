@@ -34,12 +34,11 @@ ErrorKind = Literal[
 
 `rate_limited` and `quota_exceeded` both arrive as HTTP 429 and are NOT the same thing.
 A rate limit is the API protecting itself and carries `Retry-After`; retrying works. A
-spent quota carries no such header and retrying will not help until the window rolls
-over or the limit is raised. The header is the only thing that distinguishes them.
+spent quota carries no such header and retrying will not help until the quota resets (or
+a paid key's overage cap is raised). The header is the only thing that distinguishes them.
 
-A `quota_exceeded` with a `result` is the other kind of spent allowance: the API answered
-200 with the basics and `cap_reached` true, because the organization's lookups with every
-field are used: a `CappedAnswerError`. Never retried either.
+A `quota_exceeded` with a `result` is the other kind: an answer that carried `cap_reached`
+true, raised as a `CappedAnswerError`. Never retried either.
 """
 
 _RETRYABLE: frozenset[str] = frozenset({"rate_limited", "server_error", "network"})
@@ -52,9 +51,9 @@ class VPNDetectionError(Exception):
     status: int | None
     retry_after_seconds: float | None
     result: Result | None
-    """The answer, on the `CappedAnswerError` an answer with `cap_reached` true raises: the
-    basics, as the call's own `Result`, so a catch still has them. `None` on every other
-    error, a 429's `quota_exceeded` included."""
+    """The answer, on the `CappedAnswerError` an answer with `cap_reached` true raises, as the
+    call's own `Result`, so a catch still has it. `None` on every other error, a spent
+    quota's `429` included."""
 
     def __init__(
         self,
@@ -91,14 +90,14 @@ CAPPED_MESSAGE = "the organization's lookups with every field are used; this ans
 
 
 class CappedAnswerError(VPNDetectionError):
-    """A lookup answered with the basics because the organization's lookups with every field
-    are used: a free key's for the UTC day, or a paid key's quota or overage cap. The API
-    keeps answering such a key, so without this an integration would run on without the
-    fields it was built on and nobody would notice.
+    """A lookup answered with `cap_reached` true, in place of a `429` (a key past its
+    organization's quota, or a paid key's overage cap, is refused with a `429` and raised as
+    `quota_exceeded`, so no answer carries it today). Were one served, without this an
+    integration would run on without the fields it was built on and nobody would notice.
 
     Its `kind` is `quota_exceeded`, never retryable, with `status` 200, so a catch of
     `VPNDetectionError` or a check on `kind` holds for it too. `result` is the answer itself,
-    so a catch that carries on with the basics has them:
+    so a catch that carries on with that answer has it:
 
     ```python
     try:
@@ -108,7 +107,7 @@ class CappedAnswerError(VPNDetectionError):
     ```
 
     No client option turns it off. A batch holds one as that address's value, and a cached
-    capped answer raises it again. A 429's `quota_exceeded` is the bare `VPNDetectionError`.
+    capped answer raises it again. A spent quota's `429` is the bare `VPNDetectionError`.
     """
 
     result: Result
@@ -175,7 +174,7 @@ def error_from_response(status: int, headers: httpx.Headers, body: Any) -> VPNDe
     retry_after = _parse_retry_after(headers.get("retry-after"))
 
     if status == 429:
-        # Present means transient, absent means an allowance is spent. Nothing else in
+        # Present means transient, absent means a quota is spent. Nothing else in
         # the response separates the two.
         if retry_after is None:
             return VPNDetectionError("quota_exceeded", message, status)

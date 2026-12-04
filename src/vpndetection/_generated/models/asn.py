@@ -13,8 +13,7 @@ T = TypeVar("T", bound="Asn")
 
 @_attrs_define
 class Asn:
-    """The autonomous system that announces the address. Every answer, with or
-    without a key.
+    """The autonomous system that announces the address. Every answer.
     Each field is present whenever the object is: `asn` is 0 and the rest
     empty where no announcement covers the address.
 

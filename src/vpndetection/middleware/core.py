@@ -71,8 +71,8 @@ MAX_AGENTS_PER_ADDRESS = 4
 _AGENTS_TTL = 60 * 60.0
 _AGENTS_MAX_ADDRESSES = 10_000
 
-# A capped lookup is logged at most this often (seconds) per middleware: every request of a
-# capped organization fails the same way, and one line a minute is the signal, a line per
+# A capped lookup is logged at most this often (seconds) per middleware: every request fails
+# the same way until the quota resets, and one line a minute is the signal, a line per
 # request an outage of its own.
 _CAPPED_LOG_EVERY = 60.0
 
@@ -112,7 +112,7 @@ class Lookup:
     #: The address that was classified, as the selector resolved it.
     ip: str | None = None
     #: The answer. None when the lookup failed, a capped one included: its
-    #: ``CappedAnswerError`` is ``error``, and its basics are that error's ``result``.
+    #: ``CappedAnswerError`` is ``error``, and its answer is that error's ``result``.
     result: Result | None = None
     #: Why the lookup failed. None when it succeeded.
     error: Exception | None = None
@@ -128,9 +128,10 @@ class Lookup:
 
 @dataclass(slots=True)
 class Options(Generic[Req]):
-    """How a middleware behaves. Everything is optional except that you almost
-    certainly want an api_key on a paid plan: without one a lookup leaves out the
-    hosting, CDN and proxy flags."""
+    """How a middleware behaves. Everything is optional, though a server wants an
+    ``api_key``, a free one from https://app.vpndetection.io: every lookup it makes counts
+    against its organization's quota, and the Data plan's answers carry the hosting, CDN
+    and proxy flags."""
 
     #: An existing client to use. Prefer this if you already hold one: two clients mean
     #: two caches, and a cache is per instance because two keys can be on different
@@ -170,7 +171,7 @@ class Options(Generic[Req]):
     #: ``MAX_AGENTS_PER_ADDRESS`` crawler agents an hour: past those, the lookup sends none,
     #: and the request passes as a crawler only where the answer's ``bot.verified`` is true.
     #: Off by default, so the cache keeps one answer per address rather than one per agent.
-    #: Only an answer with every field carries the verdict: a keyless client or a bogon peer
+    #: Only a paid plan's answer carries the verdict: a free key's answer or a bogon peer
     #: never gets one, and lets nothing through. A capped lookup fails, and attaches nothing.
     allow_bots: bool = False
     _warned: set[str] = field(default_factory=set, repr=False)
@@ -269,7 +270,7 @@ class _Base(Generic[Req]):
     def _failed(self, ip: str, error: Exception) -> Lookup:
         # A capped lookup is a failed one: nothing attached, no condition evaluated, and the
         # request passes unless `fail_closed` is on. Failing open is silent, so this is the
-        # one loud signal a site gets that its lookups have the basics only.
+        # one loud signal a site gets that its lookups are failing.
         if isinstance(error, VPNDetectionError) and error.result is not None:
             self._report_capped(ip, error)
         return Lookup(blocked=self._options.fail_closed, ip=ip, error=error)
@@ -504,7 +505,7 @@ def _report_unverified(action: MissingFieldAction, warn: Callable[[str], None]) 
     message = (
         "allow_bots sends the request's User-Agent, but an answer carries no user_agent "
         "verdict, which your plan does not include, so no crawler is let through. A "
-        "keyless client never gets one."
+        "free key never gets one."
     )
     if action == "raise":
         raise ValueError(f"vpndetection: {message}")

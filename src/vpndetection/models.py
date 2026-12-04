@@ -298,7 +298,7 @@ class UserAgent:
 
 @dataclass(frozen=True, slots=True)
 class Location:
-    """Where the address is, on every answer, with or without a key.
+    """Where the address is, on every answer.
 
     Every field is set whenever the object is, an empty string where it is not known. The
     region, city, postal code, coordinates and the rest from `region` on are on a paid
@@ -335,11 +335,10 @@ _HELD: dict[str, bool] = {"held": True}
 
 @dataclass(frozen=True, slots=True)
 class Asn:
-    """The AS announcing the address, on every answer, with or without a key: `asn` is 0
-    where none does. Every answer carries `country` and `rpki_status`, and one without
-    them is refused as the server's failure; they are `None` only on an `Asn` built by
-    hand. `type` is on a full answer: a basics answer, one past the organization's lookups
-    with every field, leaves it out, and it reads `None` then, never the empty string."""
+    """The AS announcing the address, on every answer: `asn` is 0 where none does. Every
+    answer carries `country` and `rpki_status`, and one without them is refused as the
+    server's failure; they are `None` only on an `Asn` built by hand. `type` is a paid
+    plan's: an answer without it, as a free key's is, reads `None`, never the empty string."""
 
     asn: int = 0
     name: str = ""
@@ -391,9 +390,8 @@ class Result:
     """
 
     ip: str
-    #: Whether the address is VPN infrastructure. Absent from a basics answer, one with
-    #: `cap_reached` true, which raises `CappedAnswerError` carrying it as `result`: it reads
-    #: `None` there, which means "not in this answer", never "not a VPN".
+    #: Whether the address is VPN infrastructure. An answer that leaves it out reads `None`,
+    #: which means "not in this answer", never "not a VPN".
     is_vpn: bool | None = None
     is_bogon: bool = False
 
@@ -421,9 +419,10 @@ class Result:
 
     raw: dict[str, Any] = field(default_factory=dict)
 
-    #: On every answer to a key, and on no other: False while the answer has every field,
-    #: True once its organization's allowance is used and the answer has the basics. Such an
-    #: answer is never returned: the call raises `CappedAnswerError` with it as `result`.
+    #: False on every answer today: a key past its organization's quota, or a paid key's
+    #: overage cap, is refused with a `429` rather than answered, and the member stays for
+    #: the clients that read it. An answer with it true is never returned: the call raises
+    #: `CappedAnswerError` with it as `result`.
     cap_reached: bool | None = None
 
     # The members below came after the ones above, and go last so a `Result` built by hand
@@ -489,8 +488,8 @@ def to_result(body: dict[str, Any]) -> Result:
         raise TypeError(f"the answer's ip is not an address: {parsed.ip!r}")
     for flag in (*_FLAGS, "is_bogon", "cap_reached"):
         value = getattr(parsed, flag)
-        # `is_vpn` is left out of a basics answer, but one that is present is a boolean:
-        # null is no more an answer there than for `ip`.
+        # An answer may leave `is_vpn` out, but one that is present is a boolean: null is no
+        # more an answer there than for `ip`.
         none_ok = flag != "is_vpn"
         if not isinstance(value, bool | Unset) and not (none_ok and value is None):
             raise TypeError(f"the answer's {flag} is not a boolean: {value!r}")

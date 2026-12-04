@@ -2,10 +2,8 @@
 
 Nothing here pins a field COUNT. The tiers are asserted as a RELATION, each one serving a
 superset of the tier below it, so a pricing change stays a pricing change instead of
-arriving as a red SDK build. What a served answer must satisfy on every tier: `ip` always, and
-`is_vpn` unless it is the basics a key past its organization's lookups with every field is
-answered (`cap_reached` true, which raises `quota_exceeded` carrying them as `result`); a present
-flag is a real boolean; a field a higher tier serves is ABSENT on a lower one rather than false; a
+arriving as a red SDK build. What a served answer must satisfy on every tier: `ip` and
+`is_vpn`; a present flag is a real boolean; a field a higher tier serves is ABSENT on a lower one rather than false; a
 populated detail object carries its documented keys; an empty one means its flag is false.
 """
 
@@ -56,9 +54,6 @@ def test_each_tier_serves_a_superset_of_the_tier_below() -> None:
             below = answer
             continue
         lower = _tier_fields(below.raw)
-        if rung.tier == "free" and answer.capped:
-            # The basics leave out `is_vpn`, which a lookup without a key carries.
-            lower = lower - {"is_vpn"}
         for field in lower:
             assert field in fields, f"{rung.tier} drops {field}, which {below.rung.tier} serves"
         # Without this a run in which every key resolved to the same plan would pass:
@@ -78,24 +73,18 @@ def _tier_fields(raw: dict[str, object]) -> set[str]:
     return set(raw)
 
 
-def test_a_free_plan_keys_answer_has_every_field_or_raises_quota_exceeded_with_the_basics() -> None:
+def test_a_free_plan_keys_answer_is_the_core_answer_with_no_paid_field() -> None:
     reason = tiers.FREE.skip_reason()
     if reason:
         pytest.skip(reason)
-    answer = answer_for(tiers.FREE)
-    raw = answer.raw
+    # Past the organization's quota the lookup is a `429`, which `answer_for` skips on.
+    raw = answer_for(tiers.FREE).raw
 
-    # Every field while the organization's lookups of the UTC day answer in full, and a
-    # raised `quota_exceeded` carrying the basics after: which half a run sees depends on the
-    # day's count, and on whether staging's free key is past it.
-    assert isinstance(raw.get("cap_reached"), bool), "a key's answer carries cap_reached"
-    if answer.capped:
-        assert raw["cap_reached"] is True
-        assert "is_vpn" not in raw and "is_hosting" not in raw
-        assert answer.result.cap_reached is True and answer.result.is_vpn is None
-    else:
-        assert raw["cap_reached"] is False
-        assert "is_hosting" in raw and isinstance(raw.get("is_vpn"), bool)
+    assert raw["cap_reached"] is False, "an answer is never a capped one"
+    assert isinstance(raw.get("is_vpn"), bool), "the core answer carries is_vpn"
+    for field in ("is_hosting", "is_cdn", "is_bot", "company", "abuse"):
+        assert field not in raw, f"the free plan answered {field}, which is a paid field"
+    assert "type" not in raw["asn"], "the free plan answered the AS's type, a paid field"
 
 
 def test_a_free_plan_keys_batch_of_two_is_refused_as_a_bad_request_once() -> None:
@@ -129,9 +118,9 @@ def test_a_free_plan_keys_batch_of_one_is_answered() -> None:
 
     answer = got[PROBE]
     if isinstance(answer, VPNDetectionError):
-        # The organization's lookups with every field are used: that entry's error.
-        staging.assert_capped(answer)
-        return
+        # The organization's quota is spent until it resets: that entry's error.
+        assert staging.spent_quota(answer), repr(answer)
+        pytest.skip("free: its organization's quota is spent until it resets")
     assert isinstance(answer.raw.get("cap_reached"), bool)
     assert answer.raw["cap_reached"] is False, "a capped entry is an error, never an answer"
 
@@ -156,11 +145,6 @@ def test_a_field_a_higher_tier_serves_is_absent_on_a_lower_one_never_false() -> 
     for index, lower in enumerate(answers):
         higher = {field for above in answers[index + 1 :] for field in above.raw}
         for field in sorted(higher - set(lower.raw)):
-            if field == "is_vpn":
-                # The basics leave it out, and it reads None there, as any absent member does.
-                assert lower.capped, (
-                    f"{lower.rung.tier} answers without is_vpn, and is no capped key's basics"
-                )
             value, models_it = modelled(lower.result, field)
             if not models_it:
                 continue

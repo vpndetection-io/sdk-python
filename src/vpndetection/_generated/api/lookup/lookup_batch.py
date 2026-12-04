@@ -102,16 +102,15 @@ def sync_detailed(
     normalized form. An address that could not be answered sits in `errors`
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
-    there. An overage cap reached part way through answers the remaining
-    entries with the basics and `cap_reached` `true`, in `results`.
+    there. A quota or overage cap reached part way through refuses each
+    remaining entry, a `429` in `errors`, as the single lookup would.
 
     The call itself fails only for the reasons below, and a `429` on the
-    call carries `Retry-After` unless a lookup with no key is past its
-    address's daily allowance: the batch is admitted or refused whole,
-    never per entry.
+    call always carries `Retry-After`: the batch is admitted or refused
+    whole by the rate limit, never per entry.
 
-    A batch needs a paid plan: without a key the call is refused with `401`,
-    and with a key on the free plan with `402`, unless it names one address,
+    A batch needs a paid plan: a key on the free plan is refused with `402`,
+    unless the batch names one address,
     which is answered as `GET /{ip}` would answer it, under the same rate
     limit. The free plan looks up one address at a time.
 
@@ -154,16 +153,15 @@ def sync(
     normalized form. An address that could not be answered sits in `errors`
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
-    there. An overage cap reached part way through answers the remaining
-    entries with the basics and `cap_reached` `true`, in `results`.
+    there. A quota or overage cap reached part way through refuses each
+    remaining entry, a `429` in `errors`, as the single lookup would.
 
     The call itself fails only for the reasons below, and a `429` on the
-    call carries `Retry-After` unless a lookup with no key is past its
-    address's daily allowance: the batch is admitted or refused whole,
-    never per entry.
+    call always carries `Retry-After`: the batch is admitted or refused
+    whole by the rate limit, never per entry.
 
-    A batch needs a paid plan: without a key the call is refused with `401`,
-    and with a key on the free plan with `402`, unless it names one address,
+    A batch needs a paid plan: a key on the free plan is refused with `402`,
+    unless the batch names one address,
     which is answered as `GET /{ip}` would answer it, under the same rate
     limit. The free plan looks up one address at a time.
 
@@ -201,16 +199,15 @@ async def asyncio_detailed(
     normalized form. An address that could not be answered sits in `errors`
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
-    there. An overage cap reached part way through answers the remaining
-    entries with the basics and `cap_reached` `true`, in `results`.
+    there. A quota or overage cap reached part way through refuses each
+    remaining entry, a `429` in `errors`, as the single lookup would.
 
     The call itself fails only for the reasons below, and a `429` on the
-    call carries `Retry-After` unless a lookup with no key is past its
-    address's daily allowance: the batch is admitted or refused whole,
-    never per entry.
+    call always carries `Retry-After`: the batch is admitted or refused
+    whole by the rate limit, never per entry.
 
-    A batch needs a paid plan: without a key the call is refused with `401`,
-    and with a key on the free plan with `402`, unless it names one address,
+    A batch needs a paid plan: a key on the free plan is refused with `402`,
+    unless the batch names one address,
     which is answered as `GET /{ip}` would answer it, under the same rate
     limit. The free plan looks up one address at a time.
 
@@ -251,16 +248,15 @@ async def asyncio(
     normalized form. An address that could not be answered sits in `errors`
     with the status and message the single lookup would have given, and
     never disturbs the others: a string that is not an address is a `400`
-    there. An overage cap reached part way through answers the remaining
-    entries with the basics and `cap_reached` `true`, in `results`.
+    there. A quota or overage cap reached part way through refuses each
+    remaining entry, a `429` in `errors`, as the single lookup would.
 
     The call itself fails only for the reasons below, and a `429` on the
-    call carries `Retry-After` unless a lookup with no key is past its
-    address's daily allowance: the batch is admitted or refused whole,
-    never per entry.
+    call always carries `Retry-After`: the batch is admitted or refused
+    whole by the rate limit, never per entry.
 
-    A batch needs a paid plan: without a key the call is refused with `401`,
-    and with a key on the free plan with `402`, unless it names one address,
+    A batch needs a paid plan: a key on the free plan is refused with `402`,
+    unless the batch names one address,
     which is answered as `GET /{ip}` would answer it, under the same rate
     limit. The free plan looks up one address at a time.
 
