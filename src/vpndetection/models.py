@@ -36,6 +36,7 @@ __all__ = [
     "DnsResolverDetail",
     "Flag",
     "Format",
+    "IspproxyDetail",
     "OauthMetadata",
     "ProxyDetail",
     "PubproxyDetail",
@@ -58,6 +59,7 @@ Flag = Literal[
     "is_resproxy",
     "is_dcproxy",
     "is_mobproxy",
+    "is_ispproxy",
     "is_pubproxy",
     "is_anycast",
     "is_carrier",
@@ -135,6 +137,26 @@ class ProxyDetail:
     hits_days_pct: int | None = None
     providers_num: int | None = None
     provider_name: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class IspproxyDetail:
+    """The address in ISP Proxy IP: a proxy server in a datacenter, on address space an
+    internet service provider registers or announces, listed at least once in the last 90
+    days. Empty (every field `None`) when `is_ispproxy` is false.
+
+    `provider` is the proxy network's ID, the empty string where unattributed, and
+    `provider_name` the name the provider catalog gives it. `confidence` is `high`,
+    `medium` or `low`, and any other value a later API serves reads as served. An address no
+    longer listed keeps its flag and the values of its last day listed, so `last_seen` says
+    how recent they are.
+    """
+
+    provider: str | None = None
+    provider_name: str | None = None
+    first_seen: datetime.date | None = None
+    last_seen: datetime.date | None = None
+    confidence: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -461,6 +483,13 @@ class Result:
     #: whether this address is it. `None` when no agent was sent or the plan lacks it.
     user_agent: UserAgent | None = None
 
+    #: Whether the address is one an ISP proxy service sells or runs on, a proxy server in a
+    #: datacenter on address space an internet service provider registers or announces, and
+    #: whose it is in `ispproxy`. On a paid plan's answers: `None` where your plan does not
+    #: include it. Last, after the members above, so a `Result` built by hand still builds.
+    is_ispproxy: bool | None = None
+    ispproxy: IspproxyDetail | None = None
+
     def flagged(self, flag: Flag) -> bool:
         """Whether a flag is present AND true, with anything your plan does not include
         reading as false.
@@ -539,6 +568,8 @@ def to_result(body: dict[str, Any]) -> Result:
         is_bot=_opt(parsed.is_bot),
         bot=_bot(parsed.bot),
         user_agent=_user_agent(parsed.user_agent),
+        is_ispproxy=_opt(parsed.is_ispproxy),
+        ispproxy=_ispproxy(parsed.ispproxy),
     )
 
 
@@ -773,6 +804,7 @@ _FLAGS = (
     "is_resproxy",
     "is_dcproxy",
     "is_mobproxy",
+    "is_ispproxy",
     "is_pubproxy",
     "is_anycast",
     "is_carrier",
@@ -959,6 +991,18 @@ def _proxy(value: Any) -> ProxyDetail | None:
         hits_days_pct=_opt(value.hits_days_pct),
         providers_num=_opt(value.providers_num),
         provider_name=_opt(value.provider_name),
+    )
+
+
+def _ispproxy(value: Any) -> IspproxyDetail | None:
+    if isinstance(value, Unset):
+        return None
+    return IspproxyDetail(
+        provider=_opt(value.provider),
+        provider_name=_opt(value.provider_name),
+        first_seen=_opt(value.first_seen),
+        last_seen=_opt(value.last_seen),
+        confidence=None if isinstance(value.confidence, Unset) else str(value.confidence),
     )
 
 

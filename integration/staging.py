@@ -41,6 +41,7 @@ class Detail:
 
 
 CLASS_KEYS = ("provider", "provider_name", "confidence", "last_seen")
+ISPPROXY_KEYS = ("provider", "provider_name", "first_seen", "last_seen", "confidence")
 PROXY_KEYS = (
     "provider",
     "provider_name",
@@ -63,6 +64,7 @@ MEMBERS = {
     "resproxy": Detail(required=PROXY_KEYS),
     "dcproxy": Detail(required=PROXY_KEYS),
     "mobproxy": Detail(required=PROXY_KEYS),
+    "ispproxy": Detail(required=ISPPROXY_KEYS, since=(6, 3)),
     "pubproxy": Detail(
         required=(
             "entry",

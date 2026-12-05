@@ -46,6 +46,7 @@ OBJECTS = [
     "resproxy",
     "dcproxy",
     "mobproxy",
+    "ispproxy",
     "pubproxy",
     "carrier",
     "satellite",
@@ -61,7 +62,7 @@ OBJECTS = [
     "user_agent",
 ]
 
-# The 22 days a detail object may leave out, by the object that carries them.
+# The 24 days a detail object may leave out, by the object that carries them.
 DAYS: dict[str, tuple[str, ...]] = {
     "vpn": ("last_seen",),
     "hosting": ("last_seen",),
@@ -71,6 +72,7 @@ DAYS: dict[str, tuple[str, ...]] = {
     "resproxy": ("first_seen", "last_seen"),
     "dcproxy": ("first_seen", "last_seen"),
     "mobproxy": ("first_seen", "last_seen"),
+    "ispproxy": ("first_seen", "last_seen"),
     "pubproxy": ("last_seen",),
     "bot": ("first_seen", "last_seen"),
     "ssh": ("first_seen", "last_seen"),

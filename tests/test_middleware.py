@@ -804,6 +804,41 @@ def test_a_lookup_that_is_not_capped_logs_nothing(caplog: pytest.LogCaptureFixtu
     assert caplog.records == []
 
 
+ISPPROXY = {
+    "provider": "brightdata",
+    "provider_name": "Bright Data",
+    "first_seen": "2026-12-03",
+    "last_seen": "2026-12-03",
+    "confidence": "high",
+}
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [{"is_ispproxy": True}, {"ispproxy": {"confidence": ["high", "medium"]}}],
+    ids=["the flag", "a member of its detail"],
+)
+def test_a_condition_on_isp_proxy_ip_matches_from_a_public_peer_and_is_a_plan_gap_without_it(
+    condition: dict[str, Any],
+) -> None:
+    flagged = {"ip": PUBLIC_IP, "is_vpn": False, "is_ispproxy": True, "ispproxy": ISPPROXY}
+    lookup = _core(client=_serving(flagged), block_condition=condition).evaluate(Req())
+    assert lookup is not None and lookup.blocked is True
+    assert lookup.result is not None and lookup.result.ispproxy is not None
+    assert lookup.result.ispproxy.confidence == "high"
+
+    clean = {"ip": PUBLIC_IP, "is_vpn": False, "is_ispproxy": False, "ispproxy": {}}
+    lookup = _core(client=_serving(clean), block_condition=condition).evaluate(Req())
+    assert lookup is not None and lookup.blocked is False
+
+    warnings: list[str] = []
+    free = {"ip": PUBLIC_IP, "is_vpn": False}
+    core = _core(client=_serving(free), block_condition=condition, on_warn=warnings.append)
+    lookup = core.evaluate(Req())
+    assert lookup is not None and lookup.blocked is False
+    assert len(warnings) == 1 and "ispproxy" in warnings[0]
+
+
 def _failing() -> VPNDetection:
     stub = Stub({PUBLIC_IP: {"body": {"error": "bad key"}, "status": 401}})
     return VPNDetection(cache=False, retries=0, transport=stub.transport)

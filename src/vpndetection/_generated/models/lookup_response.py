@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from ..models.class_detail import ClassDetail
     from ..models.company import Company
     from ..models.dns_resolver_detail import DnsResolverDetail
+    from ..models.ispproxy_detail import IspproxyDetail
     from ..models.location import Location
     from ..models.proxy_detail import ProxyDetail
     from ..models.pubproxy_detail import PubproxyDetail
@@ -60,6 +61,8 @@ class LookupResponse:
             is_dcproxy (bool | Unset): Whether the address is one a datacenter proxy service sells or runs on, a proxy
                 company's own ranges included. On a paid plan.
             is_mobproxy (bool | Unset): Whether the address was seen in a mobile proxy pool. On a paid plan.
+            is_ispproxy (bool | Unset): Whether the address is one an ISP proxy service sells or runs on: a proxy server in
+                a datacenter, on address space an internet service provider registers or announces. On a paid plan.
             is_pubproxy (bool | Unset): Whether a public proxy, one anyone can connect through, listens on the address or
                 sends its traffic out from it. On a paid plan.
             is_anycast (bool | Unset): Whether the address is announced from many places at once, as a public DNS resolver's
@@ -105,6 +108,12 @@ class LookupResponse:
                 the window keeps its flag and the values of its last day in it, so
                 `last_seen` is what says how recent they are. Every key is present when
                 the object is populated; the object is `{}` when its flag is false.
+            ispproxy (IspproxyDetail | Unset): The address in ISP Proxy IP: a proxy server in a datacenter, on address space
+                an
+                internet service provider registers or announces, listed at least once in the
+                last 90 days. An address no longer listed keeps its flag and the values of its
+                last day listed, so `last_seen` is what says how recent they are. Every key is
+                present when the object is populated; the object is `{}` when its flag is false.
             pubproxy (PubproxyDetail | Unset): The address in Public Proxy IP, open proxies anyone can connect
                 through, measured over a rolling 90 day window. An address that leaves
                 the window keeps its flag and the values of its last day in it, so
@@ -166,6 +175,7 @@ class LookupResponse:
     is_resproxy: bool | Unset = UNSET
     is_dcproxy: bool | Unset = UNSET
     is_mobproxy: bool | Unset = UNSET
+    is_ispproxy: bool | Unset = UNSET
     is_pubproxy: bool | Unset = UNSET
     is_anycast: bool | Unset = UNSET
     is_carrier: bool | Unset = UNSET
@@ -184,6 +194,7 @@ class LookupResponse:
     resproxy: ProxyDetail | Unset = UNSET
     dcproxy: ProxyDetail | Unset = UNSET
     mobproxy: ProxyDetail | Unset = UNSET
+    ispproxy: IspproxyDetail | Unset = UNSET
     pubproxy: PubproxyDetail | Unset = UNSET
     carrier: CarrierDetail | Unset = UNSET
     satellite: SatelliteDetail | Unset = UNSET
@@ -223,6 +234,8 @@ class LookupResponse:
         is_dcproxy = self.is_dcproxy
 
         is_mobproxy = self.is_mobproxy
+
+        is_ispproxy = self.is_ispproxy
 
         is_pubproxy = self.is_pubproxy
 
@@ -277,6 +290,10 @@ class LookupResponse:
         mobproxy: dict[str, Any] | Unset = UNSET
         if not isinstance(self.mobproxy, Unset):
             mobproxy = self.mobproxy.to_dict()
+
+        ispproxy: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.ispproxy, Unset):
+            ispproxy = self.ispproxy.to_dict()
 
         pubproxy: dict[str, Any] | Unset = UNSET
         if not isinstance(self.pubproxy, Unset):
@@ -364,6 +381,8 @@ class LookupResponse:
             field_dict["is_dcproxy"] = is_dcproxy
         if is_mobproxy is not UNSET:
             field_dict["is_mobproxy"] = is_mobproxy
+        if is_ispproxy is not UNSET:
+            field_dict["is_ispproxy"] = is_ispproxy
         if is_pubproxy is not UNSET:
             field_dict["is_pubproxy"] = is_pubproxy
         if is_anycast is not UNSET:
@@ -400,6 +419,8 @@ class LookupResponse:
             field_dict["dcproxy"] = dcproxy
         if mobproxy is not UNSET:
             field_dict["mobproxy"] = mobproxy
+        if ispproxy is not UNSET:
+            field_dict["ispproxy"] = ispproxy
         if pubproxy is not UNSET:
             field_dict["pubproxy"] = pubproxy
         if carrier is not UNSET:
@@ -443,6 +464,7 @@ class LookupResponse:
         from ..models.class_detail import ClassDetail
         from ..models.company import Company
         from ..models.dns_resolver_detail import DnsResolverDetail
+        from ..models.ispproxy_detail import IspproxyDetail
         from ..models.location import Location
         from ..models.proxy_detail import ProxyDetail
         from ..models.pubproxy_detail import PubproxyDetail
@@ -475,6 +497,8 @@ class LookupResponse:
         is_dcproxy = d.pop("is_dcproxy", UNSET)
 
         is_mobproxy = d.pop("is_mobproxy", UNSET)
+
+        is_ispproxy = d.pop("is_ispproxy", UNSET)
 
         is_pubproxy = d.pop("is_pubproxy", UNSET)
 
@@ -556,6 +580,13 @@ class LookupResponse:
             mobproxy = UNSET
         else:
             mobproxy = ProxyDetail.from_dict(_mobproxy)
+
+        _ispproxy = d.pop("ispproxy", UNSET)
+        ispproxy: IspproxyDetail | Unset
+        if isinstance(_ispproxy, Unset):
+            ispproxy = UNSET
+        else:
+            ispproxy = IspproxyDetail.from_dict(_ispproxy)
 
         _pubproxy = d.pop("pubproxy", UNSET)
         pubproxy: PubproxyDetail | Unset
@@ -666,6 +697,7 @@ class LookupResponse:
             is_resproxy=is_resproxy,
             is_dcproxy=is_dcproxy,
             is_mobproxy=is_mobproxy,
+            is_ispproxy=is_ispproxy,
             is_pubproxy=is_pubproxy,
             is_anycast=is_anycast,
             is_carrier=is_carrier,
@@ -684,6 +716,7 @@ class LookupResponse:
             resproxy=resproxy,
             dcproxy=dcproxy,
             mobproxy=mobproxy,
+            ispproxy=ispproxy,
             pubproxy=pubproxy,
             carrier=carrier,
             satellite=satellite,

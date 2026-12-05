@@ -60,6 +60,8 @@ from .entitlement_plan_tier import EntitlementPlanTier
 from .entitlement_usage import EntitlementUsage
 from .error import Error
 from .identity import Identity
+from .ispproxy_detail import IspproxyDetail
+from .ispproxy_detail_confidence import IspproxyDetailConfidence
 from .list_databases_response_200 import ListDatabasesResponse200
 from .list_downloads_response_200 import ListDownloadsResponse200
 from .location import Location
@@ -143,6 +145,8 @@ __all__ = (
     "EntitlementUsage",
     "Error",
     "Identity",
+    "IspproxyDetail",
+    "IspproxyDetailConfidence",
     "ListDatabasesResponse200",
     "ListDownloadsResponse200",
     "Location",

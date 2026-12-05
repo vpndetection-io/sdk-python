@@ -24,6 +24,7 @@ DETAIL_OBJECTS = (
     "vpn",
     "hosting",
     "dcproxy",
+    "ispproxy",
     "pubproxy",
     "carrier",
     "satellite",

@@ -47,7 +47,7 @@ with VPNDetection(os.environ["VPNDETECTION_API_KEY"]) as client:
 
 ### On the Data plan
 
-The Data plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address), the AS's `type` (isp, hosting, education, government or business), city-level `location`, the `company` and the `abuse` contact, and the provider (its ID and its name), confidence and last-seen detail behind each flag. Paid plans differ by quota alone. The same call and the same key, with more in the answer:
+The Data plan answers every field: `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy` and its detail `ispproxy` flag an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address), the AS's `type` (isp, hosting, education, government or business), city-level `location`, the `company` and the `abuse` contact, and the provider (its ID and its name), confidence and last-seen detail behind each flag. Paid plans differ by quota alone. The same call and the same key, with more in the answer:
 
 ```python
 result = client.lookup("45.83.91.1")
@@ -321,7 +321,7 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Fields your plan does not include
 
-A free key's answers leave out `is_hosting`, `is_cdn`, the four proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the city and region, the AS's `type`, and of the detail behind each flag they carry only Tor's and relay's. Every answer to a key carries `cap_reached`, `false` on every answer today: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered, and an answer whose `cap_reached` is true raises `CappedAnswerError` ([above](#errors)). Those members are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". `is_vpn` is `None` the same way where an answer leaves it out, which is unknown, never clean: `result.raw` tells a served member from a missing one, and neither reads `False` or `""`.
+A free key's answers leave out `is_hosting`, `is_cdn`, the five proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the city and region, the AS's `type`, and of the detail behind each flag they carry only Tor's and relay's. Every answer to a key carries `cap_reached`, `false` on every answer today: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered, and an answer whose `cap_reached` is true raises `CappedAnswerError` ([above](#errors)). Those members are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". `is_vpn` is `None` the same way where an answer leaves it out, which is unknown, never clean: `result.raw` tells a served member from a missing one, and neither reads `False` or `""`.
 
 ```python
 result.flagged("is_hosting")   # False rather than None on a plan without it

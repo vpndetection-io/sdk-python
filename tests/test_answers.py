@@ -95,6 +95,13 @@ DETAILS: dict[str, dict[str, Any]] = {
         "hits_days_pct": 50,
         "providers_num": 1,
     },
+    "ispproxy": {
+        "provider": "brightdata",
+        "provider_name": "Bright Data",
+        "first_seen": "2026-12-03",
+        "last_seen": "2026-12-03",
+        "confidence": "high",
+    },
     "pubproxy": {
         "entry": True,
         "exit": True,
@@ -284,6 +291,9 @@ MALFORMED = {
     ),
     "downloads an empty object": ("downloads", {"downloads": {}}),
     "a lookup's dcproxy hits a numeric string": ("lookup", _detailed("dcproxy", hits="3")),
+    "a lookup's ispproxy provider a number": ("lookup", _detailed("ispproxy", provider=1)),
+    "a lookup's ispproxy confidence a number": ("lookup", _detailed("ispproxy", confidence=1)),
+    "a lookup's is_ispproxy a string": ("lookup", {**LOOKUP, "is_ispproxy": "yes"}),
     "a lookup's pubproxy num_ports a numeric string": (
         "lookup",
         _detailed("pubproxy", num_ports="2"),
@@ -385,6 +395,8 @@ def test_the_fixtures_above_read_as_answers(make_client: ClientFactory) -> None:
         ("my_entitlement", ENTITLEMENT),
         ("lookup", _detailed("vpn")),
         ("lookup", _detailed("dcproxy")),
+        ("lookup", _detailed("ispproxy")),
+        ("lookup", _detailed("ispproxy", confidence="very_high")),
         ("lookup", _detailed("pubproxy")),
         ("lookup", _detailed("bot")),
         ("lookup", {**LOOKUP, "asn": ASN}),
@@ -658,6 +670,18 @@ DATED: dict[str, tuple[str, Callable[[Any], Any], Callable[[Any], Any], bool]] =
         "lookup",
         lambda v: _detailed("dcproxy", first_seen=v),
         lambda answer: answer.dcproxy.first_seen,
+        False,
+    ),
+    "a lookup's ispproxy first_seen": (
+        "lookup",
+        lambda v: _detailed("ispproxy", first_seen=v),
+        lambda answer: answer.ispproxy.first_seen,
+        False,
+    ),
+    "a lookup's ispproxy last_seen": (
+        "lookup",
+        lambda v: _detailed("ispproxy", last_seen=v),
+        lambda answer: answer.ispproxy.last_seen,
         False,
     ),
     "my_ip's vpn last_seen": (
