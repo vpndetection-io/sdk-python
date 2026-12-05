@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.3.0 - 2026-12-05
+
+### Features
+
+- ISP Proxy IP: is_ispproxy and ispproxy on every answer ([`66a654c`](https://github.com/vpndetection-io/sdk-python/commit/66a654cd56782133e013eee1a561ac3dd55ed7ff))
+- Middleware: log a spent quota (429 quota_exceeded) once a minute ([`15929af`](https://github.com/vpndetection-io/sdk-python/commit/15929af5e8ff5119746f368852d41b090439bd3b))
+
 ## 6.2.3 - 2026-12-02
 
 ### Fixes
