@@ -839,6 +839,167 @@ def test_a_condition_on_isp_proxy_ip_matches_from_a_public_peer_and_is_a_plan_ga
     assert len(warnings) == 1 and "ispproxy" in warnings[0]
 
 
+# A key past its quota is refused with a 429 `quota_exceeded` and no answer (corpus
+# `middleware.quotaSpent`), and the middleware treats it as the capped lookup above: nothing
+# attached, fail open unless `fail_closed` refuses it, and the same once-a-minute error line
+# from the same limiter.
+QUOTA_SPENT = MIDDLEWARE["quotaSpent"]
+
+
+def _spent() -> VPNDetection:
+    stub = Stub(
+        {
+            PUBLIC_IP: {
+                "body": QUOTA_SPENT["body"],
+                "status": QUOTA_SPENT["status"],
+                "headers": QUOTA_SPENT["headers"],
+            }
+        }
+    )
+    return VPNDetection(cache=False, retries=0, transport=stub.transport)
+
+
+def _spent_core(timer: _Minute | None = None, **options: Any) -> Core[Req]:
+    options.setdefault("block_condition", QUOTA_SPENT["condition"])
+    core = Core(Options(client=_spent(), **options), SELECTORS.default)
+    core._timer = timer or _Minute()
+    return core
+
+
+def test_a_spent_quota_fails_open_with_nothing_attached_and_no_condition_evaluated() -> None:
+    warnings: list[str] = []
+    lookup = _spent_core(on_warn=warnings.append).evaluate(Req())
+
+    assert lookup is not None
+    assert lookup.blocked is (not QUOTA_SPENT["expect"]["failOpen"]["passes"])
+    assert QUOTA_SPENT["expect"]["failOpen"]["attached"] is False
+    assert lookup.result is None, "nothing attached"
+    assert isinstance(lookup.error, VPNDetectionError)
+    assert (lookup.error.kind, lookup.error.status) == ("quota_exceeded", 429)
+    assert lookup.error.result is None and lookup.error.retry_after_seconds is None
+    assert warnings == [], "a condition on is_vpn is not evaluated, so no plan gap is reported"
+
+
+def test_a_spent_quota_is_refused_under_fail_closed() -> None:
+    assert QUOTA_SPENT["expect"]["failClosed"]["passes"] is False
+    lookup = _spent_core(fail_closed=True).evaluate(Req())
+    assert lookup is not None and lookup.blocked is True
+    assert lookup.result is None
+
+
+def test_a_spent_quota_logs_at_error_level_naming_quota_exceeded_once_a_minute(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    expect = QUOTA_SPENT["expect"]["log"]
+    timer = _Minute()
+    core = _spent_core(timer)
+
+    with caplog.at_level("DEBUG", logger="vpndetection"):
+        for _ in range(5):
+            core.evaluate(Req())
+        timer.now += expect["atMostPerSeconds"] - 1
+        core.evaluate(Req())
+        assert len(caplog.records) == 1, "five requests in a minute log once"
+        timer.now += 1
+        core.evaluate(Req())
+
+    assert [record.levelname.lower() for record in caplog.records] == [expect["level"]] * 2
+    assert all(expect["names"] in record.getMessage() for record in caplog.records)
+
+
+def test_a_spent_quota_and_a_capped_answer_share_the_one_line_a_minute(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    other = "45.83.91.2"
+    stub = Stub(
+        {
+            PUBLIC_IP: {"body": _capped_body()},
+            other: {
+                "body": QUOTA_SPENT["body"],
+                "status": QUOTA_SPENT["status"],
+                "headers": QUOTA_SPENT["headers"],
+            },
+        }
+    )
+    client = VPNDetection(cache=False, retries=0, transport=stub.transport)
+    core: Core[Req] = Core(
+        Options(client=client, block_condition={"is_vpn": True}), SELECTORS.default
+    )
+    timer = _Minute()
+    core._timer = timer
+
+    with caplog.at_level("DEBUG", logger="vpndetection"):
+        capped = core.evaluate(Req())
+        spent = core.evaluate(Req(ip=other))
+        assert len(caplog.records) == 1, "one middleware, one line, whichever way it failed"
+        timer.now += QUOTA_SPENT["expect"]["log"]["atMostPerSeconds"]
+        core.evaluate(Req(ip=other))
+
+    assert capped is not None and isinstance(capped.error, VPNDetectionError)
+    assert capped.error.result is not None, "the capped answer"
+    assert spent is not None and spent.error is not None
+    assert len(caplog.records) == 2
+
+
+def test_the_async_core_fails_a_spent_quota_the_same_way(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    async def run(fail_closed: bool) -> list[Lookup | None]:
+        route = {
+            "body": QUOTA_SPENT["body"],
+            "status": QUOTA_SPENT["status"],
+            "headers": QUOTA_SPENT["headers"],
+        }
+        stub = Stub({PUBLIC_IP: route})
+        async with AsyncVPNDetection(cache=False, retries=0, transport=stub.transport) as client:
+            core: AsyncCore[Req] = AsyncCore(
+                Options(
+                    client=client,
+                    block_condition=QUOTA_SPENT["condition"],
+                    fail_closed=fail_closed,
+                ),
+                SELECTORS.default,
+            )
+            core._timer = _Minute()
+            return [await core.evaluate(Req()) for _ in range(3)]
+
+    with caplog.at_level("DEBUG", logger="vpndetection"):
+        open_ = asyncio.run(run(False))
+    assert [r.levelname for r in caplog.records] == ["ERROR"], "three requests, one line"
+    assert "quota_exceeded" in caplog.records[0].getMessage()
+    for lookup in open_:
+        assert lookup is not None and lookup.blocked is False and lookup.result is None
+        assert isinstance(lookup.error, VPNDetectionError) and lookup.error.kind == "quota_exceeded"
+
+    closed = asyncio.run(run(True))
+    assert all(lookup is not None and lookup.blocked is True for lookup in closed)
+
+
+@pytest.mark.parametrize(
+    ("status", "headers"),
+    [
+        (500, {}),
+        (401, {}),
+        (403, {}),
+        (400, {}),
+        (429, {"Retry-After": "7"}),
+    ],
+)
+def test_a_failure_that_is_not_quota_exceeded_never_writes_the_line(
+    caplog: pytest.LogCaptureFixture, status: int, headers: dict[str, str]
+) -> None:
+    stub = Stub({PUBLIC_IP: {"body": {"error": "no"}, "status": status, "headers": headers}})
+    client = VPNDetection(cache=False, retries=0, transport=stub.transport)
+    core: Core[Req] = Core(
+        Options(client=client, block_condition={"is_vpn": True}), SELECTORS.default
+    )
+    with caplog.at_level("DEBUG", logger="vpndetection"):
+        lookup = core.evaluate(Req())
+    assert lookup is not None and isinstance(lookup.error, VPNDetectionError)
+    assert lookup.error.kind != "quota_exceeded"
+    assert caplog.records == []
+
+
 def _failing() -> VPNDetection:
     stub = Stub({PUBLIC_IP: {"body": {"error": "bad key"}, "status": 401}})
     return VPNDetection(cache=False, retries=0, transport=stub.transport)

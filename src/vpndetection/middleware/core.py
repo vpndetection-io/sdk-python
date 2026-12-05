@@ -71,9 +71,9 @@ MAX_AGENTS_PER_ADDRESS = 4
 _AGENTS_TTL = 60 * 60.0
 _AGENTS_MAX_ADDRESSES = 10_000
 
-# A capped lookup is logged at most this often (seconds) per middleware: every request fails
-# the same way until the quota resets, and one line a minute is the signal, a line per
-# request an outage of its own.
+# A lookup refused for a spent quota is logged at most this often (seconds) per middleware: every
+# request fails the same way until the quota resets, and one line a minute is the signal, a
+# line per request an outage of its own. The capped answer shares it.
 _CAPPED_LOG_EVERY = 60.0
 
 # The one member of an answer that a request sending no agent never gets, so a condition
@@ -268,10 +268,11 @@ class _Base(Generic[Req]):
         )
 
     def _failed(self, ip: str, error: Exception) -> Lookup:
-        # A capped lookup is a failed one: nothing attached, no condition evaluated, and the
-        # request passes unless `fail_closed` is on. Failing open is silent, so this is the
-        # one loud signal a site gets that its lookups are failing.
-        if isinstance(error, VPNDetectionError) and error.result is not None:
+        # A spent quota is a failed lookup, a capped answer and a key's `429` alike: nothing
+        # attached, no condition evaluated, and the request passes unless `fail_closed` is on.
+        # Failing open is silent, so this is the one loud signal a site gets that its lookups
+        # are failing.
+        if isinstance(error, VPNDetectionError) and error.kind == "quota_exceeded":
             self._report_capped(ip, error)
         return Lookup(blocked=self._options.fail_closed, ip=ip, error=error)
 
