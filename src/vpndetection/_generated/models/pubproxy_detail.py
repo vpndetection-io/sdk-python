@@ -15,12 +15,11 @@ T = TypeVar("T", bound="PubproxyDetail")
 @_attrs_define
 class PubproxyDetail:
     """The address in Public Proxy IP, open proxies anyone can connect
-    through, measured over a rolling 90 day window. An address that leaves
-    the window keeps its flag and the values of its last day in it, so
-    `last_seen` is what says how recent they are. An address is either
-    end of a proxy, or both: where it listens, and where its traffic
-    leaves from. Every key is present when the object is populated; the
-    object is `{}` when `is_pubproxy` is false.
+    through, measured over a rolling 90-day window. An address leaves the
+    window, and its flag turns false, 90 days after its `last_seen`. An
+    address is either end of a proxy, or both: where it listens, and where
+    its traffic leaves from. Every key is present when the object is
+    populated; the object is `{}` when `is_pubproxy` is false.
 
         Attributes:
             entry (bool | Unset): Whether a public proxy listens on this address. Example: True.
@@ -35,13 +34,11 @@ class PubproxyDetail:
             num_proxies (int | Unset): How many distinct public proxies' traffic left from this address;
                 0 when it is only an entry.
                  Example: 0.
-            last_seen (datetime.date | Unset): The most recent date a proxy on this address was seen. An address
-                that leaves the window keeps its flag, so this date is what says how
-                recent the sighting is.
-                 Example: 2026-10-17.
+            last_seen (datetime.date | Unset): The most recent date a proxy on this address was seen, no more than 90 days
+                ago. Example: 2026-10-17.
             last_usable (str | Unset): The most recent date within the window a request through a proxy on
                 this address was answered, as YYYY-MM-DD, or an empty string when
-                none was, as of its last day in the window once it has left.
+                none was.
                  Example: 2026-10-17.
     """
 

@@ -15,31 +15,26 @@ T = TypeVar("T", bound="ProxyDetail")
 @_attrs_define
 class ProxyDetail:
     """The shared detail shape for the residential, datacenter and mobile proxy
-    families, measured over a rolling 90 day window. An address that leaves
-    the window keeps its flag and the values of its last day in it, so
-    `last_seen` is what says how recent they are. Every key is present when
-    the object is populated; the object is `{}` when its flag is false.
+    families, measured over a rolling 90-day window. An address leaves the
+    window, and its flag turns false, 90 days after its `last_seen`. Every key
+    is present when the object is populated; the object is `{}` when its flag
+    is false.
 
         Attributes:
             provider (str | Unset): The proxy network's ID, or an empty string where unattributed. Example: brightdata.
             provider_name (str | Unset): The name the provider catalog gives the proxy network; an empty string where
                 the catalog names none or the address is unattributed.
                  Example: Bright Data.
-            first_seen (datetime.date | Unset): The earliest date within the window this address was seen in the
-                pool, as of its last day in the window once it has left.
-                 Example: 2026-06-14.
-            last_seen (datetime.date | Unset): The most recent date this address was seen in the pool. An address
-                that leaves the window keeps its flag, so this date is what says how
-                recent the sighting is.
-                 Example: 2026-09-02.
-            hits (int | Unset): How many times the address was observed in the pool during the
-                window, as of its last day in it once it has left.
-                 Example: 42.
+            first_seen (datetime.date | Unset): The earliest date within the window this address was seen in the pool.
+                Example: 2026-06-14.
+            last_seen (datetime.date | Unset): The most recent date this address was seen in the pool, no more than 90 days
+                ago. Example: 2026-09-02.
+            hits (int | Unset): How many times the address was observed in the pool during the window. Example: 42.
             hits_days_pct (int | Unset): The highest share of the window's days, in percent, on which any
-                one proxy network saw the address, as of its last day in it once it
-                has left. An address several networks share reads its busiest
-                network's share, not the days they saw it on together. A high value
-                means a stable pool member rather than a one-off sighting.
+                one proxy network saw the address. An address several networks share
+                reads its busiest network's share, not the days they saw it on
+                together. A high value means a stable pool member rather than a
+                one-off sighting.
                  Example: 63.
             providers_num (int | Unset): How many distinct proxy networks this address was seen in. Example: 2.
     """

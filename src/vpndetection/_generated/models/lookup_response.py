@@ -57,12 +57,15 @@ class LookupResponse:
             is_bot (bool | Unset): Whether an automated client uses the address, such as a search engine's or an AI
                 company's crawler, an uptime monitor, an internet scanner or a webhook sender. `bot` says whose, what it does
                 and whether its operator vouches for the address. On a paid plan.
-            is_resproxy (bool | Unset): Whether the address was seen in a residential proxy pool. On a paid plan.
+            is_resproxy (bool | Unset): Whether the address was seen in a residential proxy pool in the last 90 days. On a
+                paid plan.
             is_dcproxy (bool | Unset): Whether the address is one a datacenter proxy service sells or runs on, a proxy
-                company's own ranges included. On a paid plan.
-            is_mobproxy (bool | Unset): Whether the address was seen in a mobile proxy pool. On a paid plan.
+                company's own ranges included, seen in the last 90 days. On a paid plan.
+            is_mobproxy (bool | Unset): Whether the address was seen in a mobile proxy pool in the last 90 days. On a paid
+                plan.
             is_ispproxy (bool | Unset): Whether the address is one an ISP proxy service sells or runs on: a proxy server in
-                a datacenter, on address space an internet service provider registers or announces. On a paid plan.
+                a datacenter, on address space an internet service provider registers or announces, listed in the last 90 days.
+                On a paid plan.
             is_pubproxy (bool | Unset): Whether a public proxy, one anyone can connect through, listens on the address or
                 sends its traffic out from it. On a paid plan.
             is_anycast (bool | Unset): Whether the address is announced from many places at once, as a public DNS resolver's
@@ -94,33 +97,32 @@ class LookupResponse:
             bot (BotDetail | Unset): Bot IP's row: whose bot uses the address, the bots it serves or claimed to be, what
                 they do, and how that is known.
             resproxy (ProxyDetail | Unset): The shared detail shape for the residential, datacenter and mobile proxy
-                families, measured over a rolling 90 day window. An address that leaves
-                the window keeps its flag and the values of its last day in it, so
-                `last_seen` is what says how recent they are. Every key is present when
-                the object is populated; the object is `{}` when its flag is false.
+                families, measured over a rolling 90-day window. An address leaves the
+                window, and its flag turns false, 90 days after its `last_seen`. Every key
+                is present when the object is populated; the object is `{}` when its flag
+                is false.
             dcproxy (ProxyDetail | Unset): The shared detail shape for the residential, datacenter and mobile proxy
-                families, measured over a rolling 90 day window. An address that leaves
-                the window keeps its flag and the values of its last day in it, so
-                `last_seen` is what says how recent they are. Every key is present when
-                the object is populated; the object is `{}` when its flag is false.
+                families, measured over a rolling 90-day window. An address leaves the
+                window, and its flag turns false, 90 days after its `last_seen`. Every key
+                is present when the object is populated; the object is `{}` when its flag
+                is false.
             mobproxy (ProxyDetail | Unset): The shared detail shape for the residential, datacenter and mobile proxy
-                families, measured over a rolling 90 day window. An address that leaves
-                the window keeps its flag and the values of its last day in it, so
-                `last_seen` is what says how recent they are. Every key is present when
-                the object is populated; the object is `{}` when its flag is false.
+                families, measured over a rolling 90-day window. An address leaves the
+                window, and its flag turns false, 90 days after its `last_seen`. Every key
+                is present when the object is populated; the object is `{}` when its flag
+                is false.
             ispproxy (IspproxyDetail | Unset): The address in ISP Proxy IP: a proxy server in a datacenter, on address space
                 an
                 internet service provider registers or announces, listed at least once in the
-                last 90 days. An address no longer listed keeps its flag and the values of its
-                last day listed, so `last_seen` is what says how recent they are. Every key is
-                present when the object is populated; the object is `{}` when its flag is false.
+                last 90 days. Its flag turns false 90 days after the last day it was listed. Every
+                key is present when the object is populated; the object is `{}` when its flag is
+                false.
             pubproxy (PubproxyDetail | Unset): The address in Public Proxy IP, open proxies anyone can connect
-                through, measured over a rolling 90 day window. An address that leaves
-                the window keeps its flag and the values of its last day in it, so
-                `last_seen` is what says how recent they are. An address is either
-                end of a proxy, or both: where it listens, and where its traffic
-                leaves from. Every key is present when the object is populated; the
-                object is `{}` when `is_pubproxy` is false.
+                through, measured over a rolling 90-day window. An address leaves the
+                window, and its flag turns false, 90 days after its `last_seen`. An
+                address is either end of a proxy, or both: where it listens, and where
+                its traffic leaves from. Every key is present when the object is
+                populated; the object is `{}` when `is_pubproxy` is false.
             carrier (CarrierDetail | Unset): The mobile network whose space the address is, from our Carrier IP
                 database. Every key is present when the object is populated; the object
                 is `{}` when `is_carrier` is false.

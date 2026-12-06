@@ -147,9 +147,8 @@ class IspproxyDetail:
 
     `provider` is the proxy network's ID, the empty string where unattributed, and
     `provider_name` the name the provider catalog gives it. `confidence` is `high`,
-    `medium` or `low`, and any other value a later API serves reads as served. An address no
-    longer listed keeps its flag and the values of its last day listed, so `last_seen` says
-    how recent they are.
+    `medium` or `low`, and any other value a later API serves reads as served. Its flag
+    turns false 90 days after the last day it was listed.
     """
 
     provider: str | None = None

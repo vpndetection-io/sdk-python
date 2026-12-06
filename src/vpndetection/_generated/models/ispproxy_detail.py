@@ -17,9 +17,9 @@ T = TypeVar("T", bound="IspproxyDetail")
 class IspproxyDetail:
     """The address in ISP Proxy IP: a proxy server in a datacenter, on address space an
     internet service provider registers or announces, listed at least once in the
-    last 90 days. An address no longer listed keeps its flag and the values of its
-    last day listed, so `last_seen` is what says how recent they are. Every key is
-    present when the object is populated; the object is `{}` when its flag is false.
+    last 90 days. Its flag turns false 90 days after the last day it was listed. Every
+    key is present when the object is populated; the object is `{}` when its flag is
+    false.
 
         Attributes:
             provider (str | Unset): The proxy network's ID, or an empty string where unattributed. Example: brightdata.
