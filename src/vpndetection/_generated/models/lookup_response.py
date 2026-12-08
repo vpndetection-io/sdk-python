@@ -66,8 +66,8 @@ class LookupResponse:
             is_ispproxy (bool | Unset): Whether the address is one an ISP proxy service sells or runs on: a proxy server in
                 a datacenter, on address space an internet service provider registers or announces, listed in the last 90 days.
                 On a paid plan.
-            is_pubproxy (bool | Unset): Whether a public proxy, one anyone can connect through, listens on the address or
-                sends its traffic out from it. On a paid plan.
+            is_pubproxy (bool | Unset): Whether a public proxy, one anyone can connect through, was seen listening on the
+                address or sending its traffic out from it in the last 90 days. On a paid plan.
             is_anycast (bool | Unset): Whether the address is announced from many places at once, as a public DNS resolver's
                 or a CDN's edge is. Every answer.
             is_carrier (bool | Unset): Whether the address is a mobile carrier's, where many phones can share one address.
