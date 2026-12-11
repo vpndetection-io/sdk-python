@@ -34,7 +34,7 @@ from ._generated.models.database_metadata import DatabaseMetadata
 from ._generated.models.download import Download
 from ._generated.models.entitlement import Entitlement
 from ._generated.types import UNSET, Unset
-from .bogon import unmapped
+from .bogon import carried
 from .errors import CappedAnswerError, VPNDetectionError, error_from_response, oauth_error_from
 from .models import Pkce, Result, check_answer, rfc3339, to_result
 
@@ -763,7 +763,8 @@ def check_user_agent(user_agent: str | None) -> str | None:
 
 def check_user_agents(user_agents: Mapping[str, str] | None) -> dict[str, str]:
     """A batch's user agents, keyed by each address as the batch sends it (an IPv4-mapped
-    one as the IPv4 it carries), with every empty agent dropped."""
+    one as the IPv4 it carries, an IPv6 one in its canonical text), with every empty agent
+    dropped."""
     if user_agents is None:
         return {}
     if not isinstance(user_agents, Mapping):
@@ -776,7 +777,7 @@ def check_user_agents(user_agents: Mapping[str, str] | None) -> dict[str, str]:
         if checked is not None:
             # A key that is an `ipaddress` address names the entry given as that address.
             named = str(ip) if isinstance(ip, ipaddress.IPv4Address | ipaddress.IPv6Address) else ip
-            agents[unmapped(named)] = checked
+            agents[carried(named)] = checked
     return agents
 
 

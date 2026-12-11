@@ -88,7 +88,7 @@ from ._generated.models.database_metadata import DatabaseMetadata
 from ._generated.models.download import Download
 from ._generated.models.entitlement import Entitlement
 from ._generated.types import UNSET
-from .bogon import bogon_result, is_bogon, unmapped
+from .bogon import bogon_result, carried, is_bogon
 from .errors import OauthError, OauthExpiredTokenError, VPNDetectionError
 from .models import (
     ClientRegistration,
@@ -226,7 +226,7 @@ class VPNDetection:
         check_timeout(timeout)
         call_retries(retries)
         agent = check_user_agent(user_agent)
-        ip = unmapped(check_address(ip))
+        ip = carried(check_address(ip))
         if is_bogon(ip):
             return bogon_result(ip)
         return raise_if_capped(self._answer((ip, agent), retries, timeout))
@@ -396,7 +396,7 @@ class VPNDetection:
         call_retries(retries)
         agents = check_user_agents(user_agents)
         asked = list(dict.fromkeys(check_addresses(ips)))
-        unique = list(dict.fromkeys(unmapped(ip) for ip in asked))
+        unique = list(dict.fromkeys(carried(ip) for ip in asked))
         answers: dict[str, Result | VPNDetectionError] = {}
         pending: list[str] = []
         for ip in unique:
@@ -456,7 +456,7 @@ class VPNDetection:
                     )
                 except VPNDetectionError as err:
                     answers[ip] = err
-        return {ip: entry_of(answers[unmapped(ip)]) for ip in asked}
+        return {ip: entry_of(answers[carried(ip)]) for ip in asked}
 
     def close(self) -> None:
         self._client.get_httpx_client().close()
