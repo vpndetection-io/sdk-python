@@ -85,6 +85,16 @@ _UNSENT = ("user_agent",)
 _ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 
 
+def _check_callable(value: object, name: str) -> None:
+    """Refuse an option that is set and cannot be called, where the middleware is built:
+    built, it raised ``TypeError`` out of every request it saw."""
+    if value is not None and not callable(value):
+        raise TypeError(
+            f"vpndetection: {name} must be callable, or None to leave it unset, "
+            f"not {type(value).__name__}"
+        )
+
+
 def names_crawler(agent: str) -> bool:
     """Whether a ``User-Agent`` names a crawler, the only kind of agent whose verdict can
     be ``verified`` or ``spoofed``. It errs toward a match, which costs a lookup."""
@@ -149,7 +159,8 @@ class Options(Generic[Req]):
     #: but a whole number from 0, or ``math.inf``, is a ``ValueError`` when the middleware is
     #: built.
     retries: float = DEFAULT_RETRIES
-    #: How the client address is decided. Defaults to the framework's own accessor.
+    #: How the client address is decided. Defaults to the framework's own accessor. Anything
+    #: set that cannot be called is a ``TypeError`` when the middleware is built.
     ip_selector: IpSelector[Req] | None = None
     #: What to block on. Leave it None to only enrich the request and leave the
     #: decision to your own code.
@@ -159,7 +170,8 @@ class Options(Generic[Req]):
     fail_closed: bool = False
     #: What to do when the condition names a member your plan does not serve.
     on_missing_field: MissingFieldAction = "warn"
-    #: Skip classification for this request entirely.
+    #: Skip classification for this request entirely. Anything set that cannot be called is a
+    #: ``TypeError`` when the middleware is built.
     skip: Callable[[Req], bool] | None = None
     #: Where warnings go. Defaults to the "vpndetection" logger.
     on_warn: Callable[[str], None] | None = None
@@ -191,6 +203,8 @@ class _Base(Generic[Req]):
         validate(options.block_condition)
         check_timeout(options.timeout)
         check_retries(options.retries)
+        _check_callable(options.ip_selector, "ip_selector")
+        _check_callable(options.skip, "skip")
         if options.allow_bots and user_agent is None:
             raise ValueError(
                 "vpndetection: allow_bots needs the request's User-Agent; pass the core a "
@@ -198,7 +212,7 @@ class _Base(Generic[Req]):
             )
         self._options = options
         self._condition = options.block_condition
-        self._selector = options.ip_selector or default_ip_selector
+        self._selector = default_ip_selector if options.ip_selector is None else options.ip_selector
         self._user_agent = user_agent
         self._agents = _CrawlerAgents() if options.allow_bots else None
         self._warned: set[str] = set()
