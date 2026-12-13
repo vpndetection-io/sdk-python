@@ -2,6 +2,21 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.3.1 - 2026-12-13
+
+### Fixes
+
+- Middleware: refuse a skip or a client-address selector that cannot be called where it is built ([`d278618`](https://github.com/vpndetection-io/sdk-python/commit/d27861872247bb5041000d406ece97464f88e736))
+- Middleware: allow_bots sends the agents of 4 more crawlers ([`28f7023`](https://github.com/vpndetection-io/sdk-python/commit/28f702338786244c399b961ee8ec2baf4fba74f6))
+- Middleware: allow_bots sends the agents of 7 more crawlers ([`7664856`](https://github.com/vpndetection-io/sdk-python/commit/7664856c4d1477fde2a5f35d06582465869e9bb0))
+- Cache: one entry for every spelling of an IPv6 address ([`98230f7`](https://github.com/vpndetection-io/sdk-python/commit/98230f7a9ff60740dbcfeac29aad34c341ceb0ce))
+- Middleware: allow_bots sends the agents of 9 more crawlers ([`8798d0b`](https://github.com/vpndetection-io/sdk-python/commit/8798d0badb400f2cb4369cbecb7748f5ccef5953))
+- Middleware: allow_bots sends the agents of 5 more crawlers ([`c57e4c1`](https://github.com/vpndetection-io/sdk-python/commit/c57e4c197d23788a2137ef948909d24ac090a0cb))
+- Middleware: allow_bots sends the agents of 5 more crawlers ([`96ad92e`](https://github.com/vpndetection-io/sdk-python/commit/96ad92e4d241e12fa8b88c5f7959d0ce0d3a9764))
+- Spec 2026.12.06: a public proxy flag turns false 90 days after the last sighting ([`c745acd`](https://github.com/vpndetection-io/sdk-python/commit/c745acd716c1c9b03607b84a2566756b4f549473))
+- Middleware: allow_bots sends the agents of 36 more crawlers ([`75120d8`](https://github.com/vpndetection-io/sdk-python/commit/75120d883fbee44255293ffa484877867eaf2d85))
+- Spec 2026.12.05.2: a proxy flag turns false 90 days after the last sighting ([`c656c9b`](https://github.com/vpndetection-io/sdk-python/commit/c656c9b2df67e309150097e7f5790e5e36cd0956))
+
 ## 6.3.0 - 2026-12-05
 
 ### Features
