@@ -12,7 +12,7 @@ T = TypeVar("T", bound="BatchLookupRequestUserAgents")
 @_attrs_define
 class BatchLookupRequestUserAgents:
     """Each address's `User-Agent`, keyed by the string it is sent as in
-    `ips`. With every field, that address's answer then carries
+    `ips`. From the scale tier, that address's answer then carries
     `user_agent`, as a single lookup's does. Never kept.
 
         Example:

@@ -24,7 +24,7 @@ class BatchLookupRequest:
              Example: ['1.1.1.1', '2606:4700:4700::1111'].
         user_agents (BatchLookupRequestUserAgents | Unset): Each address's `User-Agent`, keyed by the string it is sent
             as in
-            `ips`. With every field, that address's answer then carries
+            `ips`. From the scale tier, that address's answer then carries
             `user_agent`, as a single lookup's does. Never kept.
              Example: {'66.249.66.1': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'}.
     """

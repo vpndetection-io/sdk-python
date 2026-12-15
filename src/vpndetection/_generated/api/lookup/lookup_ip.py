@@ -95,8 +95,8 @@ def sync_detailed(
      Answers what is known about a single IPv4 or IPv6 address. Which fields
     come back is decided by the presented key: on the free plan `ip`,
     `is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-    `location` and `asn`, on a paid plan every field, each until its
-    organization's quota is used.
+    `location` and `asn`, on a paid plan its field tier's fields, each
+    until its organization's quota is used.
 
     Args:
         ip (str):
@@ -133,8 +133,8 @@ def sync(
      Answers what is known about a single IPv4 or IPv6 address. Which fields
     come back is decided by the presented key: on the free plan `ip`,
     `is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-    `location` and `asn`, on a paid plan every field, each until its
-    organization's quota is used.
+    `location` and `asn`, on a paid plan its field tier's fields, each
+    until its organization's quota is used.
 
     Args:
         ip (str):
@@ -166,8 +166,8 @@ async def asyncio_detailed(
      Answers what is known about a single IPv4 or IPv6 address. Which fields
     come back is decided by the presented key: on the free plan `ip`,
     `is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-    `location` and `asn`, on a paid plan every field, each until its
-    organization's quota is used.
+    `location` and `asn`, on a paid plan its field tier's fields, each
+    until its organization's quota is used.
 
     Args:
         ip (str):
@@ -202,8 +202,8 @@ async def asyncio(
      Answers what is known about a single IPv4 or IPv6 address. Which fields
     come back is decided by the presented key: on the free plan `ip`,
     `is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-    `location` and `asn`, on a paid plan every field, each until its
-    organization's quota is used.
+    `location` and `asn`, on a paid plan its field tier's fields, each
+    until its organization's quota is used.
 
     Args:
         ip (str):
