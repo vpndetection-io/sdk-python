@@ -118,7 +118,7 @@ class VPNDetection:
     https://app.vpndetection.io. A free key answers the core answer on its organization's
     quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, country-level
     `location` and `asn`. Past the quota, each lookup raises `quota_exceeded` until the quota
-    resets; the Data plan answers every field (https://vpndetection.io/pricing). A batch needs
+    resets; a paid plan answers more fields (https://vpndetection.io/pricing). A batch needs
     a paid plan.
 
     The cache is per instance, so an answer is never shared between two clients holding
@@ -212,9 +212,10 @@ class VPNDetection:
         it.
 
         `user_agent` is the `User-Agent` of the client that came from this address: on a
-        paid plan the answer's `user_agent` then says whose bot it names and whether this
-        address is it. The empty string sends none. An answer to one is cached apart from
-        the address's plain answer and from another agent's, and a bogon carries none.
+        plan that answers it, the answer's `user_agent` then says whose bot it names and
+        whether this address is it. The empty string sends none. An answer to one is cached
+        apart from the address's plain answer and from another agent's, and a bogon carries
+        none.
 
         An answer that ever carries `cap_reached` true raises `CappedAnswerError`, a
         `VPNDetectionError` of kind `quota_exceeded` (`retryable` false, `status` 200) with the

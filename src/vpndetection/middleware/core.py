@@ -140,8 +140,8 @@ class Lookup:
 class Options(Generic[Req]):
     """How a middleware behaves. Everything is optional, though a server wants an
     ``api_key``, a free one from https://app.vpndetection.io: every lookup it makes counts
-    against its organization's quota, and the Data plan's answers carry the hosting, CDN
-    and proxy flags."""
+    against its organization's quota, and a paid plan's answers carry more fields, the
+    hosting, CDN and proxy flags among them."""
 
     #: An existing client to use. Prefer this if you already hold one: two clients mean
     #: two caches, and a cache is per instance because two keys can be on different
@@ -183,8 +183,9 @@ class Options(Generic[Req]):
     #: ``MAX_AGENTS_PER_ADDRESS`` crawler agents an hour: past those, the lookup sends none,
     #: and the request passes as a crawler only where the answer's ``bot.verified`` is true.
     #: Off by default, so the cache keeps one answer per address rather than one per agent.
-    #: Only a paid plan's answer carries the verdict: a free key's answer or a bogon peer
-    #: never gets one, and lets nothing through. A capped lookup fails, and attaches nothing.
+    #: Only a plan that answers ``user_agent`` carries a verdict: a free key's answer or a
+    #: bogon peer never gets one, and lets nothing through. A capped lookup fails, and
+    #: attaches nothing.
     allow_bots: bool = False
     _warned: set[str] = field(default_factory=set, repr=False)
 

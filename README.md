@@ -17,7 +17,7 @@ Requires Python 3.11 or newer. Type hints are included, and the package ships `p
 
 ## Usage
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and pass it in. A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection with their detail, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status, without its `type`. Past the quota, each lookup raises `quota_exceeded` until the quota resets. The Data plan answers every field, the hosting, CDN and proxy flags and the provider behind each flag among them, at the volume you need ([pricing](https://vpndetection.io/pricing)).
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and pass it in. A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection with their detail, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status, without its `type`. Past the quota, each lookup raises `quota_exceeded` until the quota resets. A paid plan answers more fields, at the volume you need ([pricing](https://vpndetection.io/pricing)).
 
 ```python
 import os
@@ -45,9 +45,9 @@ with VPNDetection(os.environ["VPNDETECTION_API_KEY"]) as client:
     print(client.lookup("45.83.91.1").is_vpn)
 ```
 
-### On the Data plan
+### On a paid plan
 
-The Data plan answers every field: `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy` and its detail `ispproxy` flag an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address), the AS's `type` (isp, hosting, education, government or business), city-level `location`, the `company` and the `abuse` contact, and the provider (its ID and its name), confidence and last-seen detail behind each flag. Paid plans differ by quota alone. The same call and the same key, with more in the answer:
+A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing)): `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy` and its detail `ispproxy` flag an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address), the AS's `type` (isp, hosting, education, government or business), city-level `location`, the `company` and the `abuse` contact, and the provider (its ID and its name), confidence and last-seen detail behind each flag. A field your plan does not answer is absent from the answer. The same call and the same key, with more in the answer:
 
 ```python
 result = client.lookup("45.83.91.1")
@@ -87,8 +87,8 @@ Same answer `lookup` would give for that address, and it counts against your org
 
 ```python
 acct = client.my_entitlement()
-print(acct.plan.name)         # Data, what to show
-print(acct.plan.key)          # data_4, what to compare against
+print(acct.plan.name)         # the plan's name, what to show
+print(acct.plan.key)          # the plan's key, what to compare against
 print(acct.usage.requests)    # 580
 print(acct.usage.window_end)  # when the quota resets
 ```
@@ -121,7 +121,7 @@ results = client.lookup_batch(many_ips, concurrency=4, retries=4, timeout=30)
 
 ### Is that crawler who it says it is?
 
-Pass the `User-Agent` the visitor sent, and on a paid plan the answer's `user_agent` says which client it names and whether this address is it: `verified` when its operator vouches for the address, `spoofed` when it does not, `unverifiable` for a bot nothing published can confirm, and `not_bot` for a browser, an app or a script. A batch takes a map from address to agent, and an address with none sends none. A free key's answer never carries `user_agent`.
+Pass the `User-Agent` the visitor sent, and on a plan that answers it, the answer's `user_agent` says which client it names and whether this address is it: `verified` when its operator vouches for the address, `spoofed` when it does not, `unverifiable` for a bot nothing published can confirm, and `not_bot` for a browser, an app or a script. A batch takes a map from address to agent, and an address with none sends none. A free key's answer never carries `user_agent`.
 
 ```python
 result = client.lookup("66.249.66.1", user_agent=request_user_agent)

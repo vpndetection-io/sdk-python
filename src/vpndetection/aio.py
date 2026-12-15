@@ -186,9 +186,10 @@ class AsyncVPNDetection:
         it. A caller cancelled while it leads one hands it on: a waiter asks again.
 
         `user_agent` is the `User-Agent` of the client that came from this address: on a
-        paid plan the answer's `user_agent` then says whose bot it names and whether this
-        address is it. The empty string sends none. An answer to one is cached apart from
-        the address's plain answer and from another agent's, and a bogon carries none.
+        plan that answers it, the answer's `user_agent` then says whose bot it names and
+        whether this address is it. The empty string sends none. An answer to one is cached
+        apart from the address's plain answer and from another agent's, and a bogon carries
+        none.
 
         An answer that ever carries `cap_reached` true raises `CappedAnswerError`, a
         `VPNDetectionError` of kind `quota_exceeded` (`retryable` false, `status` 200) with the
