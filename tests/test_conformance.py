@@ -46,7 +46,7 @@ HELD_CONDITIONS: dict[str, dict[str, Any]] = {
     "is_vpn": {"is_vpn": True},
     "asn.type": {"asn": {"type": "hosting"}},
 }
-CAPPED_MESSAGE = "the organization's lookups with every field are used; this answer has the basics"
+CAPPED_MESSAGE = "the organization's quota is used up; this answer has the basics"
 EXPECT_KEYS = {
     "ip",
     "isBogon",

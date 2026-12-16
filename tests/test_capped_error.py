@@ -19,7 +19,7 @@ from vpndetection import Result, VPNDetectionError
 
 IP = "146.70.116.130"
 OTHER = "1.1.1.1"
-MESSAGE = "the organization's lookups with every field are used; this answer has the basics"
+MESSAGE = "the organization's quota is used up; this answer has the basics"
 
 CAPPED: dict[str, Any] = {
     "ip": IP,

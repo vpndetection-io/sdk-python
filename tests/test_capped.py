@@ -1,7 +1,7 @@
 """A capped answer raises.
 
-An answer with `cap_reached` true is the API's basics for a key whose organization's lookups
-with every field are used, and it keeps answering, so reading it quietly ran an integration on
+An answer with `cap_reached` true is the API's basics for a key whose organization's quota is
+used up, and it keeps answering, so reading it quietly ran an integration on
 without the fields it was built on. From 6.0.0 it raises `quota_exceeded` instead: `retryable`
 false, status 200, never retried, the answer as `result`, with no option to turn it off. The
 corpus pins the lookup, the batch entry and the cache hit; these tests pin the rest.
@@ -21,10 +21,10 @@ from helpers import ClientFactory, Stub
 
 from vpndetection import AsyncVPNDetection, Result, VPNDetection, VPNDetectionError
 
-MESSAGE = "the organization's lookups with every field are used; this answer has the basics"
+MESSAGE = "the organization's quota is used up; this answer has the basics"
 IP = "146.70.116.130"
 
-# The basics a key past its organization's lookups with every field is answered, as the API
+# The basics a key past its organization's quota is answered, as the API
 # serves them: no `is_vpn`, no AS `type`, and `cap_reached` true.
 CAPPED: dict[str, Any] = {
     "ip": IP,

@@ -85,7 +85,7 @@ class VPNDetectionError(Exception):
         )
 
 
-CAPPED_MESSAGE = "the organization's lookups with every field are used; this answer has the basics"
+CAPPED_MESSAGE = "the organization's quota is used up; this answer has the basics"
 """What a capped answer's error says: no figure and no plan, which differ by key."""
 
 
