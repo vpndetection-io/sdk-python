@@ -389,7 +389,8 @@ def test_caching_can_be_turned_off(make_client: ClientFactory) -> None:
 
 
 def _batch(name: str) -> dict[str, Any]:
-    return next(case for case in TESTDATA["batch"] if case["name"] == name)
+    found: dict[str, Any] = next(case for case in TESTDATA["batch"] if case["name"] == name)
+    return found
 
 
 # Each vocabulary case names the call its answer is for. The typed result is written back
