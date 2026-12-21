@@ -2,6 +2,23 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.3.2 - 2026-12-21
+
+### Fixes
+
+- Crawler terms: six more bots ([`7df2754`](https://github.com/vpndetection-io/sdk-python/commit/7df275415d72f21cfad3526c2b8c809de5ad8760))
+- Dependencies: floor certifi, h11, idna and anyio past their advisories ([`11c8e45`](https://github.com/vpndetection-io/sdk-python/commit/11c8e455cb49f89d8bc645862d70706b3c428123))
+- Crawler terms: six more bots ([`dfbeac6`](https://github.com/vpndetection-io/sdk-python/commit/dfbeac678f0c37ffe44b129668a5ec414e192bc2))
+- Crawler terms: seven more bots ([`5f1877a`](https://github.com/vpndetection-io/sdk-python/commit/5f1877a568d45ec012ddd6543fc1c0c5b83bb3b4))
+- Crawler terms: Adyen and AlertSite ([`fab9ed9`](https://github.com/vpndetection-io/sdk-python/commit/fab9ed9df406b5ef2fd9ec007106239a19fa56e8))
+- Crawler terms: four more bots ([`0e9f307`](https://github.com/vpndetection-io/sdk-python/commit/0e9f30715bd863c44d4f1c6a287f5fe9235c526a))
+- Capped answer: say the organization's quota is used up ([`db86cd6`](https://github.com/vpndetection-io/sdk-python/commit/db86cd6c87922d79373870c52135dceaa75df314))
+- Crawler terms: nine more bots ([`60b4b97`](https://github.com/vpndetection-io/sdk-python/commit/60b4b9741f7f8bddb34a4489d34c9c8c204c0a11))
+- Spec 2026.12.14.3: a paid plan answers its own fields ([`11890df`](https://github.com/vpndetection-io/sdk-python/commit/11890df902bfbb372f882a8f141f68621bb902bc))
+- Crawler terms: daum/ and www.deadlinkchecker.com ([`af658b6`](https://github.com/vpndetection-io/sdk-python/commit/af658b69d7e2905dffc4e31a33859819be0ea30b))
+- Spec 2026.12.14: an ISP proxy's medium confidence names no confirmed seller ([`6b24e9c`](https://github.com/vpndetection-io/sdk-python/commit/6b24e9cf070369a30fd5ca6fcfd8c8f8fd6b0502))
+- Middleware: allow_bots sends the agents of 5 more crawlers ([`7fa79c2`](https://github.com/vpndetection-io/sdk-python/commit/7fa79c2183f981020ca49d80982dc4add641a381))
+
 ## 6.3.1 - 2026-12-13
 
 ### Fixes
