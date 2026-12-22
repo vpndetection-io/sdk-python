@@ -225,6 +225,33 @@ def test_a_private_client_address_warns_once_and_never_reaches_the_network() -> 
     assert "not a public address" in warnings[0]
 
 
+def test_non_public_client_addresses_are_warned_of_once_however_many_there_are() -> None:
+    case = MIDDLEWARE["bogonWarning"]
+    stub = Stub({PUBLIC_IP: {"body": {"ip": PUBLIC_IP, "is_vpn": True}}})
+    warnings: list[str] = []
+    core: Core[Req] = Core(
+        Options(
+            client=VPNDetection(transport=stub.transport),
+            block_condition={"is_hosting": True},
+            on_warn=warnings.append,
+        ),
+        SELECTORS.header("X-Client-IP"),
+    )
+
+    for ip in case["ips"]:
+        lookup = core.evaluate(Req({"X-Client-IP": ip}))
+        assert lookup is not None and lookup.result is not None, ip
+        assert (lookup.ip, lookup.result.is_bogon) == (ip, True)
+    assert len(warnings) == case["warnings"], warnings
+    assert case["ips"][0] in warnings[0] and "not a public address" in warnings[0]
+    assert stub.calls == []
+
+    # A warning of another kind is not the one already said.
+    assert core.evaluate(Req({"X-Client-IP": PUBLIC_IP})) is not None
+    assert len(warnings) == case["warnings"] + 1
+    assert "is_hosting" in warnings[-1]
+
+
 def test_a_missing_member_warns_once_or_raises_on_request() -> None:
     free = _serving({"ip": PUBLIC_IP, "is_vpn": True})
     warnings: list[str] = []
