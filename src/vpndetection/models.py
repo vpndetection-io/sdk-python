@@ -145,10 +145,12 @@ class IspproxyDetail:
     internet service provider registers or announces, listed at least once in the last 90
     days. Empty (every field `None`) when `is_ispproxy` is false.
 
-    `provider` is the proxy network's ID, the empty string where unattributed, and
-    `provider_name` the name the provider catalog gives it. `confidence` is `high`,
-    `medium` or `low`, and any other value a later API serves reads as served. Its flag
-    turns false 90 days after the last day it was listed.
+    `provider` is the proxy network's ID, the empty string where unattributed, and the
+    likely one below `high` confidence; `provider_name` is the name the provider catalog
+    gives it. `confidence` is how sure we are that the address is an ISP proxy: `high`
+    where we're sure, `medium` where it likely is, and `low` where it may be, on evidence
+    too weak to block it on alone. Any other value a later API serves reads as served. Its
+    flag turns false 90 days after the last day it was listed.
     """
 
     provider: str | None = None
