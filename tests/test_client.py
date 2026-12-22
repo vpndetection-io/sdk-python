@@ -161,6 +161,26 @@ def test_a_bogon_lookup_issues_zero_http_requests(make_client: ClientFactory) ->
     assert stub.calls == []
 
 
+# The answer's address and the batch's key are the text as passed, zone included: a mapped one
+# keeps its mapped spelling too, and a zone `ipaddress` refuses (`%a%b`) is left off like any.
+ZONED_BOGONS = ["fe80::1%eth0", "::1%lo", "::ffff:10.0.0.1%eth0", "fe80::1%a%b"]
+
+
+def test_a_zoned_bogon_sends_no_request_and_keeps_its_text(make_client: ClientFactory) -> None:
+    stub = Stub({})
+    client = make_client(transport=stub.transport)
+
+    for ip in ZONED_BOGONS:
+        answer = client.lookup(ip)
+        assert (answer.ip, answer.is_bogon) == (ip, True), ip
+    batch = client.lookup_batch(ZONED_BOGONS)
+
+    assert [(key, answer.ip, answer.is_bogon) for key, answer in batch.items()] == [
+        (ip, ip, True) for ip in ZONED_BOGONS
+    ]
+    assert stub.calls == []
+
+
 def test_batch_concurrency_is_configurable_per_call(make_client: ClientFactory) -> None:
     meter = Meter(make_client.kind)
     client = make_client(transport=meter.transport, cache=False)
