@@ -2,6 +2,15 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.3.3 - 2026-12-22
+
+### Fixes
+
+- Middleware: allow_bots remembers a long client address as a short digest ([`eaf8d70`](https://github.com/vpndetection-io/sdk-python/commit/eaf8d709147d7ea6e10913e48f08adb0eebb984e))
+- Middleware: warn of a non-public client address once, whatever it is ([`285cd5c`](https://github.com/vpndetection-io/sdk-python/commit/285cd5c2141f643b0a261df01cd4a6a3d95ffdf8))
+- Zoned bogons: answer every one locally, under the text passed ([`36e12ae`](https://github.com/vpndetection-io/sdk-python/commit/36e12aee2469dd539f38050081dfc7b569b5e46e))
+- Spec 2026.12.22: the ISP proxy confidence levels reworded ([`c13d76c`](https://github.com/vpndetection-io/sdk-python/commit/c13d76c624207fba6beb539f7390d6e073e137b3))
+
 ## 6.3.2 - 2026-12-21
 
 ### Fixes
