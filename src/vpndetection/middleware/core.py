@@ -491,14 +491,15 @@ class _CrawlerAgents:
     Only a crawler's agent is sent, and an address claiming more than
     ``MAX_AGENTS_PER_ADDRESS`` of them in an hour sends none past those, so a visitor
     inventing an agent per request spends at most that many lookups. An address is held
-    for an hour from its first agent, which adding another does not extend, as a digest
-    of each so an entry's size does not depend on what a visitor sends.
+    for an hour from its first agent, which adding another does not extend. The address and
+    each agent are kept as digests, so an entry's size does not depend on what a visitor
+    sends: a header the selector reads can name an address of any length.
 
     ``TLRUCache`` is not thread-safe and the sync core serves a threaded server.
     """
 
     def __init__(self, timer: Callable[[], float] = time.monotonic) -> None:
-        self._entries: TLRUCache[str, _Remembered] = TLRUCache(
+        self._entries: TLRUCache[bytes, _Remembered] = TLRUCache(
             maxsize=_AGENTS_MAX_ADDRESSES,
             ttu=lambda _ip, held, _now: held.expires,
             timer=timer,
@@ -508,17 +509,21 @@ class _CrawlerAgents:
 
     def agent_for(self, ip: str, agent: str) -> str | None:
         """The agent to send for this one, None once the address has used its bound."""
-        digest = hashlib.blake2b(agent.encode("utf-8", "surrogatepass"), digest_size=16).digest()
+        address, digest = _digest(ip), _digest(agent)
         with self._lock:
-            held = self._entries.get(ip)
+            held = self._entries.get(address)
             known = held.digests if held else ()
             if digest in known:
                 return agent
             if len(known) >= MAX_AGENTS_PER_ADDRESS:
                 return None
             expires = held.expires if held else self._timer() + _AGENTS_TTL
-            self._entries[ip] = _Remembered(expires, (*known, digest))
+            self._entries[address] = _Remembered(expires, (*known, digest))
             return agent
+
+
+def _digest(text: str) -> bytes:
+    return hashlib.blake2b(text.encode("utf-8", "surrogatepass"), digest_size=16).digest()
 
 
 def _report_unverified(action: MissingFieldAction, warn: Callable[[str], None]) -> None:

@@ -789,6 +789,15 @@ def test_the_remembered_addresses_are_bounded() -> None:
     assert len(agents._entries) == 10_000
 
 
+def test_a_long_address_is_remembered_no_larger_than_a_short_one() -> None:
+    agents = _CrawlerAgents()
+    for ip in (PEER, "fe80::1%" + "z" * 8000, "no address " * 800):
+        for n in range(1, 5):
+            assert agents.agent_for(ip, crawler(n)) == crawler(n)
+        assert agents.agent_for(ip, crawler(5)) is None, ip[:20]
+    assert [len(key) for key in agents._entries] == [16, 16, 16]
+
+
 def test_a_core_without_a_user_agent_selector_refuses_allow_bots() -> None:
     with pytest.raises(ValueError, match="allow_bots"):
         Core(Options(allow_bots=True), lambda r: PUBLIC_IP)
