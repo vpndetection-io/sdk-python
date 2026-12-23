@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.3.4 - 2026-12-23
+
+### Fixes
+
+- Middleware: the spent-quota log never repeats text that is no address ([`ec84460`](https://github.com/vpndetection-io/sdk-python/commit/ec844607f0c834151b2516a5ae1bf29a14504fad))
+- Middleware: timeout=None and retries=None are the middleware's defaults ([`e2f69e8`](https://github.com/vpndetection-io/sdk-python/commit/e2f69e8648a6966f521e81b7e424b11403e2e2ac))
+- Middleware: a bound whose limit is no number is refused when built ([`5806bec`](https://github.com/vpndetection-io/sdk-python/commit/5806bec050624fad46176de589d96a9603abe687))
+- Middleware: allow_bots remembers only a public address, under its canonical text ([`589543d`](https://github.com/vpndetection-io/sdk-python/commit/589543d90bb6192d0684bc82a7e60f8aaa256a52))
+- Middleware: name a non-public or over-quota address without its zone ([`2618d1c`](https://github.com/vpndetection-io/sdk-python/commit/2618d1c12ae8a37eeba343861622d645aacb8cef))
+- Middleware: allowBots sends the User-Agent of 14 more named crawlers ([`5737b3d`](https://github.com/vpndetection-io/sdk-python/commit/5737b3dfdda6ef1f13ee3713f2b3a1540d1905ea))
+
 ## 6.3.3 - 2026-12-22
 
 ### Fixes
