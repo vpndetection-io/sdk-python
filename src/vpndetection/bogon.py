@@ -41,7 +41,7 @@ def is_bogon(ip: str) -> bool:
     with a zone (``fe80::1%eth0``) as the address without it.
     """
     try:
-        addr = ipaddress.ip_address(_without_zone(ip))
+        addr = ipaddress.ip_address(without_zone(ip))
     except ValueError:
         return False
     if addr.version == 6 and addr.ipv4_mapped is not None:
@@ -51,7 +51,7 @@ def is_bogon(ip: str) -> bool:
     return any(value & mask == net for net, mask in ranges)
 
 
-def _without_zone(ip: str) -> str:
+def without_zone(ip: str) -> str:
     """`ip` less its IPv6 zone, which names a local interface and is no part of the address:
     where a ``:`` comes before the first ``%`` and something follows it, the ``%`` and the rest
     are dropped. Judged on the text, so it also covers a zone ``ipaddress`` would refuse (one
@@ -87,7 +87,7 @@ def carried(ip: str) -> str:
     string that is no address are as given. So is a bogon, whose answer carries that text.
     """
     # Before `unmapped`, which would take the zone off a mapped bogon and change its text.
-    if _without_zone(ip) != ip and is_bogon(ip):
+    if without_zone(ip) != ip and is_bogon(ip):
         return ip
     text = unmapped(ip)
     if is_bogon(text):
