@@ -3,9 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/vpndetection.svg)](https://pypi.org/project/vpndetection/)
 [![license](https://img.shields.io/pypi/l/vpndetection.svg)](LICENSE)
 
-The official Python client library for the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python) API.
-
-It tells you whether an IP address is a VPN, residential proxy, Tor node, relay or hosting server.
+Check an IP address for a VPN, a proxy, Tor or a relay from Python, one at a time, under asyncio, or a whole list in one call. This is the official client for [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python), typed throughout, with a cache built in.
 
 ## Getting Started
 
@@ -13,52 +11,79 @@ It tells you whether an IP address is a VPN, residential proxy, Tor node, relay 
 pip install vpndetection
 ```
 
-Requires Python 3.11 or newer. Type hints are included, and the package ships `py.typed`.
+You need Python 3.11 or newer and an API key, which is free [in the console](https://app.vpndetection.io/auth/signup?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python) and takes no card. Put it in `VPNDETECTION_API_KEY`.
 
-## Usage
-
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python) and pass it in. A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection with their detail, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status, without its `type`. Past the quota, each lookup raises `quota_exceeded` until the quota resets. A paid plan answers more fields, at the volume you need ([pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python)).
+Say your marketplace pays its sellers, and every night a script goes over the accounts opened that day before any of them is paid:
 
 ```python
 import os
 
 from vpndetection import VPNDetection, VPNDetectionError
 
-client = VPNDetection(os.environ["VPNDETECTION_API_KEY"])
 
-try:
-    result = client.lookup("45.83.91.1")
-    print(result.is_vpn)              # True
-    print(result.location.country)    # the ISO 3166 country code
-    print(result.asn.name)            # who runs the announcing network
-except VPNDetectionError as err:
-    if err.kind != "quota_exceeded":
-        raise
-    # The organization's quota is spent: no lookup is answered until it resets.
-    print(err.message)
+def decide(result):
+    if result.is_relay:
+        return "allow"
+    if result.is_tor or result.is_vpn:
+        return "ask"
+    return "allow"
+
+
+def judge(client, address):
+    try:
+        return decide(client.lookup(address))
+    except VPNDetectionError as err:
+        if err.kind in ("unauthorized", "forbidden"):
+            raise  # the key doesn't work, so nobody would be checked tonight
+        return "record"
+
+
+opened_today = {
+    "ada": "37.120.201.195",
+    "ben": "104.28.80.157",
+    "cleo": "129.240.118.130",
+}
+
+with VPNDetection(os.environ["VPNDETECTION_API_KEY"]) as client:
+    for account, address in opened_today.items():
+        print(account, judge(client, address))
 ```
 
-The client holds an HTTP connection pool, so use it as a context manager, or call `client.close()` when you are done with it:
+```text
+ada ask
+ben allow
+cleo allow
+```
+
+Ada opened her account through NordVPN in Milan, so she types in a code from her email before the first payout. Ben is on iCloud Private Relay, which hides his iPhone's address from the sites he opens in Safari, and he has done nothing to earn a question. That is why `is_relay` is read before the rest. `record` is for the night no answer comes: the account goes on tomorrow's list, because a lookup that failed says nothing about the seller.
+
+A free key answers these flags, the country, the network and the hostname. The VPN's name and the proxy and hosting flags need [a paid plan that answers them](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python).
+
+## Send a list as one batch
+
+With ten thousand addresses, it is tempting to `asyncio.gather` ten thousand lookups. Each of those is a request of its own, and together they run into the rate limit. On a paid plan, `lookup_batch` puts up to 1,000 addresses in a request and sends a few requests side by side:
 
 ```python
 with VPNDetection(os.environ["VPNDETECTION_API_KEY"]) as client:
-    print(client.lookup("45.83.91.1").is_vpn)
+    answers = client.lookup_batch(opened_today.values())
+
+for account, address in opened_today.items():
+    answer = answers[address]
+    if isinstance(answer, VPNDetectionError):
+        print(account, "record", answer.kind)
+    else:
+        print(account, decide(answer))
 ```
 
-### On a paid plan
+You get a dict with each address as you wrote it, so a repeated address is one entry. **An address that failed has its error as its value**: a typo in the export costs you that line and nothing else, as long as you check for the error before you read a flag. If the quota runs out midway, the addresses already answered keep their answers and the rest carry `quota_exceeded`, which is your list for the next run. Private addresses and cached answers aren't sent.
 
-A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python)): `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy` and its detail `ispproxy` flag an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address), the AS's `type` (isp, hosting, education, government or business), city-level `location`, the `company` and the `abuse` contact, and the provider (its ID and its name), confidence and last-seen detail behind each flag. A field your plan does not answer is absent from the answer. The same call and the same key, with more in the answer:
+It takes any iterable of strings or `ipaddress` objects, and a pandas column works once you `dropna()` it, since a missing value stops the whole call. A single string is refused too.
 
-```python
-result = client.lookup("45.83.91.1")
-print(result.is_vpn)              # True
-print(result.is_hosting)          # True
-print(result.vpn.provider)        # 'nordvpn'
-```
+With a free key, keep the loop of the first script. A batch of two addresses or more needs a paid plan, and without one each of them comes back as a `bad_request` with status 402.
 
-### Async
+## Share one async client
 
-Everything above works the same way under asyncio, with `AsyncVPNDetection`:
+`AsyncVPNDetection` has the same methods, awaited:
 
 ```python
 import asyncio
@@ -66,215 +91,100 @@ import os
 
 from vpndetection import AsyncVPNDetection
 
+
 async def main():
     async with AsyncVPNDetection(os.environ["VPNDETECTION_API_KEY"]) as client:
-        result = await client.lookup("45.83.91.1")
-        print(result.is_vpn)   # True
+        result = await client.lookup("37.120.201.195")
+        print(result.is_vpn, result.location.country)  # True IT
+
 
 asyncio.run(main())
 ```
 
-### Your own address
+Make it when your service starts and close it when the service stops (`await client.aclose()` without the `async with`). The connections and the cache live in the client, so one per request throws both away. When fifty tasks ask about the same address at once, one request goes out and all fifty get its answer.
+
+An async client belongs to the event loop it first ran in. Use it from a second `asyncio.run()`, as test suites often do, and some lookups raise `RuntimeError: Event loop is closed`, which isn't a `VPNDetectionError`. The ordinary client has no such tie, and threads can share it.
+
+## What to do when a lookup fails
+
+A failed lookup raises `VPNDetectionError`, after two more attempts where another one could help. `err.kind` says what to do now:
+
+| `err.kind` | What happened | For a nightly script |
+| --- | --- | --- |
+| `quota_exceeded` | your organization's quota is used up, or a paid plan has reached its overage cap | stop, and keep the rest for after the reset |
+| `rate_limited` | too many requests at once; `err.retry_after_seconds` is the wait | wait, then send fewer at a time |
+| `network`, `server_error` | a timeout, no connection, or a fault of ours | put the account on the next run's list |
+| `unauthorized`, `forbidden` | the key is unknown or revoked, or it isn't allowed to make this call or to make it from this server | stop and fix the key |
+| `bad_request` | the text isn't an IP address, or your plan has no batches | skip it and look at the export |
+
+`err.status` has the HTTP status and `err.message` our wording. A used-up quota fails every lookup until it resets, so [catch that one by name](https://docs.vpndetection.io/get-started/sdks?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python#when-your-quota-is-used). `CappedAnswerError` is the same kind with an answer attached as `err.result`, for an answer marked `cap_reached`, and the one `except` above covers it. An option that can't work, such as `timeout=0`, is a `ValueError` on the line that sets it.
+
+## Tell Googlebot from a copy
+
+Anyone can put Googlebot in a `User-Agent`. Send the header along with the address and you learn whether Google stands behind both. In this sample and the next ones, `client` is an open one:
 
 ```python
-result = client.my_ip()
-print(result.ip)   # the address we saw this call come from
+agent = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+result = client.lookup("66.249.66.1", user_agent=agent)
+if result.user_agent is not None:
+    print(result.user_agent.verdict)  # verified
 ```
 
-Same answer `lookup` would give for that address, and it counts against your organization's quota the same way. It is deliberately not cached: which address you are is the whole question, and a machine that moves between networks would otherwise be told where it used to be.
+The same header from a VPN is `spoofed`. `unverifiable` is a bot whose owner publishes nothing to check, and `not_bot` a browser or a script. `user_agent` is `None` unless your plan answers it. For a batch, pass `user_agents`, a dict from address to header. [Real crawlers](https://docs.vpndetection.io/guides/verify-crawlers?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python) builds a rule on it.
 
-### Your plan and usage
+## What the client does by itself
+
+| It | By default | Change it with |
+| --- | --- | --- |
+| caches answers | 10,000 addresses, for an hour | `cache_max_size`, `cache_ttl` in seconds, or `cache=False` |
+| tries again | twice | `retries` |
+| limits each attempt | to 30 seconds | `timeout`; `None` is no limit here, and on a single call the client's own |
+| sends parts of a batch together | 8 at once | `concurrency`, here or on one `lookup_batch` |
+| knows private addresses | `10.0.0.1` and its like are answered on the spot, with `is_bogon` true and no quota used | `client.is_bogon(address)`, or `from vpndetection import is_bogon` |
+| connects through `httpx` | respects `HTTPS_PROXY` | `transport`, such as an `httpx.MockTransport` in your tests |
+
+With a person waiting, half a minute is too long. `retries` and `timeout` go on a single call too: `client.lookup(address, timeout=2, retries=0)`.
+
+## See what your key has left
 
 ```python
-acct = client.my_entitlement()
-print(acct.plan.name)         # the plan's name, what to show
-print(acct.plan.key)          # the plan's key, what to compare against
-print(acct.usage.requests)    # 580
-print(acct.usage.window_end)  # when the quota resets
+mine = client.my_entitlement()
+print(mine.plan.name, mine.usage.requests, mine.usage.hard_limit, mine.usage.window_end)
 ```
 
-Usage counts against your organization's quota, from `window_start` to `window_end`: the same number a lookup is gated on. `hard_limit` is where answers stop (on the free plan, the quota); `None` means never, the normal state of a paid plan with no overage cap, which is not the same as zero.
+`hard_limit` is where answers stop, `None` if they don't, and `window_end` is when the count starts over. The count itself runs a few seconds behind. In code, compare `plan.key`, since `plan.name` is there to be shown. `client.my_ip()` looks up the address your call comes from, which on a server is the server's own; it is asked anew each time, and it counts.
 
-Both are on the async client too: `await client.my_ip()` and `await client.my_entitlement()`.
+## Keep a database fresh
 
-### Batch lookup
-
-Look up as many addresses as you like at once. Bogons and cached answers are handled locally, and everything else goes to the batch endpoint in chunks of up to 1000 addresses, in parallel. The batch endpoint needs a paid plan:
+For old logs by the million, or a machine that can't call out, use a file. Tor IP is open to every organization, so any key with **Download databases** ticked can fetch it:
 
 ```python
-results = client.lookup_batch(["45.83.91.1", "8.8.8.8", "1.1.1.1"])
+import hashlib
+from pathlib import Path
 
-for ip, result in results.items():
-    if isinstance(result, Exception):
-        print(f"{ip}: {result}")
-        continue
-    print(f"{ip}: {result.is_vpn}")
+path = Path("tor_ip_v1.mmdb")
+newest = client.database.checksums("tor_ip_v1", "mmdb")["sha256"]
+have = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+if have != newest:
+    client.database.download("tor_ip_v1", "mmdb", path)
 ```
 
-Results are keyed by address, in the order you first listed each one, so duplicates in your list collapse into a single entry and one address failing never loses the rest: it carries its error as its value, with the status the API would have given that address on its own. An address a spent quota refuses carries `quota_exceeded`. An entry whose `cap_reached` is true (none is today) is that entry's [`CappedAnswerError`](#errors), and its `result` holds the answer.
+`download` writes to a `.part` file and moves it over yours once every byte is there, so a program that is reading yesterday's copy goes on reading a whole file. ([Reading it](https://docs.vpndetection.io/get-started/databases?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python) takes the `maxminddb` package.) A transfer that breaks halfway raises the `httpx` error or the `OSError` it met, and leaves your copy alone.
 
-How many chunks are in flight at once, how many times a failed chunk is retried and how long each request may take are configurable per call:
+`database.list()` has every database we publish, with your license for it and, under `versions`, the IDs that the other calls take. `metadata` describes a database's columns, and `downloads` shows who fetched what. `download_url` hands you a link that soon expires, and `download_bytes` the file in memory, which suits only the small ones. These two and `download` take `build=`, for the build a webhook told you about (each is kept 7 days). Every call here takes a `timeout`, except the two that carry the file. [Fetching files by API](https://docs.vpndetection.io/integrations/database-api?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python) has the rest. For a database you have no license for, [ask for an evaluation](https://vpndetection.io/contact?purpose=evaluation&subject=Evaluation+license&utm_source=readme&utm_medium=referral&utm_campaign=sdk-python).
 
-```python
-results = client.lookup_batch(many_ips, concurrency=4, retries=4, timeout=30)
-```
+## For apps that sign people in
 
-### Is that crawler who it says it is?
-
-Pass the `User-Agent` the visitor sent, and on a plan that answers it, the answer's `user_agent` says which client it names and whether this address is it: `verified` when its operator vouches for the address, `spoofed` when it does not, `unverifiable` for a bot nothing published can confirm, and `not_bot` for a browser, an app or a script. A batch takes a map from address to agent, and an address with none sends none. A free key's answer never carries `user_agent`.
-
-```python
-result = client.lookup("66.249.66.1", user_agent=request_user_agent)
-if result.user_agent is not None and result.user_agent.verdict == "verified":
-    print(f"a real {result.user_agent.agent}")
-
-results = client.lookup_batch(
-    ["66.249.66.1", "45.83.91.1"],
-    user_agents={"66.249.66.1": "Googlebot/2.1 (+http://www.google.com/bot.html)"},
-)
-```
-
-An answer for an address and an agent is cached apart from the address's plain answer and from another agent's. An empty agent sends none, and a bogon carries none.
-
-### Caching
-
-Answers are cached by default, so repeat lookups of the same address are free:
-
-```python
-client = VPNDetection(os.environ["VPNDETECTION_API_KEY"])
-
-result = client.lookup("45.83.91.1")
-print(result.is_vpn)    # True, API request
-
-result2 = client.lookup("45.83.91.1")
-print(result2.is_vpn)   # True, no API request, result was cached
-```
-
-You can change the default cache variables (max size, TTL in seconds, etc) on initialization, or even disable it:
-
-```python
-client = VPNDetection(
-    os.environ["VPNDETECTION_API_KEY"], cache_max_size=50_000, cache_ttl=6 * 60 * 60
-)
-client_no_cache = VPNDetection(os.environ["VPNDETECTION_API_KEY"], cache=False)
-```
-
-### Private and reserved addresses
-
-Private, loopback, link-local, documentation and multicast addresses (and their IPv6 equivalents, including the 6to4 and Teredo ranges) can never be VPN or proxy infrastructure. The library answers them locally, so they cost no request and no quota:
-
-```python
-result = client.lookup("192.168.1.1")
-result.is_bogon   # True, this answer was computed rather than served
-result.is_vpn     # False
-```
-
-The check is available on the client, which is handy when your inputs are addresses anyway:
-
-```python
-client.is_bogon("10.0.0.1")   # True
-client.is_bogon("8.8.8.8")    # False
-```
-
-It is also importable on its own, if you want it without a client:
-
-```python
-from vpndetection import is_bogon
-
-is_bogon("10.0.0.1")   # True
-```
-
-### Errors
-
-Failures raise a `VPNDetectionError` carrying a `kind` and a `retryable` flag:
-
-```python
-from vpndetection import VPNDetectionError
-
-try:
-    client.lookup("1.1.1.1")
-except VPNDetectionError as err:
-    print(err.kind, err.retryable)
-```
-
-`kind` is one of `bad_request`, `unauthorized`, `forbidden`, `rate_limited`, `quota_exceeded`, `server_error` or `network`.
-
-**A capped answer raises.** The API answers a spent quota with a `429`, raised as `quota_exceeded`. An answer whose `cap_reached` is true (none is today) raises `CappedAnswerError`, a `VPNDetectionError` of kind `quota_exceeded`, not retryable, with `status` 200 and the answer as `err.result`, so a program fails where it can be seen and a `catch` still has the answer. This covers `lookup`, `my_ip` and every entry of `lookup_batch`, fresh or from the cache, which holds such an answer for at most a minute and raises it again on each hit. No client option turns it off. A private address never raises it.
-
-```python
-from vpndetection import CappedAnswerError
-
-try:
-    client.lookup("45.83.91.1")
-except CappedAnswerError as err:
-    answer = err.result          # the answer the API served
-```
-
-In `lookup_batch` an entry's value is that error, as a failing address's is, and the batch returns:
-
-```python
-for ip, answer in client.lookup_batch(["45.83.91.1", "8.8.8.8"]).items():
-    if isinstance(answer, CappedAnswerError):
-        print(ip, answer.kind)       # quota_exceeded, with answer.result holding the answer
-```
-
-A spent quota's `429` `quota_exceeded` is the bare `VPNDetectionError` with no `result`.
-
-**Added in 6.1.0:** `CappedAnswerError`. In 6.0.0 a capped answer raised the bare `VPNDetectionError`, with the same `kind`, `status` and `result`, so an `except VPNDetectionError` or a check on `kind` written for it still catches this one.
-
-A request that runs past its `timeout` fails with `network`. The default is 30 seconds per attempt, body included, so a retried call can take longer in total, and a database download is exempt. Set it on the client, or on a single `lookup`, `my_ip`, `my_entitlement`, `lookup_batch`, `oauth` or `database` call (the last from 5.4.0, transfers aside):
-
-```python
-client = VPNDetection(os.environ["VPNDETECTION_API_KEY"], timeout=30)
-result = client.lookup("45.83.91.1", timeout=2)
-```
-
-`None` means no bound on the client, and the client's own on a call. Anything else that is not a number greater than 0 raises `ValueError` where it is set, before any request is made.
-
-**Changed in 5.3.0:** a timeout of 0 or less, NaN, infinity or a string used to be accepted, and then failed every call.
-
-Note that `rate_limited` and `quota_exceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After`: the API faces extreme traffic bursts, and retrying later works. One without it is `quota_exceeded`: your organization's quota is spent (or a paid key's overage cap is reached), and that lasts until the quota resets. The library retries rate limits for you, but never `quota_exceeded`: it is sent once and raised with the API's message.
-
-### Database downloads
-
-If your key carries the `db.download` scope, the licensed databases are available through `client.database`. `list` answers database families, and the IDs the other calls take come from each family's `versions`. There are three ways to get a database: the time-limited link, the bytes, or straight to a file, which streams so nothing bigger than a chunk is ever held in memory:
-
-```python
-databases = client.database.list()
-
-url = client.database.download_url("vpn_ip_extended_v1", "mmdb")
-raw = client.database.download_bytes("cdn_ip_v1", "csvgz")
-written = client.database.download("vpn_ip_extended_v1", "mmdb", "./vpn_ip_extended_v1.mmdb")
-```
-
-`DATABASE_FORMATS`, `STANDINGS` and `LICENSE_TYPES` hold the published formats and the values a family's `standing` and `license_type` can take, at runtime, for checking one that came from a flag or a form before you make a call.
-
-`download_bytes` holds the whole file in memory, and the catalog runs from `cdn_ip_v1` at 10 KB to `resproxy_ip_90d_v1` at 1.79 GB, so use `download` for anything you have not measured.
-
-From 5.13.0, each of the three takes a keyword-only `build`: the build a `database.updated` webhook names, so the file is the one whose `sha256` the webhook carries rather than whatever is live by the time you ask. Without it you get the live build. A build is kept 7 days, and one pruned since is a `bad_request` with status 410:
-
-```python
-data = event["data"]  # a database.updated webhook's
-client.database.download(data["dataset"], "mmdb", f"./{data['dataset']}.mmdb", build=data["build"])
-```
-
-From 5.4.0, `list`, `metadata`, `checksums`, `downloads` and `download_url` each take a keyword-only `timeout` in seconds, bounding each attempt at that one call in place of the client's:
-
-```python
-catalog = client.database.list(timeout=5)
-sums = client.database.checksums("vpn_ip_extended_v1", "mmdb", timeout=5)
-```
-
-`download` and `download_bytes` deliberately take no `timeout` and raise `TypeError` if handed one, rather than accepting it and quietly doing nothing: a transfer runs to gigabytes and minutes, so any bound that suits a JSON call would abandon a healthy download. `download_url` does take one, because minting the link is an ordinary API request - it bounds that request, not whatever you do with the link afterwards.
+Say you write an assistant, and its users have VPNDetection accounts of their own. In a browser they approve your app and pick the API key it may use, and nobody pastes anything. Your app never sees that key. It gets a token for our [MCP server](https://docs.vpndetection.io/integrations/mcp?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python), which looks addresses up on the person's quota, while `lookup` takes a key and no token. The scopes are listed under [Keys and sign-in](https://docs.vpndetection.io/api/auth?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python#oauth-tokens). None of the calls below sends a key, so the client is made without one.
 
 ### Sign in with OAuth (device flow)
 
-A program running on someone's own machine can let them sign in with a browser and pick one of their API keys, instead of asking them to paste it:
+A command-line program prints a link and a code, and the person finishes in whatever browser is at hand:
 
 ```python
 from vpndetection import VPNDetection
 
-with VPNDetection() as signin:  # no key yet: the sign-in hands one over
+with VPNDetection() as signin:
     device = signin.oauth.device_authorization(
         "your-client-id", scope="account.read apikeys.read apikeys.reveal"
     )
@@ -286,51 +196,51 @@ if tokens.apikey is None:
 client = VPNDetection(tokens.apikey)
 ```
 
-A refusal raises `OauthAccessDeniedError` and a code that ran out raises `OauthExpiredTokenError`. `client.oauth.revoke("your-client-id", tokens.refresh_token)` signs the machine out. Only a client we registered, such as our CLI, can use the device flow: an app of your own signs people in with the authorization code flow below.
+The poll blocks until they decide. It raises `OauthAccessDeniedError` if they refuse and `OauthExpiredTokenError` if the code runs out. `oauth.revoke("your-client-id", tokens.refresh_token)` ends the sign-in. Only clients we registered ourselves can use this flow and be handed the key, our CLI for one. An app of yours takes the route below.
 
 ### Sign in with OAuth (authorization code)
 
-An app that can take a browser redirect signs the person in there instead, with a PKCE pair made for that one sign-in:
+A web or desktop app sends the browser away and gets it back. Make a new PKCE pair for each sign-in:
 
 ```python
 from vpndetection import VPNDetection
 
-signin = VPNDetection()  # no key yet: the sign-in hands one over
+signin = VPNDetection()
 redirect_uri = "http://127.0.0.1:8765/callback"
 pkce = signin.oauth.create_pkce()
 
 url = signin.oauth.authorization_url(
     "your-client-id", redirect_uri, pkce.challenge, scope="apikeys.use", state="your-state"
 )
-# Open url in the browser. Its redirect to redirect_uri carries code and state.
-tokens = signin.oauth.exchange_authorization_code("your-client-id", code, pkce.verifier, redirect_uri)
+# Open url in a browser. It comes back to redirect_uri with code and state.
+tokens = signin.oauth.exchange_authorization_code(
+    "your-client-id", code, pkce.verifier, redirect_uri
+)
 ```
 
-Check that `state` came back as you sent it before you exchange `code`, which works once. The client ID can also be the https URL of a client metadata document your app serves, and such an app is never handed a key, so `tokens.apikey` stays `None`.
+Make sure `state` is the one you sent before you exchange `code`, since a code is good for one try. What you keep is `tokens.access_token` and `tokens.refresh_token`, since `tokens.apikey` stays `None` for an app of your own. Before the first expires, `oauth.exchange_refresh_token("your-client-id", tokens.refresh_token)` trades the second for a new pair, once. An app can also serve a client metadata document and use its https URL as the client ID.
 
 ### Register a client
 
-An app with no client ID, and no client metadata document to use as one, registers itself, then signs in with the `client_id` it gets back as the client ID for `authorization_url` and `exchange_authorization_code`:
+If you have no client ID and serve no such document, ask for one from the code:
 
 ```python
-client = VPNDetection()  # no key yet: the sign-in hands one over
-registration = client.oauth.register(["http://127.0.0.1:8765/callback"], client_name="Your App")
+registration = signin.oauth.register(["http://127.0.0.1:8765/callback"], client_name="Your App")
 ```
 
-Each redirect URI must be https on a public host name, or http on a loopback address, which then matches any port. Nothing is kept until a person approves the client, so an app with no client ID saved can simply register again.
+`registration.client_id` goes where `your-client-id` stands above. The redirect has to be https with a public host name, or http to the person's own machine, on any port. We keep nothing until somebody approves your app, so it can register again whenever it has lost its ID.
 
-### Fields your plan does not include
+## Store the answer you acted on
 
-A free key's answers leave out `is_hosting`, `is_cdn`, the five proxy flags, `is_bot`, the carrier, satellite and service flags, `bot`, `company` and `abuse`, the city and region, the AS's `type`, and of the detail behind each flag they carry only Tor's and relay's. Every answer to a key carries `cap_reached`, `false` on every answer today: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered, and an answer whose `cap_reached` is true raises `CappedAnswerError` ([above](#errors)). Those members are `None` when your key does not include them, which means "not in your plan" rather than "checked, and no". `is_vpn` is `None` the same way where an answer leaves it out, which is unknown, never clean: `result.raw` tells a served member from a missing one, and neither reads `False` or `""`.
+A seller will ask in March why a payout was held in December, and by then the address may be somebody else's. Keep the answer with the account as `result.raw`, the JSON as it arrived. `json.dumps(dataclasses.asdict(result))` works until the first answer with a date in it, such as `result.relay.last_seen`, which is a `datetime.date` that `json` refuses. A private address was never sent, so its `raw` is empty.
+
+## None is not False
+
+A field your plan doesn't answer is `None`, which says that nobody looked. `flagged` turns it into `False` for you, so use it only where you know your plan has the field ([which plan has what](https://docs.vpndetection.io/get-started/plans-and-fields?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python#a-missing-field-is-not-false)).
 
 ```python
-result.flagged("is_hosting")   # False rather than None on a plan without it
-result.is_hosting is None      # True on the free plan: not in your plan
-result.is_bot is None          # True on the free plan: not in your plan
-result.asn.type is None        # True on the free plan, which leaves it out
-"type" in result.raw["asn"]    # False on the free plan: it was not in the answer
-"is_vpn" in result.raw         # False when an answer leaves it out: unknown, never clean
-err.result.cap_reached is True # a CappedAnswerError's answer
+result.is_hosting  # None on a free key
+result.flagged("is_hosting")  # False on a free key, even for a server
 ```
 
 ## Other Libraries
