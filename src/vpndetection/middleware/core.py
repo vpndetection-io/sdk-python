@@ -133,7 +133,7 @@ class Lookup:
     #: Why the lookup failed. None when it succeeded.
     error: Exception | None = None
     #: Whether the request passed as a crawler: its answer's ``user_agent.verdict`` is
-    #: ``verified``, or, where its agent was not sent, ``bot.verified`` is true.
+    #: ``verified``, or, where its agent was past its address's bound, ``bot.verified`` is true.
     crawler: bool = False
     #: Whether ``allow_bots`` is on and this request's lookup sent no agent: its agent
     #: names no crawler, it carried none, or its address is not public or is past its bound.
@@ -319,7 +319,7 @@ class _Base(Generic[Req]):
         _log.error(
             "the lookup for %s failed with %s: %s. The request is %s. Logged at most once a "
             "minute.",
-            without_zone(ip),
+            _loggable(ip),
             error.kind,
             error,
             "refused" if self._options.fail_closed else "let through with no answer attached",
@@ -481,6 +481,17 @@ def verified(result: Result) -> bool:
 
 def _vouches_for_address(result: Result) -> bool:
     return result.bot is not None and result.bot.verified is True
+
+
+def _loggable(ip: str) -> str:
+    """`ip` as a log line names it: an address less its zone. Anything else is text a visitor
+    may have written, so it is not repeated."""
+    address = without_zone(ip)
+    try:
+        ipaddress.ip_address(address)
+    except ValueError:
+        return "text that is no IP address"
+    return address
 
 
 def _public_address(ip: str) -> str | None:

@@ -379,6 +379,26 @@ def test_the_spent_quota_log_names_a_zoned_address_without_its_zone(
     assert "%" not in line and "\x1b" not in line and "forged" not in line
 
 
+# A lookup is sent whatever text the selector named, so a refusal for a spent quota can name text
+# that is no address at all.
+@pytest.mark.parametrize(
+    "written", ["\x1b[2J forged log text", "45.83.91.1%\x1b[2J forged log text"]
+)
+def test_the_spent_quota_log_never_repeats_text_that_is_no_address(
+    written: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    spent = httpx.MockTransport(lambda _: httpx.Response(429, json={"error": "spent"}))
+    core: Core[Req] = Core(Options(client=VPNDetection(transport=spent)), lambda r: r.ip)
+
+    with caplog.at_level(logging.ERROR, logger="vpndetection"):
+        lookup = core.evaluate(Req(ip=written))
+
+    assert lookup is not None and lookup.ip == written, "the request keeps the text"
+    [line] = [record.getMessage() for record in caplog.records]
+    assert "the lookup for text that is no IP address failed with quota_exceeded" in line
+    assert "\x1b" not in line and "forged" not in line
+
+
 def test_a_missing_member_warns_once_or_raises_on_request() -> None:
     free = _serving({"ip": PUBLIC_IP, "is_vpn": True})
     warnings: list[str] = []
