@@ -80,7 +80,7 @@ def test_a_capped_answer_raises_quota_exceeded_carrying_the_basics(
     assert result.is_vpn is None and result.asn is not None and result.asn.type is None
     assert result.is_relay is False and result.asn.country == "US"
     assert result.raw == CAPPED
-    assert len(stub.paths) == 1, "a spent allowance is never retried"
+    assert len(stub.paths) == 1, "a spent quota is never retried"
 
 
 def test_no_client_option_turns_the_raise_off(make_client: ClientFactory) -> None:

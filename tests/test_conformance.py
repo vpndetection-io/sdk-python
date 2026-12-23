@@ -274,7 +274,7 @@ def test_a_large_batch_is_sent_in_chunks_of_a_thousand(
         assert isinstance(answer, Result) and answer.ip == ip, f"{ip} should be served for itself"
 
 
-# A per-entry failure carries no headers, so its 429 can only be a spent allowance, and a
+# A per-entry failure carries no headers, so its 429 can only be a spent quota, and a
 # 500 is the server's; neither is retried per entry, because retries belong to the call and
 # the call succeeded.
 def test_an_entry_error_is_classified_by_its_status(make_client: ClientFactory) -> None:

@@ -587,9 +587,12 @@ def test_a_result_has_no_trial_expired_and_a_vpn_detail_no_method() -> None:
     assert "method" not in {member.name for member in dataclasses.fields(VpnDetail)}
 
 
-# A 429 with no Retry-After is a lookup with no key past its address's lookups for the day: a
-# spent allowance, never retried, whose message reaches the caller (spec 2026.11.28).
-SPENT = "lookups without an API key are used up for today; a free key answers on: https://x.example"
+# A 429 with no Retry-After is a spent quota, a caller with no key's past its address's: never
+# retried, and its message reaches the caller.
+SPENT = (
+    "this address's quota without an API key is used until it resets; "
+    "a free key answers on: https://x.example"
+)
 
 
 @pytest.mark.parametrize("call", ["lookup", "my_ip"])

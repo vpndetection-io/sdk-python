@@ -126,7 +126,7 @@ def test_a_catch_of_the_capped_error_reads_the_basics_with_no_none_to_check(
 
 
 def test_a_429s_quota_exceeded_stays_the_bare_error(make_client: ClientFactory) -> None:
-    stub = Stub({IP: {"status": 429, "body": {"error": "request allowance exceeded"}}})
+    stub = Stub({IP: {"status": 429, "body": {"error": "the quota is used until it resets"}}})
     client = make_client(transport=stub.transport, retries=2, api_key="k")
 
     err = _lookup(client, "lookup")

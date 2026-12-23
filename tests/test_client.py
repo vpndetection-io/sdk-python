@@ -532,13 +532,15 @@ def test_every_4xx_is_the_callers_error_and_never_retried(
 
 
 def test_a_spent_quota_is_never_retried(make_client: ClientFactory) -> None:
-    stub = Stub({"9.9.9.9": {"status": 429, "body": {"error": "request allowance exceeded"}}})
+    stub = Stub(
+        {"9.9.9.9": {"status": 429, "body": {"error": "the quota is used until it resets"}}}
+    )
     client = make_client(transport=stub.transport, cache=False, retries=3)
 
     with pytest.raises(VPNDetectionError) as caught:
         client.lookup("9.9.9.9")
 
-    # A 429 with no Retry-After is a spent allowance; knocking again cannot help and
+    # A 429 with no Retry-After is a spent quota; knocking again cannot help and
     # would turn a batch into a hammer.
     assert caught.value.kind == "quota_exceeded"
     assert len(stub.calls) == 1
