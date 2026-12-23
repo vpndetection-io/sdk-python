@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import decimal
+import fractions
 import http.server
 import json
 import logging
 import math
 import pathlib
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -116,6 +119,88 @@ def test_a_condition_that_is_no_mapping_is_refused_where_the_middleware_is_built
     for build in builds:
         with pytest.raises(TypeError, match="mapping of members"):
             build()
+
+
+def _bounded(limit: Any, side: str = "gte") -> dict[str, Any]:
+    return {"asn": {"asn": {side: limit}}}
+
+
+# A condition, and what its refusal says.
+UNUSABLE_TERMS: dict[str, tuple[Any, str]] = {
+    **{
+        f"{side} NaN": (_bounded(math.nan, side), f"asn.asn.{side} must be a number, not NaN")
+        for side in ("gte", "gt", "lte", "lt")
+    },
+    "a Decimal NaN limit": (_bounded(decimal.Decimal("NaN")), "gte must be a number, not NaN"),
+    "a NaN beside a number": (
+        {"asn": {"asn": {"gte": 1, "lt": math.nan}}},
+        "asn.asn.lt must be a number, not NaN",
+    ),
+    "a numeral limit": (_bounded("5"), "asn.asn.gte must be a number, not str"),
+    "a list limit": (_bounded([1], "lte"), "asn.asn.lte must be a number, not list"),
+    "a dict limit": (_bounded({}), "asn.asn.gte must be a number, not dict"),
+    "a bool limit": (_bounded(True, "gt"), "asn.asn.gt must be a number, not bool"),
+    "an object limit": (_bounded(object(), "lt"), "asn.asn.lt must be a number, not object"),
+    "a bound with no limit": (_bounded(None), "asn.asn is a bound with no limit"),
+    "only unset limits, beside a term": (
+        {"is_resproxy": True, "resproxy": {"hits": {"gte": None, "lt": None}}},
+        "resproxy.hits is a bound with no limit",
+    ),
+    "a NaN limit among any-of bounds": (
+        {"asn": {"asn": [{"lt": 5}, {"gte": math.nan}]}},
+        "asn.asn.gte must be a number, not NaN",
+    ),
+    "a NaN limit in the second of a list of conditions": (
+        [{"is_vpn": True}, _bounded(math.nan)],
+        "asn.asn.gte must be a number, not NaN",
+    ),
+    "a NaN term": ({"asn": {"asn": math.nan}}, "asn.asn is NaN"),
+    "a NaN term among any-of": ({"asn": {"asn": [3, math.nan]}}, "asn.asn is NaN"),
+}
+
+
+@pytest.mark.parametrize("condition,refusal", UNUSABLE_TERMS.values(), ids=list(UNUSABLE_TERMS))
+def test_a_term_no_answer_can_be_compared_with_is_refused_where_the_middleware_is_built(
+    condition: Any, refusal: str
+) -> None:
+    builds: list[Callable[[], object]] = [
+        lambda: Core(Options(block_condition=condition), lambda _: PUBLIC_IP),
+        lambda: AsyncCore(Options(block_condition=condition), lambda _: PUBLIC_IP),
+        lambda: Guard(condition),
+    ]
+    for build in builds:
+        with pytest.raises(ValueError, match=re.escape(refusal)):
+            build()
+
+
+def test_a_bound_with_real_limits_still_builds_and_blocks_by_the_answer() -> None:
+    asn = {"asn": 9009, "name": "M247", "domain": "m247global.com", "prefix": "146.70.116.0/24"}
+    body = {"ip": PUBLIC_IP, "asn": {**asn, "country": "US", "rpki_status": "valid"}}
+
+    def blocked(want: Any) -> bool:
+        core = _core(client=_serving(body), block_condition={"asn": {"asn": want}})
+        lookup = core.evaluate(Req())
+        assert lookup is not None and lookup.result is not None
+        return lookup.blocked
+
+    for held in (
+        {"gte": 9009},
+        {"gte": 1.5, "lt": 10000},
+        {"gte": None, "lte": 9009},
+        {"lt": math.inf},
+        {"gte": decimal.Decimal(9009)},
+        {"gte": fractions.Fraction(9009)},
+    ):
+        assert blocked(held) is True, held
+    for failed in (
+        {"gt": 9009},
+        {"gte": None, "lt": 9009},
+        {"gte": math.inf},
+        [{"gte": 9010}, {"gt": None, "lt": 9009}],
+    ):
+        assert blocked(failed) is False, failed
+    # Asked outright, with no middleware to refuse it, a bound with no limit matches nothing.
+    assert matches({"asn": {"asn": {"gte": None}}}, to_result(body)) is False
 
 
 class Req:
