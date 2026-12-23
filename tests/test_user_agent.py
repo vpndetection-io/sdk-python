@@ -18,7 +18,7 @@ import httpx
 import pytest
 from helpers import ClientFactory
 
-from vpndetection import AsyncVPNDetection, UserAgent, VPNDetection
+from vpndetection import AsyncVPNDetection, UserAgent, VPNDetection, VPNDetectionError
 from vpndetection._core import batch_request
 from vpndetection._generated.models.batch_lookup_request import BatchLookupRequest
 from vpndetection.middleware import (
@@ -796,6 +796,58 @@ def test_a_long_address_is_remembered_no_larger_than_a_short_one() -> None:
             assert agents.agent_for(ip, crawler(n)) == crawler(n)
         assert agents.agent_for(ip, crawler(5)) is None, ip[:20]
     assert [len(key) for key in agents._entries] == [16, 16, 16]
+
+
+# A header the ip_selector reads can name any text of any length, so only a public address
+# claims a record. A lookup of anything else is sent as before, and fails as it did.
+@pytest.mark.parametrize("fail_closed", [False, True])
+def test_agents_are_remembered_for_a_public_address_alone(fail_closed: bool) -> None:
+    refused = httpx.MockTransport(lambda _: httpx.Response(400, json={"error": "not an address"}))
+    core: Core[Req] = Core(
+        Options(
+            client=VPNDetection(transport=refused, retries=0),
+            allow_bots=True,
+            fail_closed=fail_closed,
+            on_warn=lambda _: None,
+        ),
+        lambda r: r.ip,
+        lambda r: r.user_agent,
+    )
+    # A zoned bogon, a zoned public address, and text that is no address, short or long.
+    shapes = ["fe80::1%{}", "2606:4700:4700::1111%{}", PUBLIC_IP + " {}", "{}"]
+    values = [shape.format(f"{n}{'z' * 8000}") for n in range(500) for shape in shapes]
+    assert len(set(values)) == 2000
+    values += ["10.0.0.1", "127.0.0.1", "::1", "fe80::1", "::ffff:10.0.0.1", "999.1.1.1"]
+
+    found = [core.evaluate(Req(ip=ip)) for ip in values]
+
+    assert core._agents is not None
+    assert len(core._agents._entries) == 0
+    answered = [one for one in found if one is not None and one.result is not None]
+    assert answered and all(one.agent_unsent for one in answered), "no bogon sends an agent"
+    failed = [one for one in found if one is not None and one.error is not None]
+    assert len(failed) == 1501, "every zoned public address and every text that is none"
+    for one in failed:
+        assert isinstance(one.error, VPNDetectionError) and one.error.kind == "bad_request"
+        assert one.blocked is fail_closed
+
+    for ip in (PUBLIC_IP, f"::ffff:{PUBLIC_IP}", "2606:4700:4700:0:0:0:0:1111"):
+        core.evaluate(Req(ip=ip))
+    assert len(core._agents._entries) == 2, "one per public address, however spelled"
+
+
+def test_a_new_zone_gives_an_address_no_fresh_four() -> None:
+    origin = Origin(verdict="verified")
+    core = _core(origin, cache=False, allow_bots=True)
+    address = "2001:4860:4801:10::1"
+
+    for n in range(1, 5):
+        core.evaluate(Req(user_agent=crawler(n), ip=address))
+    for zone in ("eth0", "eth1"):
+        for n in range(5, 9):
+            core.evaluate(Req(user_agent=crawler(n), ip=f"{address}%{zone}"))
+
+    assert [agent for agent in origin.agents if agent] == [crawler(n) for n in range(1, 5)]
 
 
 def test_a_core_without_a_user_agent_selector_refuses_allow_bots() -> None:
