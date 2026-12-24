@@ -103,7 +103,7 @@ asyncio.run(main())
 
 Make it when your service starts and close it when the service stops (`await client.aclose()` without the `async with`). The connections and the cache live in the client, so one per request throws both away. When fifty tasks ask about the same address at once, one request goes out and all fifty get its answer.
 
-An async client belongs to the event loop it first ran in. Use it from a second `asyncio.run()`, as test suites often do, and some lookups raise `RuntimeError: Event loop is closed`, which isn't a `VPNDetectionError`. The ordinary client has no such tie, and threads can share it.
+One async client works on one event loop after another, as each `asyncio.run()` in a test suite or a job worker is, and on several at once. The ordinary client can be shared by threads.
 
 ## What to do when a lookup fails
 
