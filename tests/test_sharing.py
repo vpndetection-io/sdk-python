@@ -344,3 +344,18 @@ def test_closing_stops_an_event_loop_that_is_still_running() -> None:
         finally:
             other.close()
     assert server.paths == ["/45.83.91.1"]
+
+
+def test_event_loops_left_unclosed_are_not_all_kept() -> None:
+    with KeptAlive() as server:
+        client = AsyncVPNDetection("k_1", base_url=server.url, cache=False)
+        loops = [asyncio.new_event_loop() for _ in range(80)]
+        try:
+            for loop in loops:
+                loop.run_until_complete(client.lookup("45.83.91.1"))
+            assert len(client._loops) <= 32
+            # One that was forgotten connects again.
+            assert loops[0].run_until_complete(client.lookup("45.83.91.2")).ip == "45.83.91.2"
+        finally:
+            for loop in loops:
+                loop.close()

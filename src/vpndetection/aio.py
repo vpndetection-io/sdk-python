@@ -115,6 +115,10 @@ __all__ = ["AsyncDatabaseApi", "AsyncOauthApi", "AsyncVPNDetection"]
 
 T = TypeVar("T")
 
+# Past this many, an event loop that isn't running is forgotten too: one dropped without
+# being closed would otherwise be held, with its connections, for good.
+_LOOPS_KEPT = 32
+
 
 class _PerLoop(NamedTuple):
     """What one event loop holds: its connections, and the requests its tasks share."""
@@ -521,7 +525,8 @@ class AsyncVPNDetection:
 
     # The running loop's own. A connection belongs to the loop that opened it, and so does a
     # future: shared with a second loop, each failed some lookups there with a bare
-    # `RuntimeError`. A closed loop's are dropped once another loop arrives.
+    # `RuntimeError`. A closed loop's are dropped once another loop arrives, and past
+    # `_LOOPS_KEPT` so are a stopped one's, which connects again if it runs once more.
     def _here(self, *, closing: bool = False) -> _PerLoop:
         loop = asyncio.get_running_loop()
         with self._loops_lock:
@@ -530,7 +535,12 @@ class AsyncVPNDetection:
             here = self._loops.get(loop)
             if here is not None:
                 return here
-            for gone in [other for other in self._loops if other.is_closed()]:
+            full = len(self._loops) >= _LOOPS_KEPT
+            for gone in [
+                other
+                for other in self._loops
+                if other.is_closed() or (full and not other.is_running())
+            ]:
                 del self._loops[gone]
             client, transfer = self._unused or self._connect()
             self._unused = None
