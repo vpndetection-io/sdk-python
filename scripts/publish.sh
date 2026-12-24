@@ -8,10 +8,9 @@
 #   PYPI_TOKEN=... ./scripts/publish.sh            # publish
 #   DRY_RUN=1 ./scripts/publish.sh                 # build + check, upload nothing
 #
-# A token is only needed for the FIRST publish: PyPI configures trusted
-# publishing against an EXISTING project, so there is nothing to attach an OIDC
-# publisher to until the name is taken. Once release.yml has published once with
-# a trusted publisher configured, the token can be deleted.
+# A first release can come through here with a token, or through a pending trusted
+# publisher, which creates the project on its first upload. release.yml publishes
+# every later one with trusted publishing and no token.
 #
 # The dist/ directory is an anonymous volume so a build inside the container
 # cannot leave root-owned artifacts in the working tree.
@@ -31,11 +30,14 @@ else
     upload="echo 'DRY_RUN: built and checked, uploading nothing'"
 fi
 
+# By name alone, so the token is never on a command line, where ps shows it to
+# every user of the box.
+export TWINE_PASSWORD="$PYPI_TOKEN"
 docker run --rm \
     -v "$PWD:/w" -v /w/dist \
     -w /w \
     -e TWINE_USERNAME=__token__ \
-    -e TWINE_PASSWORD="$PYPI_TOKEN" \
+    -e TWINE_PASSWORD \
     -e PIP_ROOT_USER_ACTION=ignore \
     "$PYTHON_IMAGE" sh -euc "
         pip install --quiet --upgrade pip build twine
