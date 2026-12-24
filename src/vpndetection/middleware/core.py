@@ -19,7 +19,7 @@ from typing import Generic, Literal, NamedTuple, TypeVar
 
 from cachetools import TLRUCache
 
-from .._core import DEFAULT_BASE_URL, check_retries, check_timeout
+from .._core import DEFAULT_BASE_URL, check_api_key, check_retries, check_timeout
 from ..aio import AsyncVPNDetection
 from ..bogon import carried, is_bogon, without_zone
 from ..client import VPNDetection
@@ -76,10 +76,23 @@ _MAX_AGENT_BYTES = 1024
 _AGENTS_TTL = 60 * 60.0
 _AGENTS_MAX_ADDRESSES = 10_000
 
-# A lookup refused for a spent quota is logged at most this often (seconds) per middleware: every
-# request fails the same way until the quota resets, and one line a minute is the signal, a
-# line per request an outage of its own. The capped answer shares it.
-_CAPPED_LOG_EVERY = 60.0
+# The most often one middleware says a lookup failed, in seconds, on each of three clocks: a
+# spent quota or a capped answer, a refused key, and a failure that passes by itself. Each is the
+# same on every request while it lasts, so one line a minute is the signal, and a line per
+# request an outage of its own.
+_LOG_EVERY = 60.0
+
+# Failures of the key, told at error level, and failures that pass by themselves, told as
+# warnings. Any other kind is told nowhere: a visitor can cause a ``bad_request``.
+_KEY_REFUSED = ("unauthorized", "forbidden")
+_TRANSIENT = ("network", "server_error", "rate_limited")
+
+# What a middleware built with no key warns of, once.
+_NO_KEY = (
+    "no API key is set, so a block condition may never match and visitors it should refuse get "
+    "through. Set api_key, or pass a client of your own, with a key from "
+    "https://app.vpndetection.io"
+)
 
 # What the non-public-address warning is warned once by. Its message names the address, which a
 # visitor can write into a header the selector trusts, so keyed on the message it would be logged
@@ -233,8 +246,9 @@ class _Base(Generic[Req]):
         self._warned: set[str] = set()
         # The clock the once-a-minute log reads, a seam for the tests.
         self._timer: Callable[[], float] = time.monotonic
-        self._capped_logged: float | None = None
-        self._capped_lock = threading.Lock()
+        # When each clock of _LOG_EVERY last let a line through.
+        self._logged: dict[str, float] = {}
+        self._logged_lock = threading.Lock()
 
     @property
     def blocking(self) -> bool:
@@ -307,22 +321,38 @@ class _Base(Generic[Req]):
             agent_unsent=unsent,
         )
 
+    def _warn_unkeyed(self) -> None:
+        """Warn of a middleware that builds its own client with no key, which is how an unset
+        environment variable reads."""
+        if self._options.client is None and check_api_key(self._options.api_key) is None:
+            self._warn(_NO_KEY)
+
     def _failed(self, ip: str, error: Exception) -> Lookup:
-        # A spent quota is a failed lookup, a capped answer and a key's `429` alike: nothing
-        # attached, no condition evaluated, and the request passes unless `fail_closed` is on.
-        # Failing open is silent, so this is the one loud signal a site gets that its lookups
-        # are failing.
-        if isinstance(error, VPNDetectionError) and error.kind == "quota_exceeded":
-            self._report_capped(ip, error)
+        # A failed lookup attaches nothing, evaluates no condition, and passes unless
+        # `fail_closed` is on. Failing open is silent, so these lines are what tells a site
+        # its visitors are not being checked.
+        if isinstance(error, VPNDetectionError):
+            if error.kind == "quota_exceeded":
+                self._report_capped(ip, error)
+            elif error.kind in _KEY_REFUSED:
+                self._report_refused_key(error.kind)
+            elif error.kind in _TRANSIENT:
+                self._warn_unchecked(error.kind)
         return Lookup(blocked=self._options.fail_closed, ip=ip, error=error)
 
-    def _report_capped(self, ip: str, error: VPNDetectionError) -> None:
+    def _due(self, clock: str) -> bool:
+        """Whether `clock` lets another line through, noting that it did."""
         now = self._timer()
-        with self._capped_lock:
-            last = self._capped_logged
-            if last is not None and now - last < _CAPPED_LOG_EVERY:
-                return
-            self._capped_logged = now
+        with self._logged_lock:
+            last = self._logged.get(clock)
+            if last is not None and now - last < _LOG_EVERY:
+                return False
+            self._logged[clock] = now
+        return True
+
+    def _report_capped(self, ip: str, error: VPNDetectionError) -> None:
+        if not self._due("quota"):
+            return
         _log.error(
             "the lookup for %s failed with %s: %s. The request is %s. Logged at most once a "
             "minute.",
@@ -330,6 +360,31 @@ class _Base(Generic[Req]):
             error.kind,
             error,
             "refused" if self._options.fail_closed else "let through with no answer attached",
+        )
+
+    def _report_refused_key(self, kind: str) -> None:
+        """A key the API refuses fails every lookup alike, so it is logged at error level. The
+        line holds nothing of the answer or the request."""
+        if not self._due("key"):
+            return
+        _log.error(
+            "a lookup raised %s: the API refused this API key, so requests are not being "
+            "checked. This one was %s, with nothing attached. Set a key that works (logged at "
+            "most once a minute).",
+            kind,
+            "refused" if self._options.fail_closed else "let through",
+        )
+
+    def _warn_unchecked(self, kind: str) -> None:
+        """A failure that passes by itself, told through ``on_warn`` again each minute it
+        lasts."""
+        if not self._due("transient"):
+            return
+        outcome = "refused" if self._options.fail_closed else "let through"
+        _say(
+            self._options.on_warn,
+            f"a lookup raised {kind}, so this request was {outcome} without being checked "
+            "(logged at most once a minute).",
         )
 
     def _report_missing(self, result: Result, unsent: bool) -> None:
@@ -367,6 +422,7 @@ class Core(_Base[Req]):
         if isinstance(client, AsyncVPNDetection):
             raise TypeError("Core needs a VPNDetection; use AsyncCore for an async client")
         self._client = client
+        self._warn_unkeyed()
 
     def evaluate(self, request: Req) -> Lookup | None:
         """Classify one request. Answers None when skip claimed it."""
@@ -406,6 +462,7 @@ class AsyncCore(_Base[Req]):
         if not isinstance(client, AsyncVPNDetection):
             raise TypeError("AsyncCore needs an AsyncVPNDetection; use Core for a sync client")
         self._client = client
+        self._warn_unkeyed()
 
     async def evaluate(self, request: Req) -> Lookup | None:
         """Classify one request. Answers None when skip claimed it."""
@@ -630,10 +687,18 @@ def _warn_once(
     if key in warned:
         return
     warned.add(key)
-    if on_warn is not None:
-        on_warn(message)
-    else:
+    _say(on_warn, message)
+
+
+def _say(on_warn: Callable[[str], None] | None, message: str) -> None:
+    if on_warn is None:
         _log.warning("%s", message)
+        return
+    try:
+        on_warn(message)
+    except Exception:  # noqa: BLE001 - a warning sink that fails must never fail the request
+        _log.warning("%s", message)
+        _log.exception("on_warn raised, so the warning above went to the log")
 
 
 @dataclass(frozen=True, slots=True)
