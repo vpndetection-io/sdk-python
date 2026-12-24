@@ -34,8 +34,8 @@ __all__ = [
 #:
 #:     {"is_vpn": True}
 #:     {"is_vpn": True, "vpn": {"provider": "nordvpn"}}
-#:     {"is_resproxy": True, "resproxy": {"hits": {"gte": 5}}}
-#:     {"vpn": {"confidence": ["high", "medium"]}}
+#:     {"asn": {"type": "hosting"}}
+#:     {"is_dcproxy": True, "dcproxy": {"hits": {"gte": 5}}}
 BlockCondition = dict[str, Any]
 
 #: One condition, or a list (or tuple) of them meaning any one blocking is enough.
@@ -54,18 +54,22 @@ def matches(condition: Conditions, result: Any) -> bool:
 
 def missing_members(condition: Conditions, result: Any) -> list[str]:
     """The members a condition names that this answer did not carry: a top-level member,
-    ``is_vpn`` among them, or a paid one inside an object every plan gets, by its path
-    (``asn.type``).
+    ``is_vpn`` among them, or a paid one inside a populated object, by its path
+    (``asn.type``, ``location.city``, ``vpn.confidence``).
 
     A field your plan does not include is absent rather than false, so a condition
-    naming one can never match and the block would silently never fire. Gating is per
-    top-level member, so a detail object present but empty is a real answer meaning the
-    flag is false, not a plan gap. A member an answer leaves out, ``is_vpn`` and ``asn.type``
-    among them, reads ``None`` and is reported, so a condition on it is a plan gap there.
+    naming one can never match and the block would silently never fire. A detail object
+    present but empty (every field None) is a real answer meaning the flag above it is
+    false, so nothing inside one is reported: ``vpn`` empty is not a plan gap. A
+    populated object carries every member the plan includes, so a member missing there
+    is one. A condition laid over a number, a string or a flag is reported by its path too
+    (``resproxy.hits.gtee``, a misspelled ``gte``).
 
-    A locally answered bogon needs no special case: it is synthesized in the widest
-    shape, so every member is present and nothing reads as missing.
+    A bogon's answer reports nothing missing: it is synthesized in the widest shape, so
+    every member is present but those this client leaves empty, which no plan gap explains.
     """
+    if getattr(result, "is_bogon", False) is True:
+        return []
     missing: list[str] = []
     for one in _as_list(condition):
         _collect_missing(one, result, "", missing)
@@ -185,24 +189,28 @@ def _collect_missing(
             continue
         path = f"{prefix}{member}"
         got = getattr(value, member, None)
-        if _left_out(value, member) or (not prefix and got is None):
+        if got is None:
             if path not in missing:
                 missing.append(path)
             continue
-        if isinstance(want, dict) and not _is_bound(want) and _is_record(got):
+        if not isinstance(want, dict) or _is_bound(want):
+            continue
+        if _populated(got):
             _collect_missing(want, got, f"{path}.", missing)
+        elif not dataclasses.is_dataclass(got) and not isinstance(got, tuple):
+            # A condition laid over a number, a string or a flag can never match, which is
+            # how a misspelled bound operator ({"gtee": 5}) reads.
+            for name, inner in want.items():
+                if constraint_count(inner) and f"{path}.{name}" not in missing:
+                    missing.append(f"{path}.{name}")
 
 
-def _is_record(value: Any) -> bool:
-    return dataclasses.is_dataclass(value) and not isinstance(value, type)
-
-
-def _left_out(value: Any, member: str) -> bool:
-    """Whether a member inside an object every plan gets, one the type marks as held
-    (``asn.type``), is absent from the answer: it reads ``None``, where a served one is a
-    string. A top-level member that is ``None`` is reported by ``_collect_missing`` itself."""
-    held = getattr(value, "__dataclass_fields__", {}).get(member)
-    return held is not None and bool(held.metadata.get("held")) and getattr(value, member) is None
+def _populated(value: Any) -> bool:
+    """Whether a member is an object holding at least one field: an empty detail object
+    is the answer under a false flag, never a plan gap."""
+    if not dataclasses.is_dataclass(value) or isinstance(value, type):
+        return False
+    return any(getattr(value, field.name) is not None for field in dataclasses.fields(value))
 
 
 def _matches_object(condition: BlockCondition, value: Any) -> bool:

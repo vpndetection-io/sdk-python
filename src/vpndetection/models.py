@@ -350,12 +350,6 @@ class Location:
     last_changed: str | None = None
 
 
-#: Marks a member inside an object every plan gets that an answer may leave out: it reads
-#: `None` then, and a condition naming it is a plan gap, reported by its path. The middleware
-#: reads the mark.
-_HELD: dict[str, bool] = {"held": True}
-
-
 @dataclass(frozen=True, slots=True)
 class Asn:
     """The AS announcing the address, on every answer: `asn` is 0 where none does. Every
@@ -366,7 +360,7 @@ class Asn:
     asn: int = 0
     name: str = ""
     domain: str = ""
-    type: str | None = field(default=None, metadata=_HELD)
+    type: str | None = None
     prefix: str = ""
     country: str | None = None
     rpki_status: str | None = None
