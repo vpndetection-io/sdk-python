@@ -1229,6 +1229,51 @@ def test_an_any_of_entry_with_no_term_matches_nothing(unset: Any) -> None:
     assert matches(condition, result) is False
 
 
+LONG_AGENT = MIDDLEWARE["longAgent"]
+
+
+@pytest.mark.parametrize("flavor", ["sync", "async"])
+@pytest.mark.parametrize("agent", LONG_AGENT["agents"], ids=["ascii", "multibyte"])
+def test_corpus_a_long_agent_is_cut_and_still_refused(agent: dict[str, Any], flavor: str) -> None:
+    sent: list[str] = []
+    body = {"ip": LONG_AGENT["ip"], "is_vpn": True}
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.params["user_agent"])
+        return httpx.Response(200, json=body)
+
+    header = agent["prefix"] + agent["repeat"] * agent["times"]
+    request = Req({"user-agent": header}, ip=LONG_AGENT["ip"])
+    options: Options[Req] = Options(block_condition=LONG_AGENT["condition"], allow_bots=True)
+    transport = httpx.MockTransport(serve)
+
+    def agent_of(seen: Req) -> str | None:
+        return seen.headers.get("user-agent")
+
+    if flavor == "sync":
+        options.client = VPNDetection(transport=transport)
+        lookup = Core(options, SELECTORS.default, agent_of).evaluate(request)
+    else:
+        options.client = AsyncVPNDetection(transport=transport)
+        lookup = asyncio.run(AsyncCore(options, SELECTORS.default, agent_of).evaluate(request))
+
+    assert lookup is not None and lookup.blocked is LONG_AGENT["expect"]["blocked"]
+    assert len(sent) == LONG_AGENT["expect"]["requests"]
+    assert sent[0].encode() == header.encode()[: agent["sentBytes"]]
+
+
+def test_corpus_the_non_public_warning_holds_no_part_of_a_zone(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    zoned = MIDDLEWARE["bogonWarning"]["zoned"]
+    warnings: list[str] = []
+    core = _core(client=VPNDetection(transport=Stub({}).transport), on_warn=warnings.append)
+    core.evaluate(Req(ip=zoned["ip"]))
+    [line] = warnings
+    assert zoned["names"] in line
+    assert "%" not in line and "forged" not in line and "\x1b" not in line
+
+
 def _failing() -> VPNDetection:
     stub = Stub({PUBLIC_IP: {"body": {"error": "bad key"}, "status": 401}})
     return VPNDetection(cache=False, retries=0, transport=stub.transport)
