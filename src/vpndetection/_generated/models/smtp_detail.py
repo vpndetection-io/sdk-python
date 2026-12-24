@@ -14,16 +14,17 @@ T = TypeVar("T", bound="SmtpDetail")
 
 @_attrs_define
 class SmtpDetail:
-    """The mail server that answered on the address, from our SMTP IP database.
-    Every key is present when the object is populated; the object is `{}`
-    when `is_smtp` is false.
+    """The mail server that answered at the address. The object is `{}` when `is_smtp` is `false`. From the `scale` tier.
 
-        Attributes:
-            port (int | Unset): The port the server answered on. Example: 25.
-            banner (str | Unset): Its banner. Example: 220 mail.example.com ESMTP Postfix.
-            session_ok (bool | Unset): A session was set up. Example: True.
-            first_seen (datetime.date | Unset): The first day it answered. Example: 2026-08-04.
-            last_seen (datetime.date | Unset): The last day it did. Example: 2026-11-15.
+    Attributes:
+        port (int | Unset): The port the mail server answered on, which is always `587`, where people hand in the mail
+            they send. Example: 587.
+        banner (str | Unset): The server's greeting, usually with its host name and software. It is cut at 512
+            characters. Example: 220 mail.example.com ESMTP Postfix.
+        session_ok (bool | Unset): Always `true`: a port that was open and never greeted anybody isn't reported.
+            Example: True.
+        first_seen (datetime.date | Unset): The first day the port was open, within the last 90. Example: 2026-08-24.
+        last_seen (datetime.date | Unset): The last day the port was open. Example: 2026-11-15.
     """
 
     port: int | Unset = UNSET

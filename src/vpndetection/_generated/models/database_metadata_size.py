@@ -11,7 +11,7 @@ T = TypeVar("T", bound="DatabaseMetadataSize")
 
 @_attrs_define
 class DatabaseMetadataSize:
-    """Bytes per format"""
+    """The size of each format's file in bytes, keyed by `csvgz` and `mmdb`."""
 
     additional_properties: dict[str, int] = _attrs_field(init=False, factory=dict)
 

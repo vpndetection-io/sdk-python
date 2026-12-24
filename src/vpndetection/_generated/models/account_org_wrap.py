@@ -15,10 +15,11 @@ T = TypeVar("T", bound="AccountOrgWrap")
 
 @_attrs_define
 class AccountOrgWrap:
-    """
+    """The organization a token is limited to.
+
     Attributes:
-        rc (str):
-        org (AccountOrg):
+        rc (str): `SUCCESS`, or a code for what went wrong.
+        org (AccountOrg): An organization.
     """
 
     rc: str

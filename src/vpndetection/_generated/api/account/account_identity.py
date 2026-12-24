@@ -61,17 +61,13 @@ def sync_detailed(
 ) -> Response[AccountRc | Identity]:
     """Identity
 
-     The identity behind this credential: what it is, the organization it is
-    scoped to, and the scopes it currently holds.
+     Says whom the token acts for: the person in `user`, the organization
+    it is limited to, and in `scopes` what it may do right now, which
+    shrinks when that person's role does. Takes the `account.read` scope,
+    which only an app we registered can hold.
 
-    `user` is the person the token acts for, and `credential.kind` reads
-    `oauth`. An API key holds no account-management scope, so this
-    endpoint answers a key with `403` rather than an identity.
-
-    `scopes` is what the credential may do now, so a client can check
-    before it calls.
-
-    Needs the `account.read` scope.
+    This one is for OAuth tokens. An API key gets a `403` here, so
+    `credential.kind` always reads `oauth`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -96,17 +92,13 @@ def sync(
 ) -> AccountRc | Identity | None:
     """Identity
 
-     The identity behind this credential: what it is, the organization it is
-    scoped to, and the scopes it currently holds.
+     Says whom the token acts for: the person in `user`, the organization
+    it is limited to, and in `scopes` what it may do right now, which
+    shrinks when that person's role does. Takes the `account.read` scope,
+    which only an app we registered can hold.
 
-    `user` is the person the token acts for, and `credential.kind` reads
-    `oauth`. An API key holds no account-management scope, so this
-    endpoint answers a key with `403` rather than an identity.
-
-    `scopes` is what the credential may do now, so a client can check
-    before it calls.
-
-    Needs the `account.read` scope.
+    This one is for OAuth tokens. An API key gets a `403` here, so
+    `credential.kind` always reads `oauth`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -127,17 +119,13 @@ async def asyncio_detailed(
 ) -> Response[AccountRc | Identity]:
     """Identity
 
-     The identity behind this credential: what it is, the organization it is
-    scoped to, and the scopes it currently holds.
+     Says whom the token acts for: the person in `user`, the organization
+    it is limited to, and in `scopes` what it may do right now, which
+    shrinks when that person's role does. Takes the `account.read` scope,
+    which only an app we registered can hold.
 
-    `user` is the person the token acts for, and `credential.kind` reads
-    `oauth`. An API key holds no account-management scope, so this
-    endpoint answers a key with `403` rather than an identity.
-
-    `scopes` is what the credential may do now, so a client can check
-    before it calls.
-
-    Needs the `account.read` scope.
+    This one is for OAuth tokens. An API key gets a `403` here, so
+    `credential.kind` always reads `oauth`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -160,17 +148,13 @@ async def asyncio(
 ) -> AccountRc | Identity | None:
     """Identity
 
-     The identity behind this credential: what it is, the organization it is
-    scoped to, and the scopes it currently holds.
+     Says whom the token acts for: the person in `user`, the organization
+    it is limited to, and in `scopes` what it may do right now, which
+    shrinks when that person's role does. Takes the `account.read` scope,
+    which only an app we registered can hold.
 
-    `user` is the person the token acts for, and `credential.kind` reads
-    `oauth`. An API key holds no account-management scope, so this
-    endpoint answers a key with `403` rather than an identity.
-
-    `scopes` is what the credential may do now, so a client can check
-    before it calls.
-
-    Needs the `account.read` scope.
+    This one is for OAuth tokens. An API key gets a `403` here, so
+    `credential.kind` always reads `oauth`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

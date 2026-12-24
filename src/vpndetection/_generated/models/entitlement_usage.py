@@ -12,20 +12,17 @@ T = TypeVar("T", bound="EntitlementUsage")
 
 @_attrs_define
 class EntitlementUsage:
-    """
+    """How much of the quota is used. All of your organization's keys share one quota, so this is what they used together.
+
     Attributes:
-        requests (int): Requests counted in the current window. The same number the lookup
-            API gates on, and it can lag by a few seconds.
-        quota (int): What the plan includes. Zero on a plan that includes none.
-        hard_limit (int | None): Where the plan's answers stop: past it, a key is refused with a
-            `429` without `Retry-After`, uncharged, until the window ends or
-            the cap is raised. On the free plan it is the quota. NULL means
-            never, which is the
-            normal state of a paid plan with no overage cap and is not the same as zero.
-            Above the quota and below this, requests are served and billed as
-            overage.
-        window_start (datetime.datetime): When the current quota's window began.
-        window_end (datetime.datetime): When the quota next resets.
+        requests (int): The lookups counted since `window_start`, whichever key made them. It can run a few seconds
+            behind.
+        quota (int): How many lookups the plan includes, or `0` for a plan that includes none.
+        hard_limit (int | None): The count at which lookups stop: from there on each one is a `429` without `Retry-
+            After`, uncounted. This is the quota itself, or with overage on, the quota and as much more as your overage cap
+            pays for. Null means that nothing stops them, since overage is on without a cap.
+        window_start (datetime.datetime): When the count in `requests` began.
+        window_end (datetime.datetime): When the quota resets, and the count starts again from zero.
     """
 
     requests: int

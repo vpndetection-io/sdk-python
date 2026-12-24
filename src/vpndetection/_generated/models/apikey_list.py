@@ -15,10 +15,11 @@ T = TypeVar("T", bound="ApikeyList")
 
 @_attrs_define
 class ApikeyList:
-    """
+    """An organization's API keys.
+
     Attributes:
-        rc (str):
-        keys (list[ApikeyDetail]):
+        rc (str): `SUCCESS`, or a code for what went wrong.
+        keys (list[ApikeyDetail]): Every key, newest first, revoked ones included.
     """
 
     rc: str

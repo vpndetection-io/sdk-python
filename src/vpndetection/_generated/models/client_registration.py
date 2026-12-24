@@ -13,16 +13,19 @@ T = TypeVar("T", bound="ClientRegistration")
 
 @_attrs_define
 class ClientRegistration:
-    """
+    """The app as it was registered.
+
     Attributes:
-        client_id (str):
-        client_id_issued_at (int): Unix seconds. 64-bit, since 32 bits run out on 2038-01-19.
-        client_name (str): As the person will see it.
-        redirect_uris (list[str]):
+        client_id (str): The app's ID, to send with every request. The whole registration is inside it, so leave room
+            for up to 2,048 characters and never cut it.
+        client_id_issued_at (int): When it was registered, in Unix seconds. Read it as 64 bits, since 32 run out in
+            2038.
+        client_name (str): The app's name as we took it, which may not be the one you sent.
+        redirect_uris (list[str]): Where the answers may go.
         token_endpoint_auth_method (str): Always `none`.
         grant_types (list[str] | Unset): `authorization_code` and `refresh_token`.
-        response_types (list[str] | Unset):
-        scope (str | Unset): The most this client may be granted: `apikeys.use`.
+        response_types (list[str] | Unset): `code`.
+        scope (str | Unset): The most the app can be granted: `apikeys.use`.
     """
 
     client_id: str

@@ -13,10 +13,11 @@ T = TypeVar("T", bound="OauthError")
 
 @_attrs_define
 class OauthError:
-    """
+    """What every refusal by an OAuth endpoint looks like (RFC 6749, section 5.2).
+
     Attributes:
-        error (str):
-        error_description (str | Unset):
+        error (str): What went wrong, as a code to branch on.
+        error_description (str | Unset): What went wrong in words, when there is more to say than the code.
     """
 
     error: str

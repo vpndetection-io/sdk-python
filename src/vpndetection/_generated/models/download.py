@@ -14,25 +14,30 @@ T = TypeVar("T", bound="Download")
 
 @_attrs_define
 class Download:
-    """One download ATTEMPT, refusals included - a denial is what answers "it
-    stopped working", so they are listed rather than dropped.
+    """One attempt to fetch a file, whether it worked or not, since the ones that didn't are what explains a job that
+    stopped.
 
         Attributes:
-            dataset_id (str):
-            format_ (str):
-            outcome (DownloadOutcome):
-            sample (bool): The evaluation sample rather than the database itself.
-            open_ (bool): A download of an Open database.
-            bytes_ (int | None): Object size at redirect time, NOT bytes delivered: the transfer is a
-                presigned redirect straight to object storage, so we never observe it.
-                int64 for the same reason as DatabaseFormatSize.bytes - it is the
-                size of the same object.
-            http_status (int | None):
-            apikey_id (None | str): The key that made the request. Null when the org acted through the
-                console rather than through a key.
-            client_ip (None | str):
-            user_agent (None | str):
-            created (datetime.datetime):
+            dataset_id (str): The database asked for, as the request had it.
+            format_ (str): The format asked for. For a firewall's list it is `feed:` and the name of the file, such as
+                `feed:tor-v4.txt`.
+            outcome (DownloadOutcome): How it ended. `ok`: you were sent to the file, or it was sent to you. `denied`: you
+                have no license, or one that doesn't cover that build. `expired`: a license that had ended or not started.
+                `unknown`: no such database, format or build name. `unavailable`: there was no such build to give.
+                `unauthorized`: the key was refused, which this list never shows.
+            sample (bool): Whether it was the free sample and not the database itself.
+            open_ (bool): `true` when you downloaded an Open database. For a sample of one, or one that we delivered to your
+                storage, it is `false` all the same.
+            bytes_ (int | None): The size of the file in bytes, or null when there was none to give. A download is a link
+                that we hand out, so this doesn't prove that the file arrived. It needs a 64-bit number, as in the list.
+            http_status (int | None): The status the request got: `302` for a download that worked, and `200` for a
+                firewall's list. Null for a file we delivered to your storage.
+            apikey_id (None | str): The ID of the key that asked. Null for a download from the console, and for a file we
+                delivered to your storage.
+            client_ip (None | str): The address the request came from, or null when there was no request, as for a delivery.
+            user_agent (None | str): The `User-Agent` the request sent, which tells your firewall from your nightly job.
+                Null when it sent none.
+            created (datetime.datetime): When the file was asked for, or delivered.
     """
 
     dataset_id: str

@@ -528,7 +528,9 @@ class VPNDetection:
 
 
 class DatabaseApi:
-    """The licensed dataset downloads. Access is granted by contract, not self-serve.
+    """The licensed dataset downloads. Access is granted by contract: every organization can
+    download Tor IP, Relay IP and Relay Provider from the start, and the others need a
+    license.
 
     `list` is a method here, which shadows the builtin for everything else in the class
     body, so the return annotations name `builtins.list` explicitly.
@@ -543,7 +545,8 @@ class DatabaseApi:
         self._owner = owner
 
     def list(self, *, timeout: float | None = None) -> builtins.list[Database]:
-        """Every dataset your organization is licensed to download.
+        """Every database there is, with `standing` saying which your organization is licensed
+        to download.
 
         `timeout` bounds each attempt at this call alone, in place of the client's.
         """
@@ -728,8 +731,11 @@ class OauthApi:
     through a browser redirect with the authorization code flow.
 
     No request here carries this client's API key. Sign in with one client, then build the
-    one you look up with from the key the sign-in hands over. The `client_id` is your
-    registered one, issued on request from support@vpndetection.io.
+    one you look up with from the key the sign-in hands over.
+
+    Only a client we registered, such as our CLI, can use the device flow. Any other app
+    uses the authorization code flow, and its `client_id` is the https URL of a client
+    metadata document it serves, or the ID that `register` returns.
 
     `metadata`, `device_authorization` and `revoke` are retried like a lookup. The token
     exchanges are sent exactly once, because the server spends what they present. A

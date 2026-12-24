@@ -77,15 +77,16 @@ def sync_detailed(
 ) -> Response[AccountCreatedApikey | AccountRc]:
     """Create
 
-     Creates a key and returns its secret.
+     Makes an API key for your organization and answers with its secret,
+    which is what your server sends. Put it somewhere safe at once, since
+    reading it later takes `reveal` and a scope of its own.
 
-    Store the secret now. Reading it back later takes `reveal` and the
-    `apikeys.reveal` scope.
-
-    Needs the `apikeys.manage` scope.
+    Say in `allowed_scopes` what the key is for: one made without any can
+    neither look an address up nor download a database. Takes the
+    `apikeys.manage` scope, which only an app we registered can hold.
 
     Args:
-        body (AccountCreateApikeyRequest):
+        body (AccountCreateApikeyRequest): What to call a new key, and what it may do.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -113,15 +114,16 @@ def sync(
 ) -> AccountCreatedApikey | AccountRc | None:
     """Create
 
-     Creates a key and returns its secret.
+     Makes an API key for your organization and answers with its secret,
+    which is what your server sends. Put it somewhere safe at once, since
+    reading it later takes `reveal` and a scope of its own.
 
-    Store the secret now. Reading it back later takes `reveal` and the
-    `apikeys.reveal` scope.
-
-    Needs the `apikeys.manage` scope.
+    Say in `allowed_scopes` what the key is for: one made without any can
+    neither look an address up nor download a database. Takes the
+    `apikeys.manage` scope, which only an app we registered can hold.
 
     Args:
-        body (AccountCreateApikeyRequest):
+        body (AccountCreateApikeyRequest): What to call a new key, and what it may do.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -144,15 +146,16 @@ async def asyncio_detailed(
 ) -> Response[AccountCreatedApikey | AccountRc]:
     """Create
 
-     Creates a key and returns its secret.
+     Makes an API key for your organization and answers with its secret,
+    which is what your server sends. Put it somewhere safe at once, since
+    reading it later takes `reveal` and a scope of its own.
 
-    Store the secret now. Reading it back later takes `reveal` and the
-    `apikeys.reveal` scope.
-
-    Needs the `apikeys.manage` scope.
+    Say in `allowed_scopes` what the key is for: one made without any can
+    neither look an address up nor download a database. Takes the
+    `apikeys.manage` scope, which only an app we registered can hold.
 
     Args:
-        body (AccountCreateApikeyRequest):
+        body (AccountCreateApikeyRequest): What to call a new key, and what it may do.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -178,15 +181,16 @@ async def asyncio(
 ) -> AccountCreatedApikey | AccountRc | None:
     """Create
 
-     Creates a key and returns its secret.
+     Makes an API key for your organization and answers with its secret,
+    which is what your server sends. Put it somewhere safe at once, since
+    reading it later takes `reveal` and a scope of its own.
 
-    Store the secret now. Reading it back later takes `reveal` and the
-    `apikeys.reveal` scope.
-
-    Needs the `apikeys.manage` scope.
+    Say in `allowed_scopes` what the key is for: one made without any can
+    neither look an address up nor download a database. Takes the
+    `apikeys.manage` scope, which only an app we registered can hold.
 
     Args:
-        body (AccountCreateApikeyRequest):
+        body (AccountCreateApikeyRequest): What to call a new key, and what it may do.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

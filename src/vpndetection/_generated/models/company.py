@@ -13,16 +13,15 @@ T = TypeVar("T", bound="Company")
 
 @_attrs_define
 class Company:
-    """Who uses the address, from our IP Company database. On a paid plan. Every
-    key is present whenever the object is: empty strings where no record
-    covers the address.
+    """Who uses the address, often a customer of the network in `asn`. The fields are empty when we have no record. On the
+    `max` tier.
 
         Attributes:
-            name (str): Who uses the address. Example: M247 LTD Vienna Infrastructure.
-            domain (str): Their domain. Example: m247.ro.
-            type_ (str | Unset): What kind of organization: hosting, isp, business, education or government. Example:
-                hosting.
-            country (str | Unset): ISO 3166 country code. Example: AT.
+            name (str): The organization's name. Example: M247 LTD Vienna Infrastructure.
+            domain (str): The organization's own domain. Example: m247.ro.
+            type_ (str | Unset): What kind of organization it is: `isp`, `hosting`, `business`, `education` or `government`.
+                Example: hosting.
+            country (str | Unset): Where the organization is registered, as a two-letter ISO 3166 code. Example: AT.
     """
 
     name: str

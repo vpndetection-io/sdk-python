@@ -13,20 +13,19 @@ T = TypeVar("T", bound="UserAgentVerdict")
 
 @_attrs_define
 class UserAgentVerdict:
-    """
-    Attributes:
-        agent (str): The agent the user agent names, such as `Googlebot` or `Chrome`; `Unknown` where it names none.
-            Example: Googlebot.
-        kind (str): `browser`, `inapp`, `automation`, `bot`, `ai-bot`, `http-client` or
-            `unknown`: what kind of client the user agent says it is.
-             Example: bot.
-        verdict (UserAgentVerdictVerdict): `verified`: the agent's operator vouches for this address as it.
-            `spoofed`: the operator of a bot that publishes its addresses, or
-            whose registered space it uses, does not vouch for this one, or this
-            address posed as the bot before. `unverifiable`: a bot no published
-            list or registered space can confirm. `not_bot`: a browser, an app or
-            a script.
-             Example: verified.
+    """What the `User-Agent` you sent says it is, and whether the address bears that out. From the `scale` tier, and only
+    when you send one.
+
+        Attributes:
+            agent (str): The browser, app or bot that the `User-Agent` names, such as `Chrome` or `Googlebot`. `Unknown`
+                when it names none. Example: Googlebot.
+            kind (str): What sort of client the `User-Agent` names: `browser`, `inapp` (a browser inside an app),
+                `automation` (a browser that a program drives), `bot`, `ai-bot`, `http-client` (a script or a library) or
+                `unknown`. Example: bot.
+            verdict (UserAgentVerdictVerdict): `verified`: a bot whose operator vouches for this address, so it is what it
+                says. `spoofed`: it uses the name of a bot whose operator vouches for other addresses, and not for this one.
+                `unverifiable`: a bot, with nothing published to check it against. `not_bot`: it doesn't say it is a bot. A
+                script may not say so either, so read `kind` as well. Example: verified.
     """
 
     agent: str

@@ -15,28 +15,21 @@ T = TypeVar("T", bound="IspproxyDetail")
 
 @_attrs_define
 class IspproxyDetail:
-    """The address in ISP Proxy IP: a proxy server in a datacenter, on address space an
-    internet service provider registers or announces, listed at least once in the
-    last 90 days. Its flag turns false 90 days after the last day it was listed. Every
-    key is present when the object is populated; the object is `{}` when its flag is
-    false.
+    """Which service sells the address as an ISP proxy, and how sure we are of it. The server is in a datacenter while its
+    addresses are an internet provider's, so a look at the network alone takes it for a home. The object is `{}` when
+    `is_ispproxy` is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
 
         Attributes:
-            provider (str | Unset): The proxy network's ID, or an empty string where unattributed, and the likely one below
-                `high` confidence. Example: brightdata.
-            provider_name (str | Unset): The name the provider catalog gives the proxy network; an empty string where
-                the catalog names none or the address is unattributed.
-                 Example: Bright Data.
-            first_seen (datetime.date | Unset): The first day the address was listed as an ISP proxy, kept while it stays
-                listed. Example: 2026-12-03.
-            last_seen (datetime.date | Unset): The last day the address was listed as an ISP proxy, earlier than the newest
-                day once it is no longer listed.
-                 Example: 2026-12-03.
-            confidence (IspproxyDetailConfidence | Unset): How sure we are that the address is an ISP proxy: `high` where
-                we're sure,
-                `medium` where it likely is, and `low` where it may be, on evidence too weak to
-                block it on alone.
-                 Example: high.
+            provider (str | Unset): The proxy service's ID. Below `high` confidence it is our best guess, and it is empty
+                when we have none. Example: brightdata.
+            provider_name (str | Unset): The service's name, to show to people. It is empty when `provider` is, or when our
+                catalog has no name for the ID. Example: Bright Data.
+            first_seen (datetime.date | Unset): The day the address was first listed as an ISP proxy. It stays the same for
+                as long as the address is listed. Example: 2026-12-03.
+            last_seen (datetime.date | Unset): The last day the address was listed as an ISP proxy. When that is some days
+                back, it isn't listed anymore. Example: 2026-12-03.
+            confidence (IspproxyDetailConfidence | Unset): How sure we are that this is an ISP proxy: `high` is sure, and
+                `medium` is likely. `low` is a maybe, too weak to refuse anybody on by itself. Example: high.
     """
 
     provider: str | Unset = UNSET

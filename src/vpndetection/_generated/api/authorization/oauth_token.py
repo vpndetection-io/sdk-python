@@ -71,26 +71,24 @@ def sync_detailed(
 ) -> Response[OauthError | TokenResponse]:
     """Token
 
-     Issues tokens for three grant types: a device code, an authorization
-    code and a refresh token.
+     Trades a device code, an authorization code or a refresh token for an
+    access token, with a new refresh token beside it.
 
-    `urn:ietf:params:oauth:grant-type:device_code` polls a device
-    authorization. Until the person approves it answers
-    `authorization_pending`; poll faster than `interval` and it answers
-    `slow_down`, which means widen your interval and keep it widened.
+    A device code (`urn:ietf:params:oauth:grant-type:device_code`) answers
+    `authorization_pending` until the person has decided, and `slow_down`
+    when you ask too often: wait longer from then on.
 
-    `authorization_code` exchanges a code from `/oauth/authorize`, with the
-    `code_verifier` matching the challenge you sent and the same
-    `redirect_uri`. A code works once: presenting it again also revokes
-    what the first exchange issued.
+    An authorization code goes with its `code_verifier` and the same
+    `redirect_uri`. It works once, and the first try spends it even when the
+    verifier is wrong. A second use also ends what the first one got.
 
-    `refresh_token` exchanges a refresh token. The presented token is
-    consumed whatever happens next, so store the new one before using it.
-    Presenting a consumed refresh token again ends the whole authorization,
-    since it means the token was copied.
+    A refresh token works once as well, so store the new one before you do
+    anything else. One that comes back after it was spent is refused, and can
+    end the whole authorization, since somebody may have copied it.
 
     Args:
-        body (TokenRequest):
+        body (TokenRequest): What to trade for tokens. Which fields are needed depends on
+            `grant_type`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -118,26 +116,24 @@ def sync(
 ) -> OauthError | TokenResponse | None:
     """Token
 
-     Issues tokens for three grant types: a device code, an authorization
-    code and a refresh token.
+     Trades a device code, an authorization code or a refresh token for an
+    access token, with a new refresh token beside it.
 
-    `urn:ietf:params:oauth:grant-type:device_code` polls a device
-    authorization. Until the person approves it answers
-    `authorization_pending`; poll faster than `interval` and it answers
-    `slow_down`, which means widen your interval and keep it widened.
+    A device code (`urn:ietf:params:oauth:grant-type:device_code`) answers
+    `authorization_pending` until the person has decided, and `slow_down`
+    when you ask too often: wait longer from then on.
 
-    `authorization_code` exchanges a code from `/oauth/authorize`, with the
-    `code_verifier` matching the challenge you sent and the same
-    `redirect_uri`. A code works once: presenting it again also revokes
-    what the first exchange issued.
+    An authorization code goes with its `code_verifier` and the same
+    `redirect_uri`. It works once, and the first try spends it even when the
+    verifier is wrong. A second use also ends what the first one got.
 
-    `refresh_token` exchanges a refresh token. The presented token is
-    consumed whatever happens next, so store the new one before using it.
-    Presenting a consumed refresh token again ends the whole authorization,
-    since it means the token was copied.
+    A refresh token works once as well, so store the new one before you do
+    anything else. One that comes back after it was spent is refused, and can
+    end the whole authorization, since somebody may have copied it.
 
     Args:
-        body (TokenRequest):
+        body (TokenRequest): What to trade for tokens. Which fields are needed depends on
+            `grant_type`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -160,26 +156,24 @@ async def asyncio_detailed(
 ) -> Response[OauthError | TokenResponse]:
     """Token
 
-     Issues tokens for three grant types: a device code, an authorization
-    code and a refresh token.
+     Trades a device code, an authorization code or a refresh token for an
+    access token, with a new refresh token beside it.
 
-    `urn:ietf:params:oauth:grant-type:device_code` polls a device
-    authorization. Until the person approves it answers
-    `authorization_pending`; poll faster than `interval` and it answers
-    `slow_down`, which means widen your interval and keep it widened.
+    A device code (`urn:ietf:params:oauth:grant-type:device_code`) answers
+    `authorization_pending` until the person has decided, and `slow_down`
+    when you ask too often: wait longer from then on.
 
-    `authorization_code` exchanges a code from `/oauth/authorize`, with the
-    `code_verifier` matching the challenge you sent and the same
-    `redirect_uri`. A code works once: presenting it again also revokes
-    what the first exchange issued.
+    An authorization code goes with its `code_verifier` and the same
+    `redirect_uri`. It works once, and the first try spends it even when the
+    verifier is wrong. A second use also ends what the first one got.
 
-    `refresh_token` exchanges a refresh token. The presented token is
-    consumed whatever happens next, so store the new one before using it.
-    Presenting a consumed refresh token again ends the whole authorization,
-    since it means the token was copied.
+    A refresh token works once as well, so store the new one before you do
+    anything else. One that comes back after it was spent is refused, and can
+    end the whole authorization, since somebody may have copied it.
 
     Args:
-        body (TokenRequest):
+        body (TokenRequest): What to trade for tokens. Which fields are needed depends on
+            `grant_type`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -205,26 +199,24 @@ async def asyncio(
 ) -> OauthError | TokenResponse | None:
     """Token
 
-     Issues tokens for three grant types: a device code, an authorization
-    code and a refresh token.
+     Trades a device code, an authorization code or a refresh token for an
+    access token, with a new refresh token beside it.
 
-    `urn:ietf:params:oauth:grant-type:device_code` polls a device
-    authorization. Until the person approves it answers
-    `authorization_pending`; poll faster than `interval` and it answers
-    `slow_down`, which means widen your interval and keep it widened.
+    A device code (`urn:ietf:params:oauth:grant-type:device_code`) answers
+    `authorization_pending` until the person has decided, and `slow_down`
+    when you ask too often: wait longer from then on.
 
-    `authorization_code` exchanges a code from `/oauth/authorize`, with the
-    `code_verifier` matching the challenge you sent and the same
-    `redirect_uri`. A code works once: presenting it again also revokes
-    what the first exchange issued.
+    An authorization code goes with its `code_verifier` and the same
+    `redirect_uri`. It works once, and the first try spends it even when the
+    verifier is wrong. A second use also ends what the first one got.
 
-    `refresh_token` exchanges a refresh token. The presented token is
-    consumed whatever happens next, so store the new one before using it.
-    Presenting a consumed refresh token again ends the whole authorization,
-    since it means the token was copied.
+    A refresh token works once as well, so store the new one before you do
+    anything else. One that comes back after it was spent is refused, and can
+    end the whole authorization, since somebody may have copied it.
 
     Args:
-        body (TokenRequest):
+        body (TokenRequest): What to trade for tokens. Which fields are needed depends on
+            `grant_type`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

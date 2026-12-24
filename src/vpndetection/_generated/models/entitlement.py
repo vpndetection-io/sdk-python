@@ -18,13 +18,15 @@ T = TypeVar("T", bound="Entitlement")
 
 @_attrs_define
 class Entitlement:
-    """
+    """What is behind an API key: its organization, its plan, and how much of the quota is used.
+
     Attributes:
-        org_id (UUID): The organization the key belongs to.
-        apikey (EntitlementApikey): The credential itself. The key is never echoed - only its ID, which is
-            what the console shows and what you can act on.
-        plan (EntitlementPlan):
-        usage (EntitlementUsage):
+        org_id (UUID): The ID of the organization the key belongs to.
+        apikey (EntitlementApikey): The key you asked with. Its value isn't repeated here: `id` is what tells one key
+            from another.
+        plan (EntitlementPlan): The plan your organization is on.
+        usage (EntitlementUsage): How much of the quota is used. All of your organization's keys share one quota, so
+            this is what they used together.
     """
 
     org_id: UUID

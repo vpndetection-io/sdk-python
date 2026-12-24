@@ -144,9 +144,9 @@ def build_transfer_client(
     """A SECOND client, holding no credential, for the object-storage leg of a download.
 
     The API answers a download with a `302` to a presigned URL, and that URL authorizes
-    itself. Following the redirect on the API client would forward the key to a host
-    with no business holding it, so the second request is made from here instead, where
-    there is no `Authorization` header to send.
+    itself. Fetching it with the API client would send the key to a host with no business
+    holding it, so the second request is made from here instead, where there is no
+    `Authorization` header to send.
 
     Only the connect phase keeps the client's timeout. That timeout is a sane bound on a
     lookup and the wrong one on a body that routinely runs to gigabytes, which would

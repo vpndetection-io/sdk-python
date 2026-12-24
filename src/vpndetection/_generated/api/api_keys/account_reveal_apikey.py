@@ -73,15 +73,14 @@ def sync_detailed(
 ) -> Response[AccountRc | AccountRevealedApikey]:
     """Reveal
 
-     Returns an existing key's secret.
+     Reads a key's secret back, for the day a server has lost it. It takes
+    a scope of its own, `apikeys.reveal`, which `apikeys.manage` doesn't
+    include: whoever reads a key can spend your quota. Only an app we
+    registered can hold it.
 
-    It needs the `apikeys.reveal` scope, which `apikeys.manage` doesn't
-    include.
-
-    Refused with `NOT_RETRIEVABLE` for a key issued before we kept secrets.
-    Rotate that key instead.
-
-    Needs the `apikeys.reveal` scope.
+    A key that was revoked, or made before secrets were kept, answers
+    `NOT_RETRIEVABLE`. Rotate one of the second kind and you can read the
+    new secret.
 
     Args:
         id (UUID):
@@ -112,15 +111,14 @@ def sync(
 ) -> AccountRc | AccountRevealedApikey | None:
     """Reveal
 
-     Returns an existing key's secret.
+     Reads a key's secret back, for the day a server has lost it. It takes
+    a scope of its own, `apikeys.reveal`, which `apikeys.manage` doesn't
+    include: whoever reads a key can spend your quota. Only an app we
+    registered can hold it.
 
-    It needs the `apikeys.reveal` scope, which `apikeys.manage` doesn't
-    include.
-
-    Refused with `NOT_RETRIEVABLE` for a key issued before we kept secrets.
-    Rotate that key instead.
-
-    Needs the `apikeys.reveal` scope.
+    A key that was revoked, or made before secrets were kept, answers
+    `NOT_RETRIEVABLE`. Rotate one of the second kind and you can read the
+    new secret.
 
     Args:
         id (UUID):
@@ -146,15 +144,14 @@ async def asyncio_detailed(
 ) -> Response[AccountRc | AccountRevealedApikey]:
     """Reveal
 
-     Returns an existing key's secret.
+     Reads a key's secret back, for the day a server has lost it. It takes
+    a scope of its own, `apikeys.reveal`, which `apikeys.manage` doesn't
+    include: whoever reads a key can spend your quota. Only an app we
+    registered can hold it.
 
-    It needs the `apikeys.reveal` scope, which `apikeys.manage` doesn't
-    include.
-
-    Refused with `NOT_RETRIEVABLE` for a key issued before we kept secrets.
-    Rotate that key instead.
-
-    Needs the `apikeys.reveal` scope.
+    A key that was revoked, or made before secrets were kept, answers
+    `NOT_RETRIEVABLE`. Rotate one of the second kind and you can read the
+    new secret.
 
     Args:
         id (UUID):
@@ -183,15 +180,14 @@ async def asyncio(
 ) -> AccountRc | AccountRevealedApikey | None:
     """Reveal
 
-     Returns an existing key's secret.
+     Reads a key's secret back, for the day a server has lost it. It takes
+    a scope of its own, `apikeys.reveal`, which `apikeys.manage` doesn't
+    include: whoever reads a key can spend your quota. Only an app we
+    registered can hold it.
 
-    It needs the `apikeys.reveal` scope, which `apikeys.manage` doesn't
-    include.
-
-    Refused with `NOT_RETRIEVABLE` for a key issued before we kept secrets.
-    Rotate that key instead.
-
-    Needs the `apikeys.reveal` scope.
+    A key that was revoked, or made before secrets were kept, answers
+    `NOT_RETRIEVABLE`. Rotate one of the second kind and you can read the
+    new secret.
 
     Args:
         id (UUID):

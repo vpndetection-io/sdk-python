@@ -14,11 +14,12 @@ T = TypeVar("T", bound="AccountCredential")
 
 @_attrs_define
 class AccountCredential:
-    """The kind of credential that made the call.
+    """What the call was made with.
 
     Attributes:
-        kind (AccountCredentialKind):
-        id (None | UUID): The key's ID for an API key; null for a token.
+        kind (AccountCredentialKind): Always `oauth`, for an access token. An API key is refused before it gets this
+            answer.
+        id (None | UUID): Null, since `kind` is always `oauth`. An API key's own ID would stand here.
     """
 
     kind: AccountCredentialKind

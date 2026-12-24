@@ -14,21 +14,27 @@ T = TypeVar("T", bound="BitTorrentDetail")
 
 @_attrs_define
 class BitTorrentDetail:
-    """BitTorrent clients seen on the address over the last 90 days, from our
-    BitTorrent IP database. Every key is present when the object is
-    populated; the object is `{}` when `is_bittorrent` is false.
+    """The BitTorrent clients seen at the address over the last 90 days. The object is `{}` when `is_bittorrent` is
+    `false`. From the `scale` tier.
 
         Attributes:
-            verified (bool | Unset): A client here answered, or two or more reported it at once. Example: True.
-            id_matches_ip (bool | Unset): A client here derived its node ID from the address (BEP 42). Example: False.
-            first_seen (datetime.date | Unset): The first day a client was seen here. Example: 2026-08-21.
-            last_seen (datetime.date | Unset): The last day. Example: 2026-11-15.
-            last_reachable (str | Unset): The last day one answered, empty when none did. Example: 2026-11-14.
-            days_seen (int | Unset): On how many days. Example: 37.
-            num_ports (int | Unset): Distinct ports over the window. Example: 4.
-            peak_num_ports (int | Unset): The most on one day. Example: 2.
-            indexer (bool | Unset): A DHT indexer rather than people. Example: False.
-            clients (list[str] | Unset): The two-letter codes its clients name themselves by. Example: ['qB', 'TR'].
+            verified (bool | Unset): Whether a client was certainly here: one answered, or two or more others reported it at
+                the same time. Example: True.
+            id_matches_ip (bool | Unset): Whether a client made its ID out of this very address, as BEP 42 asks. That is
+                good evidence of a real client, even when `verified` is `false`. Example: False.
+            first_seen (datetime.date | Unset): The first of the 90 days on which a client was seen here. Example:
+                2026-08-21.
+            last_seen (datetime.date | Unset): The last day a client was seen here. Example: 2026-11-15.
+            last_reachable (str | Unset): The last day a client here could be reached from outside, as `YYYY-MM-DD`, or an
+                empty string when none could, as behind most home routers. Example: 2026-11-14.
+            days_seen (int | Unset): On how many of the 90 days a client was seen here. Example: 37.
+            num_ports (int | Unset): How many different ports clients used here over the 90 days. Example: 4.
+            peak_num_ports (int | Unset): The most ports in use on one day: about how many clients shared the address at
+                once. It is high on a VPN or a phone network. Example: 2.
+            indexer (bool | Unset): Whether this is a program that maps the BitTorrent network, and not people sharing
+                files. Example: False.
+            clients (list[str] | Unset): The two-letter codes by which the clients name themselves, such as `LT`
+                (libtorrent, in qBittorrent and Deluge) or `UT` (uTorrent). `[]` when none did. Example: ['LT', 'UT'].
     """
 
     verified: bool | Unset = UNSET

@@ -72,11 +72,9 @@ def sync_detailed(
 ) -> Response[AccountRc]:
     """Revoke
 
-     Stops the key working. Revocation is soft: the key stays listed with a
-    `revoked_at`, because the organization still owns whatever it did while
-    it was alive.
-
-    Needs the `apikeys.manage` scope.
+     Stops a key working, for good. It stays in the list with its `revoked_at`, so whatever it did while
+    it was alive still has a name, and revoking it a second time does no harm. Takes the
+    `apikeys.manage` scope, which only an app we registered can hold.
 
     Args:
         id (UUID):
@@ -107,11 +105,9 @@ def sync(
 ) -> AccountRc | None:
     """Revoke
 
-     Stops the key working. Revocation is soft: the key stays listed with a
-    `revoked_at`, because the organization still owns whatever it did while
-    it was alive.
-
-    Needs the `apikeys.manage` scope.
+     Stops a key working, for good. It stays in the list with its `revoked_at`, so whatever it did while
+    it was alive still has a name, and revoking it a second time does no harm. Takes the
+    `apikeys.manage` scope, which only an app we registered can hold.
 
     Args:
         id (UUID):
@@ -137,11 +133,9 @@ async def asyncio_detailed(
 ) -> Response[AccountRc]:
     """Revoke
 
-     Stops the key working. Revocation is soft: the key stays listed with a
-    `revoked_at`, because the organization still owns whatever it did while
-    it was alive.
-
-    Needs the `apikeys.manage` scope.
+     Stops a key working, for good. It stays in the list with its `revoked_at`, so whatever it did while
+    it was alive still has a name, and revoking it a second time does no harm. Takes the
+    `apikeys.manage` scope, which only an app we registered can hold.
 
     Args:
         id (UUID):
@@ -170,11 +164,9 @@ async def asyncio(
 ) -> AccountRc | None:
     """Revoke
 
-     Stops the key working. Revocation is soft: the key stays listed with a
-    `revoked_at`, because the organization still owns whatever it did while
-    it was alive.
-
-    Needs the `apikeys.manage` scope.
+     Stops a key working, for good. It stays in the list with its `revoked_at`, so whatever it did while
+    it was alive still has a name, and revoking it a second time does no harm. Takes the
+    `apikeys.manage` scope, which only an app we registered can hold.
 
     Args:
         id (UUID):

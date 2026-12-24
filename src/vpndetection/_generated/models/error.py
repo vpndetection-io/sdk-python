@@ -11,9 +11,10 @@ T = TypeVar("T", bound="Error")
 
 @_attrs_define
 class Error:
-    """
+    """What every refusal by a database endpoint looks like: a code, with no words around it.
+
     Attributes:
-        rc (str):
+        rc (str): What went wrong, as a code to branch on, such as `NOT_LICENSED`.
     """
 
     rc: str

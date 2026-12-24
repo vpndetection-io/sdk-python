@@ -13,34 +13,45 @@ T = TypeVar("T", bound="Location")
 
 @_attrs_define
 class Location:
-    """Where the address is: the fields of our IP Country database on every
-    answer, and our IP Geolocation database's finer
-    ones on a paid plan. Each field your plan includes is present whenever
-    the object is, so an address in no country, or a private one, answers
-    empty strings and zeros.
+    """Where the address is, which isn't always where the person is: behind a VPN it is the server's place, and behind a
+    company gateway the gateway's. The country comes on every plan, and the region, city and coordinates from the
+    `starter` tier. When we can't place an address, the fields are there and empty, or `0`.
 
         Attributes:
-            continent (str): Continent code: AF, AN (Antarctica), AS, EU, NA, OC or SA. Example: EU.
-            continent_name (str): Continent name. Example: Europe.
-            country (str): ISO 3166-1 alpha-2 country code. Example: AT.
-            country_name (str): Country name. Example: Austria.
-            timezone (str): IANA timezone of the address. Example: Europe/Vienna.
-            currency_code (str): ISO 4217 code of the country's currency, where there is one. Example: EUR.
-            currency_name (str): Name of the country's currency, where there is one. Example: Euro.
-            currency_symbol (str): Symbol of the country's currency, where known. Example: €.
-            flag_emoji (str): The country's flag, as an emoji. Example: 🇦🇹.
-            flag_unicode (str): The Unicode code points of the flag emoji. Example: U+1F1E6 U+1F1F9.
-            region (str | Unset): Region (state or province). On a paid plan. Example: Vienna.
-            region_code (str | Unset): ISO 3166-2 region code. On a paid plan. Example: AT-9.
-            city (str | Unset): City. On a paid plan. Example: Vienna.
-            postal_code (str | Unset): Postal code. On a paid plan. Example: 1230.
-            latitude (float | Unset): Latitude of the city. On a paid plan. Example: 48.20849.
-            longitude (float | Unset): Longitude of the city. On a paid plan. Example: 16.37208.
-            accuracy_radius (int | Unset): Radius in km holding the true location with 67% confidence; 20000 for an address
-                announced everywhere, as an anycast one is. On a paid plan. Example: 10.
-            geoname_id (str | Unset): GeoNames ID of the city. On a paid plan. Example: 2761369.
-            dma_code (str | Unset): US TV market (DMA) code, empty outside the US. On a paid plan.
-            last_changed (str | Unset): The day the range's location last changed. On a paid plan. Example: 2026-10-06.
+            continent (str): The continent's code: `AF`, `AN` (Antarctica), `AS`, `EU`, `NA`, `OC` or `SA`. Example: EU.
+            continent_name (str): The continent's name, in English. Example: Europe.
+            country (str): The country, as a two-letter ISO 3166-1 code. If you serve only some countries, decide what an
+                empty one gets: it means that we don't know. Example: AT.
+            country_name (str): The country's name, in English. Example: Austria.
+            timezone (str): The time zone at the address, by its IANA name, the way date libraries take it. Example:
+                Europe/Vienna.
+            currency_code (str): The country's currency, as an ISO 4217 code. This is the one to compare, since many
+                countries call theirs a dollar. Example: EUR.
+            currency_name (str): The currency's name without its country, so Canada's and Singapore's are both `Dollar`.
+                Example: Euro.
+            currency_symbol (str): The currency's symbol, or its code for one that we have no symbol for. Example: €.
+            flag_emoji (str): The country's flag as an emoji, to print beside its name. Example: 🇦🇹.
+            flag_unicode (str): The country's flag as Unicode code points, for a program that can't print the emoji.
+                Example: U+1F1E6 U+1F1F9.
+            region (str | Unset): The state, province or region. From the `starter` tier. Example: Vienna.
+            region_code (str | Unset): The region's ISO 3166-2 code, the one to compare when a rule is about a single state.
+                Some regions have none. From the `starter` tier. Example: AT-9.
+            city (str | Unset): The city. When all we know is the region or the country, it is the likeliest city there, so
+                read `accuracy_radius` before you rely on it. From the `starter` tier. Example: Vienna.
+            postal_code (str | Unset): The address's own postal code where we know it, and otherwise the city's main one. It
+                is empty in countries that have none, and where we know of none. From the `starter` tier. Example: 1230.
+            latitude (float | Unset): The latitude of the city, and not of the visitor's house. From the `starter` tier.
+                Example: 48.20849.
+            longitude (float | Unset): The longitude of the city. From the `starter` tier. Example: 16.37208.
+            accuracy_radius (int | Unset): How far off the place can be, in kilometers: two times in three, the true one is
+                within this distance. `20000` is anywhere on Earth, as for an anycast address. From the `starter` tier. Example:
+                10.
+            geoname_id (str | Unset): The city's ID in GeoNames, to join with other data about places. From the `starter`
+                tier. Example: 2761369.
+            dma_code (str | Unset): The code of the US television market (DMA) the city is in, such as `501` for New York.
+                It is empty outside the US. From the `starter` tier.
+            last_changed (str | Unset): The last day this address moved to another place in our data, as `YYYY-MM-DD`. From
+                the `starter` tier. Example: 2026-10-06.
     """
 
     continent: str

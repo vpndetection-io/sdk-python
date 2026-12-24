@@ -13,11 +13,13 @@ T = TypeVar("T", bound="DeviceAuthorizationRequest")
 
 @_attrs_define
 class DeviceAuthorizationRequest:
-    """
+    """What starts a device sign-in.
+
     Attributes:
-        client_id (str):
-        scope (str | Unset): Space-delimited. Anything your client is not registered for is dropped rather than refused.
-        resource (str | Unset): RFC 8707: what the token is for.
+        client_id (str): The ID your client was registered under.
+        scope (str | Unset): What you ask for, separated by spaces. What your client may not have is dropped, and is no
+            error.
+        resource (str | Unset): What the token is for (RFC 8707).
     """
 
     client_id: str

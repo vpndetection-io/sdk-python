@@ -71,14 +71,18 @@ def sync_detailed(
 ) -> Response[DeviceAuthorization | OauthError]:
     """Device authorization
 
-     Starts the device flow. Show the `user_code` to the person and send them
-    to `verification_uri`; `verification_uri_complete` has the code already
-    embedded, which is what to open if you can open a browser at all.
+     Starts a sign-in for a program that can't receive a redirect, such as a
+    command line. Show the person the `user_code` and send them to
+    `verification_uri`, or open `verification_uri_complete`, which has the
+    code in it. Then ask `/oauth/token`, never more often than every
+    `interval` seconds, until they have answered.
 
-    Then poll `/oauth/token`, no faster than `interval` seconds.
+    Only clients that we registered ourselves may do this, our own command
+    line tool among them. Any other app is answered `unauthorized_client`,
+    and signs people in at `/oauth/authorize`.
 
     Args:
-        body (DeviceAuthorizationRequest):
+        body (DeviceAuthorizationRequest): What starts a device sign-in.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -106,14 +110,18 @@ def sync(
 ) -> DeviceAuthorization | OauthError | None:
     """Device authorization
 
-     Starts the device flow. Show the `user_code` to the person and send them
-    to `verification_uri`; `verification_uri_complete` has the code already
-    embedded, which is what to open if you can open a browser at all.
+     Starts a sign-in for a program that can't receive a redirect, such as a
+    command line. Show the person the `user_code` and send them to
+    `verification_uri`, or open `verification_uri_complete`, which has the
+    code in it. Then ask `/oauth/token`, never more often than every
+    `interval` seconds, until they have answered.
 
-    Then poll `/oauth/token`, no faster than `interval` seconds.
+    Only clients that we registered ourselves may do this, our own command
+    line tool among them. Any other app is answered `unauthorized_client`,
+    and signs people in at `/oauth/authorize`.
 
     Args:
-        body (DeviceAuthorizationRequest):
+        body (DeviceAuthorizationRequest): What starts a device sign-in.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -136,14 +144,18 @@ async def asyncio_detailed(
 ) -> Response[DeviceAuthorization | OauthError]:
     """Device authorization
 
-     Starts the device flow. Show the `user_code` to the person and send them
-    to `verification_uri`; `verification_uri_complete` has the code already
-    embedded, which is what to open if you can open a browser at all.
+     Starts a sign-in for a program that can't receive a redirect, such as a
+    command line. Show the person the `user_code` and send them to
+    `verification_uri`, or open `verification_uri_complete`, which has the
+    code in it. Then ask `/oauth/token`, never more often than every
+    `interval` seconds, until they have answered.
 
-    Then poll `/oauth/token`, no faster than `interval` seconds.
+    Only clients that we registered ourselves may do this, our own command
+    line tool among them. Any other app is answered `unauthorized_client`,
+    and signs people in at `/oauth/authorize`.
 
     Args:
-        body (DeviceAuthorizationRequest):
+        body (DeviceAuthorizationRequest): What starts a device sign-in.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -169,14 +181,18 @@ async def asyncio(
 ) -> DeviceAuthorization | OauthError | None:
     """Device authorization
 
-     Starts the device flow. Show the `user_code` to the person and send them
-    to `verification_uri`; `verification_uri_complete` has the code already
-    embedded, which is what to open if you can open a browser at all.
+     Starts a sign-in for a program that can't receive a redirect, such as a
+    command line. Show the person the `user_code` and send them to
+    `verification_uri`, or open `verification_uri_complete`, which has the
+    code in it. Then ask `/oauth/token`, never more often than every
+    `interval` seconds, until they have answered.
 
-    Then poll `/oauth/token`, no faster than `interval` seconds.
+    Only clients that we registered ourselves may do this, our own command
+    line tool among them. Any other app is answered `unauthorized_client`,
+    and signs people in at `/oauth/authorize`.
 
     Args:
-        body (DeviceAuthorizationRequest):
+        body (DeviceAuthorizationRequest): What starts a device sign-in.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

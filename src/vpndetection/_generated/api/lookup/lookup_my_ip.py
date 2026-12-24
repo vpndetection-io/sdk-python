@@ -82,14 +82,14 @@ def sync_detailed(
 ) -> Response[LookupError_ | LookupResponse]:
     """My IP
 
-     Answers what is known about the address this request came from, which is
-    the same answer `GET /{ip}` gives for that address: the presented key
-    decides which fields come back, and the request counts against the same
-    limits.
+     Looks up the address your request comes from. On a server that is the
+    server's own address, never your visitor's, so it finds the one to put
+    on a key's allowed list, or shows what other sites see of your
+    machine.
 
-    The address is the one our edge observed, so a request through a proxy
-    or a VPN reports the exit it left through rather than the machine that
-    made it. That is usually the point of asking.
+    Through a VPN or a proxy, it answers for the address the request comes
+    out of, which makes it a quick way to test one. It counts against your
+    quota like any other lookup.
 
     Args:
         user_agent (str | Unset):
@@ -120,14 +120,14 @@ def sync(
 ) -> LookupError_ | LookupResponse | None:
     """My IP
 
-     Answers what is known about the address this request came from, which is
-    the same answer `GET /{ip}` gives for that address: the presented key
-    decides which fields come back, and the request counts against the same
-    limits.
+     Looks up the address your request comes from. On a server that is the
+    server's own address, never your visitor's, so it finds the one to put
+    on a key's allowed list, or shows what other sites see of your
+    machine.
 
-    The address is the one our edge observed, so a request through a proxy
-    or a VPN reports the exit it left through rather than the machine that
-    made it. That is usually the point of asking.
+    Through a VPN or a proxy, it answers for the address the request comes
+    out of, which makes it a quick way to test one. It counts against your
+    quota like any other lookup.
 
     Args:
         user_agent (str | Unset):
@@ -153,14 +153,14 @@ async def asyncio_detailed(
 ) -> Response[LookupError_ | LookupResponse]:
     """My IP
 
-     Answers what is known about the address this request came from, which is
-    the same answer `GET /{ip}` gives for that address: the presented key
-    decides which fields come back, and the request counts against the same
-    limits.
+     Looks up the address your request comes from. On a server that is the
+    server's own address, never your visitor's, so it finds the one to put
+    on a key's allowed list, or shows what other sites see of your
+    machine.
 
-    The address is the one our edge observed, so a request through a proxy
-    or a VPN reports the exit it left through rather than the machine that
-    made it. That is usually the point of asking.
+    Through a VPN or a proxy, it answers for the address the request comes
+    out of, which makes it a quick way to test one. It counts against your
+    quota like any other lookup.
 
     Args:
         user_agent (str | Unset):
@@ -189,14 +189,14 @@ async def asyncio(
 ) -> LookupError_ | LookupResponse | None:
     """My IP
 
-     Answers what is known about the address this request came from, which is
-    the same answer `GET /{ip}` gives for that address: the presented key
-    decides which fields come back, and the request counts against the same
-    limits.
+     Looks up the address your request comes from. On a server that is the
+    server's own address, never your visitor's, so it finds the one to put
+    on a key's allowed list, or shows what other sites see of your
+    machine.
 
-    The address is the one our edge observed, so a request through a proxy
-    or a VPN reports the exit it left through rather than the machine that
-    made it. That is usually the point of asking.
+    Through a VPN or a proxy, it answers for the address the request comes
+    out of, which makes it a quick way to test one. It counts against your
+    quota like any other lookup.
 
     Args:
         user_agent (str | Unset):

@@ -13,27 +13,22 @@ T = TypeVar("T", bound="TokenResponse")
 
 @_attrs_define
 class TokenResponse:
-    """
+    """The tokens, and what they allow.
+
     Attributes:
-        access_token (str):
+        access_token (str): What to send, as `Authorization: Bearer <token>`.
         token_type (str): Always `Bearer`.
-        expires_in (int): Seconds until the access token expires.
-        refresh_token (str | Unset): Always returned. A refresh consumes the token it presents, so keep this one.
-        scope (str | Unset): What was actually granted, which may be narrower than what was asked for.
-        mslmapikey_id (str | Unset): Not part of OAuth, and only for our own clients. The ID of the API
-            key the person picked when they approved, returned by every grant
-            while this authorization may still read that key back. Absent when
-            no key was picked, or when the person's role no longer allows
-            reading keys back.
-        mslmapikey (str | Unset): Not part of OAuth, and only for our own clients: a client that signed
-            in with a Client ID Metadata Document or registered itself never
-            receives a key. The API
-            key itself, so a device ends up holding an ordinary key. Returned by
-            the device code and authorization code grants only, never by a
-            refresh, and only alongside
-            `mslm:apikey_id`. Absent when that key's secret cannot be read back,
-            which is the case for a key created before keys could be shown again
-            in the console; a rotated key can be.
+        expires_in (int): How many seconds the access token lasts.
+        refresh_token (str | Unset): What to trade when the access token runs out. It comes with every answer and works
+            once, so keep this one and drop the last.
+        scope (str | Unset): What you were granted, which can be less than you asked for.
+        mslmapikey_id (str | Unset): The ID of the API key the person picked. It is no part of OAuth, and only clients
+            that we registered ourselves get it, with every grant, for as long as this sign-in may read the key. Missing
+            when no key was picked, or when the person's role no longer lets them see keys.
+        mslmapikey (str | Unset): The API key the person picked, so that a device ends up with an ordinary key. It is no
+            part of OAuth, and only clients that we registered ourselves get it: once, for a device code or an authorization
+            code, beside `mslm:apikey_id`. Missing when the key was made before secrets were kept, until somebody rotates
+            it.
     """
 
     access_token: str

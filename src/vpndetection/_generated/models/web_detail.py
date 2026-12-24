@@ -12,23 +12,29 @@ T = TypeVar("T", bound="WebDetail")
 
 @_attrs_define
 class WebDetail:
-    """One port of the address that answered as a web server, from our Web IP database.
+    """What a web server answered on one port of the address. Every text here is the server's own, cut at 512 characters,
+    and empty when it sent none.
 
-    Attributes:
-        port (int): 80 or 443. Example: 443.
-        tls_ok (bool): A TLS handshake completed. Example: True.
-        session_ok (bool): An HTTP response came back. Example: True.
-        status_code (int): Its status, 0 where none came. Example: 200.
-        server (str): Its `Server` header. Example: nginx.
-        location (str): Where it redirected.
-        title (str): The page's title. Example: Welcome to nginx!.
-        cert_subject_cn (str): The certificate's subject common name. Example: example.com.
-        cert_subject_o (str): Its subject organization.
-        cert_issuer_dn (str): Its issuer. Example: CN=R11,O=Let's Encrypt,C=US.
-        cert_browser_trusted (bool): Browsers trust it. Example: True.
-        tls_version (str): The TLS version negotiated, empty without TLS. Example: TLS 1.3.
-        first_seen (datetime.date): The first day the port was open. Example: 2026-08-04.
-        last_seen (datetime.date): The last day it was. Example: 2026-11-15.
+        Attributes:
+            port (int): The port the web server answered on: `80` or `443`. Example: 443.
+            tls_ok (bool): Whether the server completed a TLS handshake. Always `false` on port 80. Example: True.
+            session_ok (bool): Whether the server answered over HTTP. One on 443 can complete the handshake and then say
+                nothing. Example: True.
+            status_code (int): The HTTP status the server answered with, or `0` when it didn't. A redirect isn't followed.
+                Example: 200.
+            server (str): The `Server` header the server sent. Example: nginx.
+            location (str): Where the server redirects to.
+            title (str): The title of the page. Example: Welcome to nginx!.
+            cert_subject_cn (str): The name on the certificate, usually the host it is for, and often the best clue to whose
+                server this is. Example: example.com.
+            cert_subject_o (str): The organization the certificate names. Most certificates name none.
+            cert_issuer_dn (str): Who issued the certificate, by the full distinguished name. Example: C=US, O=Let's
+                Encrypt, CN=R11.
+            cert_browser_trusted (bool): Whether the certificate leads back to an authority that browsers trust. `false`
+                without TLS as well. Example: True.
+            tls_version (str): The TLS version the two sides agreed on, such as `TLSv1.3`. Example: TLSv1.3.
+            first_seen (datetime.date): The first day the port was open, within the last 90. Example: 2026-08-24.
+            last_seen (datetime.date): The last day the port was open. Example: 2026-11-15.
     """
 
     port: int

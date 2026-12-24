@@ -14,17 +14,19 @@ T = TypeVar("T", bound="DnsResolverDetail")
 
 @_attrs_define
 class DnsResolverDetail:
-    """The open DNS resolver that answered on the address, from our DNS
-    Resolver IP database. Every key is present when the object is populated;
-    the object is `{}` when `is_dns_resolver` is false.
+    """What the DNS server at the address answered. The object is `{}` when `is_dns_resolver` is `false`. From the `scale`
+    tier.
 
         Attributes:
-            port (int | Unset): The port it answered on. Example: 53.
-            recursion_available (bool | Unset): It offered recursion. Example: True.
-            rcode (int | Unset): Its answer's response code. Example: 0.
-            answer_correct (bool | Unset): Its answer was right. Example: True.
-            first_seen (datetime.date | Unset): The first day it answered. Example: 2026-08-04.
-            last_seen (datetime.date | Unset): The last day it did. Example: 2026-11-15.
+            port (int | Unset): The port the DNS server answered on, which is always `53`. Example: 53.
+            recursion_available (bool | Unset): Whether the server offers to resolve names for others. It can offer and
+                still refuse: see `rcode`. Example: True.
+            rcode (int | Unset): The code of the server's answer, as a number: `0` for no error, `3` for no such name, `5`
+                for refused. Example: 0.
+            answer_correct (bool | Unset): Whether the server resolved a name for a stranger, and got it right. `true` is a
+                working open resolver. Example: True.
+            first_seen (datetime.date | Unset): The first day the server answered, within the last 90. Example: 2026-08-24.
+            last_seen (datetime.date | Unset): The last day the server answered. Example: 2026-11-15.
     """
 
     port: int | Unset = UNSET

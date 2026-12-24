@@ -13,20 +13,25 @@ T = TypeVar("T", bound="AbuseContact")
 
 @_attrs_define
 class AbuseContact:
-    """Where to report abuse from the address, from our IP Abuse Contact
-    database. On a paid plan. Every key is present whenever the object is: empty
-    strings where no record covers the address.
+    """Whom to write to when somebody attacks you or sends spam from the address. The fields are empty when we have no
+    contact. On the `max` tier.
 
         Attributes:
-            email (str): Where to report abuse from the address. Example: abuse@m247.ro.
-            name (str | Unset): The contact. Example: M247 Europe.
-            phone (str | Unset): Its phone number.
-            address (str | Unset): Its postal address. Example: Sos. Fabrica de Glucoza, Nr 11B, etaj 1, Sector 2, Bucuresti
-                Romania.
-            country (str | Unset): ISO 3166 country code. Example: AT.
-            network (str | Unset): The registry block it was derived from. Example: 146.70.116.0-146.70.116.255.
-            validated (bool | Unset): ARIN reports the contact answered its yearly validation. Example: False.
-            unvalidated_since (str | Unset): Since when it has not.
+            email (str): Where to send the report. Say when it happened, and quote the lines of your log. Example:
+                abuse@m247.ro.
+            name (str | Unset): Who the contact is: a desk, a person, or the organization that holds the block. Example:
+                M247 Europe.
+            phone (str | Unset): The contact's phone number, empty when none is published.
+            address (str | Unset): The contact's postal address, empty when none is published. Example: Sos. Fabrica de
+                Glucoza, Nr 11B, etaj 1, Sector 2, Bucuresti Romania.
+            country (str | Unset): The country of the address block, as a two-letter ISO 3166 code. Example: AT.
+            network (str | Unset): The block of addresses the contact answers for, as its first and its last. Example:
+                146.70.116.0-146.70.116.255.
+            validated (bool | Unset): Whether the contact answered ARIN's yearly check. Other registries publish no such
+                thing, so outside ARIN's region (the United States, Canada and many Caribbean and North Atlantic islands)
+                `false` tells you nothing about the contact. Example: False.
+            unvalidated_since (str | Unset): The day since which the contact has left ARIN's check without an answer. It is
+                empty when it did answer, and where nobody checks.
     """
 
     email: str

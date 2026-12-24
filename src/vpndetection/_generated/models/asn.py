@@ -13,20 +13,23 @@ T = TypeVar("T", bound="Asn")
 
 @_attrs_define
 class Asn:
-    """The autonomous system that announces the address. Every answer.
-    Each field is present whenever the object is: `asn` is 0 and the rest
-    empty where no announcement covers the address.
+    """The network that announces the address: who runs the line or the server, and not where the visitor is. When no
+    network announces it, `asn` is `0` and the rest is empty. On every plan, with `type` from the `starter` tier.
 
         Attributes:
-            asn (int): The AS number, 0 when no announcement covers the address. Example: 9009.
-            name (str): Name of the organization that operates the AS. Example: M247 Europe SRL.
-            domain (str): The AS operator's own registrable domain. Example: m247global.com.
-            prefix (str): The announced BGP prefix that covers the address, the most specific when several do. Example:
-                146.70.116.0/24.
-            country (str): The country the AS's registry assigned it to. Example: RO.
-            rpki_status (str): The announcement's RPKI status: valid, invalid or not_found. Example: not_found.
-            type_ (str | Unset): The kind of network the AS runs: isp, hosting, education, government or business. On a paid
-                plan. Example: hosting.
+            asn (int): The network's AS number, or `0` when no network announces the address. Example: 9009.
+            name (str): The organization that runs the network. Example: M247 Europe SRL.
+            domain (str): The domain of the organization that runs the network. Example: m247global.com.
+            prefix (str): The block the address is announced in, the smallest one when several cover it. People who keep
+                coming back under new addresses often stay inside it. Example: 146.70.116.0/24.
+            country (str): Where the network is registered, as a two-letter code. For the address itself, read
+                `location.country`. Example: RO.
+            rpki_status (str): Whether the network is authorized to announce this block, by RPKI: `valid`, `invalid:origin`
+                (another network is authorized), `invalid:length` (only a larger block is) or `not_found` (nobody has said).
+                Example: not_found.
+            type_ (str | Unset): What kind of network it is: `isp`, `hosting`, `education`, `government` or `business`. That
+                is one word for the whole network, so an internet provider that also rents out servers reads `isp` for both. A
+                rule about servers should read `is_hosting`. From the `starter` tier. Example: hosting.
     """
 
     asn: int

@@ -11,14 +11,14 @@ T = TypeVar("T", bound="BatchLookupError")
 
 @_attrs_define
 class BatchLookupError:
-    """Why one entry of a batch was not answered, as the single lookup would have reported it.
+    """Why one address of a batch has no answer, in the words its own lookup would have used.
 
     Attributes:
-        status (int): The HTTP status `GET /{ip}` would have answered for this entry: `400`
-            for a string that is not an address, `500` when the VPN dataset could
-            not be consulted.
-             Example: 400.
-        error (str): The same message the single lookup carries for that status. Example: not a valid IP address.
+        status (int): The HTTP status this address's own lookup would have had: `400` for something that is no address,
+            `429` once the quota is used, and `500` when the lookup failed on our side, which is the one to try again.
+            Example: 400.
+        error (str): The message that goes with the status, the same as for a single lookup. Example: not a valid IP
+            address.
     """
 
     status: int

@@ -13,10 +13,11 @@ T = TypeVar("T", bound="RevokeRequest")
 
 @_attrs_define
 class RevokeRequest:
-    """
+    """The token to end.
+
     Attributes:
         token (str): An access token or a refresh token.
-        client_id (str | Unset): Accepted and not checked.
+        client_id (str | Unset): Taken, and not checked.
     """
 
     token: str

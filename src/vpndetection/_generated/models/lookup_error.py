@@ -11,10 +11,11 @@ T = TypeVar("T", bound="LookupError_")
 
 @_attrs_define
 class LookupError_:
-    """Every non-2xx response carries this shape.
+    """What every answer but a `200` looks like.
 
     Attributes:
-        error (str): A human-readable explanation of the failure. Example: not a valid IP address.
+        error (str): What went wrong, in words for your log. The status and `Retry-After` are enough to decide what to
+            do next. Example: not a valid IP address.
     """
 
     error: str

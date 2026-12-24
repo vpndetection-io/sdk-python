@@ -14,21 +14,21 @@ T = TypeVar("T", bound="VpnDetail")
 
 @_attrs_define
 class VpnDetail:
-    """What is known about the VPN attribution. Every key is present when the
-    object is populated, empty values included; the object is `{}` when
-    `is_vpn` is false.
+    """Which VPN it is, and when it was last seen on the address. The object is `{}` when `is_vpn` is `false`, and
+    otherwise has every field your plan answers, even one with nothing in it. From the `starter` tier.
 
         Attributes:
-            provider (str | Unset): The VPN provider's ID, or an empty string for an unattributed range. Example: mullvad.
-            provider_name (str | Unset): The name the provider catalog gives the provider, beside the ID to key on;
-                an empty string where the catalog names none or the range is unattributed.
-                 Example: Mullvad.
-            last_seen (datetime.date | Unset): The most recent date this address was observed as VPN infrastructure.
-                Example: 2026-09-02.
-            confidence (str | Unset): How strongly the attribution is supported. Example: high.
-            method (str | Unset): Never returned since 2026-10-20: no plan is answered with the class of
-                evidence an attribution rests on. Declared so that a client typed
-                against it keeps compiling; read `confidence` instead.
+            provider (str | Unset): The VPN's ID, the one to compare in code. It is empty for a VPN we can't name, so test
+                `is_vpn` when you mean any VPN. Example: mullvad.
+            provider_name (str | Unset): The VPN's name, to show to people. It is empty when `provider` is, or when our
+                catalog has no name for the ID. Example: Mullvad.
+            last_seen (datetime.date | Unset): The last day the address was seen as this VPN's. One that is weeks back may
+                be a server the VPN has left. Example: 2026-09-02.
+            confidence (str | Unset): How sure we are that it is a VPN: `high`, `medium` or `low`. Where a customer refused
+                by mistake costs you more than a VPN let in, refuse on `high` and ask for more on the others. On the `max` tier.
+                Example: high.
+            method (str | Unset): Never returned, on any plan. It is declared only so that code written for it keeps
+                compiling: read `confidence` in its place.
     """
 
     provider: str | Unset = UNSET

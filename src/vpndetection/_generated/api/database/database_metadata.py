@@ -82,12 +82,14 @@ def sync_detailed(
 ) -> Response[DatabaseMetadata | Error]:
     """Metadata
 
-     Poll this to decide whether today's build is worth fetching: it carries
-    `updated` and `entries` without downloading anything.
+     Tells you about the current build without a download: `updated` is the
+    day it was made, and `entries` is its number of rows. A monitor that
+    compares `updated` with the day of your copy notices when the job that
+    fetches it has stopped.
 
-    No `format` parameter - one document describes every format the database
-    is built in. Needs no license: it answers for every database `list`
-    returns, whatever its `standing`.
+    One answer covers every format the database is built in, so there is
+    no `format` to send. It takes a key and no license: it answers for
+    each database in your list.
 
     Args:
         id (str):
@@ -118,12 +120,14 @@ def sync(
 ) -> DatabaseMetadata | Error | None:
     """Metadata
 
-     Poll this to decide whether today's build is worth fetching: it carries
-    `updated` and `entries` without downloading anything.
+     Tells you about the current build without a download: `updated` is the
+    day it was made, and `entries` is its number of rows. A monitor that
+    compares `updated` with the day of your copy notices when the job that
+    fetches it has stopped.
 
-    No `format` parameter - one document describes every format the database
-    is built in. Needs no license: it answers for every database `list`
-    returns, whatever its `standing`.
+    One answer covers every format the database is built in, so there is
+    no `format` to send. It takes a key and no license: it answers for
+    each database in your list.
 
     Args:
         id (str):
@@ -149,12 +153,14 @@ async def asyncio_detailed(
 ) -> Response[DatabaseMetadata | Error]:
     """Metadata
 
-     Poll this to decide whether today's build is worth fetching: it carries
-    `updated` and `entries` without downloading anything.
+     Tells you about the current build without a download: `updated` is the
+    day it was made, and `entries` is its number of rows. A monitor that
+    compares `updated` with the day of your copy notices when the job that
+    fetches it has stopped.
 
-    No `format` parameter - one document describes every format the database
-    is built in. Needs no license: it answers for every database `list`
-    returns, whatever its `standing`.
+    One answer covers every format the database is built in, so there is
+    no `format` to send. It takes a key and no license: it answers for
+    each database in your list.
 
     Args:
         id (str):
@@ -183,12 +189,14 @@ async def asyncio(
 ) -> DatabaseMetadata | Error | None:
     """Metadata
 
-     Poll this to decide whether today's build is worth fetching: it carries
-    `updated` and `entries` without downloading anything.
+     Tells you about the current build without a download: `updated` is the
+    day it was made, and `entries` is its number of rows. A monitor that
+    compares `updated` with the day of your copy notices when the job that
+    fetches it has stopped.
 
-    No `format` parameter - one document describes every format the database
-    is built in. Needs no license: it answers for every database `list`
-    returns, whatever its `standing`.
+    One answer covers every format the database is built in, so there is
+    no `format` to send. It takes a key and no license: it answers for
+    each database in your list.
 
     Args:
         id (str):

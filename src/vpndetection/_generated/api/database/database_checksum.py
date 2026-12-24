@@ -93,11 +93,15 @@ def sync_detailed(
 ) -> Response[DatabaseChecksumResponse200 | Error]:
     """Checksums
 
-     Checksums for one published file, so a download can be verified after it lands.
+     The digests of one file of the current build. Ask for them before you download: when one matches
+    your copy, there is nothing new to fetch. Check a new file against them too, before you put it to
+    use. If it doesn't match, a new build may have come out in between, so fetch both again before you
+    suspect the file.
 
     Args:
         id (str):
-        format_ (DatabaseFormat): A file format a database version is published in.
+        format_ (DatabaseFormat): `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader
+            can look an address up in, without loading the whole of it.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -127,11 +131,15 @@ def sync(
 ) -> DatabaseChecksumResponse200 | Error | None:
     """Checksums
 
-     Checksums for one published file, so a download can be verified after it lands.
+     The digests of one file of the current build. Ask for them before you download: when one matches
+    your copy, there is nothing new to fetch. Check a new file against them too, before you put it to
+    use. If it doesn't match, a new build may have come out in between, so fetch both again before you
+    suspect the file.
 
     Args:
         id (str):
-        format_ (DatabaseFormat): A file format a database version is published in.
+        format_ (DatabaseFormat): `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader
+            can look an address up in, without loading the whole of it.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -156,11 +164,15 @@ async def asyncio_detailed(
 ) -> Response[DatabaseChecksumResponse200 | Error]:
     """Checksums
 
-     Checksums for one published file, so a download can be verified after it lands.
+     The digests of one file of the current build. Ask for them before you download: when one matches
+    your copy, there is nothing new to fetch. Check a new file against them too, before you put it to
+    use. If it doesn't match, a new build may have come out in between, so fetch both again before you
+    suspect the file.
 
     Args:
         id (str):
-        format_ (DatabaseFormat): A file format a database version is published in.
+        format_ (DatabaseFormat): `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader
+            can look an address up in, without loading the whole of it.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -188,11 +200,15 @@ async def asyncio(
 ) -> DatabaseChecksumResponse200 | Error | None:
     """Checksums
 
-     Checksums for one published file, so a download can be verified after it lands.
+     The digests of one file of the current build. Ask for them before you download: when one matches
+    your copy, there is nothing new to fetch. Check a new file against them too, before you put it to
+    use. If it doesn't match, a new build may have come out in between, so fetch both again before you
+    suspect the file.
 
     Args:
         id (str):
-        format_ (DatabaseFormat): A file format a database version is published in.
+        format_ (DatabaseFormat): `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader
+            can look an address up in, without loading the whole of it.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

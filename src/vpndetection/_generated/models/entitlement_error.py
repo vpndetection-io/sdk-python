@@ -11,9 +11,10 @@ T = TypeVar("T", bound="EntitlementError")
 
 @_attrs_define
 class EntitlementError:
-    """
+    """What every answer but a `200` looks like.
+
     Attributes:
-        error (str):
+        error (str): What went wrong, in words for your log.
     """
 
     error: str

@@ -17,7 +17,7 @@ T = TypeVar("T", bound="DatabaseMetadataSample")
 
 @_attrs_define
 class DatabaseMetadataSample:
-    """A few real rows, keyed by format"""
+    """A few real rows of each format, keyed by `csvgz` and `mmdb`."""
 
     additional_properties: dict[str, list[DatabaseMetadataSampleAdditionalPropertyItem]] = (
         _attrs_field(init=False, factory=dict)

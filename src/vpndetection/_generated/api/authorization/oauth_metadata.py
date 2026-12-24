@@ -50,12 +50,12 @@ def sync_detailed(
 ) -> Response[OauthMetadata]:
     """Discovery
 
-     RFC 8414 authorization server metadata: the endpoints, the grant types
-    and the scopes this server supports.
+     Where this server's endpoints are, which grants it takes and which
+    scopes it knows, as RFC 8414 lays out. Read it when your app starts, so
+    that no address is written into your code.
 
-    Read this rather than hardcoding endpoints. It is also served at
-    `/.well-known/openid-configuration`, identically, because several
-    clients probe that path first.
+    `/.well-known/openid-configuration` answers the same, for clients that
+    look there first.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -80,12 +80,12 @@ def sync(
 ) -> OauthMetadata | None:
     """Discovery
 
-     RFC 8414 authorization server metadata: the endpoints, the grant types
-    and the scopes this server supports.
+     Where this server's endpoints are, which grants it takes and which
+    scopes it knows, as RFC 8414 lays out. Read it when your app starts, so
+    that no address is written into your code.
 
-    Read this rather than hardcoding endpoints. It is also served at
-    `/.well-known/openid-configuration`, identically, because several
-    clients probe that path first.
+    `/.well-known/openid-configuration` answers the same, for clients that
+    look there first.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -106,12 +106,12 @@ async def asyncio_detailed(
 ) -> Response[OauthMetadata]:
     """Discovery
 
-     RFC 8414 authorization server metadata: the endpoints, the grant types
-    and the scopes this server supports.
+     Where this server's endpoints are, which grants it takes and which
+    scopes it knows, as RFC 8414 lays out. Read it when your app starts, so
+    that no address is written into your code.
 
-    Read this rather than hardcoding endpoints. It is also served at
-    `/.well-known/openid-configuration`, identically, because several
-    clients probe that path first.
+    `/.well-known/openid-configuration` answers the same, for clients that
+    look there first.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -134,12 +134,12 @@ async def asyncio(
 ) -> OauthMetadata | None:
     """Discovery
 
-     RFC 8414 authorization server metadata: the endpoints, the grant types
-    and the scopes this server supports.
+     Where this server's endpoints are, which grants it takes and which
+    scopes it knows, as RFC 8414 lays out. Read it when your app starts, so
+    that no address is written into your code.
 
-    Read this rather than hardcoding endpoints. It is also served at
-    `/.well-known/openid-configuration`, identically, because several
-    clients probe that path first.
+    `/.well-known/openid-configuration` answers the same, for clients that
+    look there first.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

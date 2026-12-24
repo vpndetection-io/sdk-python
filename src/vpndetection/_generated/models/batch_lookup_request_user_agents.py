@@ -11,9 +11,8 @@ T = TypeVar("T", bound="BatchLookupRequestUserAgents")
 
 @_attrs_define
 class BatchLookupRequestUserAgents:
-    """Each address's `User-Agent`, keyed by the string it is sent as in
-    `ips`. From the scale tier, that address's answer then carries
-    `user_agent`, as a single lookup's does. Never kept.
+    """The `User-Agent` header each visitor sent, keyed by the address as you wrote it in `ips`. From the `scale` tier that
+    address's answer judges it, in `user_agent`. It is read for that one answer and never goes into our data.
 
         Example:
             {'66.249.66.1': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'}

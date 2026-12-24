@@ -19,13 +19,15 @@ T = TypeVar("T", bound="Identity")
 
 @_attrs_define
 class Identity:
-    """
+    """Who is behind a token, and what it may do.
+
     Attributes:
-        rc (str):
-        user (AccountUser):
-        org (AccountOrgRef):
-        scopes (list[str]): What this credential may do right now.
-        credential (AccountCredential | Unset): The kind of credential that made the call.
+        rc (str): `SUCCESS`, or a code for what went wrong.
+        user (AccountUser): The person a token acts for.
+        org (AccountOrgRef): An organization, by its ID alone.
+        scopes (list[str]): What the token may do right now. It is worked out on every request, from what the person
+            approved and what their role still allows.
+        credential (AccountCredential | Unset): What the call was made with.
     """
 
     rc: str

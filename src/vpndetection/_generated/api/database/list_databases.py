@@ -66,9 +66,9 @@ def sync_detailed(
 ) -> Response[Error | ListDatabasesResponse200]:
     """List
 
-     Every database this organization can see, licensed or not. `standing`
-    says where its license stands: `licensed`, `expired`, or `unlicensed`
-    for one never bought.
+     Every database your organization can see, whether it has a license for it or not. `standing` says
+    how you stand with each one: `licensed`, `expired` or `unlicensed`. The IDs that the other database
+    calls take are in `versions`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -93,9 +93,9 @@ def sync(
 ) -> Error | ListDatabasesResponse200 | None:
     """List
 
-     Every database this organization can see, licensed or not. `standing`
-    says where its license stands: `licensed`, `expired`, or `unlicensed`
-    for one never bought.
+     Every database your organization can see, whether it has a license for it or not. `standing` says
+    how you stand with each one: `licensed`, `expired` or `unlicensed`. The IDs that the other database
+    calls take are in `versions`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -116,9 +116,9 @@ async def asyncio_detailed(
 ) -> Response[Error | ListDatabasesResponse200]:
     """List
 
-     Every database this organization can see, licensed or not. `standing`
-    says where its license stands: `licensed`, `expired`, or `unlicensed`
-    for one never bought.
+     Every database your organization can see, whether it has a license for it or not. `standing` says
+    how you stand with each one: `licensed`, `expired` or `unlicensed`. The IDs that the other database
+    calls take are in `versions`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -141,9 +141,9 @@ async def asyncio(
 ) -> Error | ListDatabasesResponse200 | None:
     """List
 
-     Every database this organization can see, licensed or not. `standing`
-    says where its license stands: `licensed`, `expired`, or `unlicensed`
-    for one never bought.
+     Every database your organization can see, whether it has a license for it or not. `standing` says
+    how you stand with each one: `licensed`, `expired` or `unlicensed`. The IDs that the other database
+    calls take are in `versions`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

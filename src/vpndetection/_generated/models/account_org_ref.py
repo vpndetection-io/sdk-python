@@ -12,9 +12,10 @@ T = TypeVar("T", bound="AccountOrgRef")
 
 @_attrs_define
 class AccountOrgRef:
-    """
+    """An organization, by its ID alone.
+
     Attributes:
-        id (UUID):
+        id (UUID): The organization's ID.
     """
 
     id: UUID

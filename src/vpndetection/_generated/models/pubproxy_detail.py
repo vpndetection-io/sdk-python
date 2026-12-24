@@ -14,32 +14,24 @@ T = TypeVar("T", bound="PubproxyDetail")
 
 @_attrs_define
 class PubproxyDetail:
-    """The address in Public Proxy IP, open proxies anyone can connect
-    through, measured over a rolling 90-day window. An address leaves the
-    window, and its flag turns false, 90 days after its `last_seen`. An
-    address is either end of a proxy, or both: where it listens, and where
-    its traffic leaves from. Every key is present when the object is
-    populated; the object is `{}` when `is_pubproxy` is false.
+    """The public proxies at the address over the last 90 days. A proxy has one end that listens (`entry`) and one where
+    its traffic comes out (`exit`), and your visitor arrives from an `exit`. The object is `{}` when `is_pubproxy` is
+    `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
 
         Attributes:
-            entry (bool | Unset): Whether a public proxy listens on this address. Example: True.
-            exit_ (bool | Unset): Whether a public proxy's traffic leaves from this address. Example: False.
-            protocols (list[str] | Unset): The protocols of the proxies listening on or leaving from this
-                address: `http`, `https` (an HTTP proxy that also tunnels HTTPS),
-                `socks4` or `socks5`. Empty where only the address is known.
-                 Example: ['http', 'https'].
-            num_ports (int | Unset): How many distinct ports a public proxy listens on at this address;
-                0 when it is only an exit, or its port is not known.
-                 Example: 1.
-            num_proxies (int | Unset): How many distinct public proxies' traffic left from this address;
-                0 when it is only an entry.
-                 Example: 0.
-            last_seen (datetime.date | Unset): The most recent date a proxy on this address was seen, no more than 90 days
-                ago. Example: 2026-10-17.
-            last_usable (str | Unset): The most recent date within the window a request through a proxy on
-                this address was answered, as YYYY-MM-DD, or an empty string when
-                none was.
-                 Example: 2026-10-17.
+            entry (bool | Unset): Whether a public proxy listens on the address. Example: True.
+            exit_ (bool | Unset): Whether a public proxy's traffic comes out of the address, as your visitor's would.
+                Example: False.
+            protocols (list[str] | Unset): What the proxies here speak: `http`, `https` (an HTTP proxy that tunnels HTTPS as
+                well), `socks4` or `socks5`. `[]` when that isn't known. Example: ['http', 'https'].
+            num_ports (int | Unset): On how many ports a public proxy listens here. `0` when the address is only an `exit`,
+                or when the port isn't known. Example: 1.
+            num_proxies (int | Unset): How many public proxies send their traffic out from here. `0` when the address is
+                only an `entry`. Example: 0.
+            last_seen (datetime.date | Unset): The last day either end of a public proxy was seen here, never more than 90
+                days ago. Example: 2026-10-17.
+            last_usable (str | Unset): The last day a request through one of these proxies got an answer, as `YYYY-MM-DD`,
+                or an empty string when none did in the 90 days. Example: 2026-10-17.
     """
 
     entry: bool | Unset = UNSET

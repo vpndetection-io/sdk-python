@@ -11,13 +11,14 @@ T = TypeVar("T", bound="DbChecksums")
 
 @_attrs_define
 class DbChecksums:
-    """The published digests for one database file.
+    """The digests of one file, in lowercase hexadecimal. One is enough to check a copy, and `sha256` is the one most tools
+    know.
 
-    Attributes:
-        md5 (str):
-        sha1 (str):
-        sha256 (str):
-        sha512 (str):
+        Attributes:
+            md5 (str):
+            sha1 (str):
+            sha256 (str):
+            sha512 (str):
     """
 
     md5: str

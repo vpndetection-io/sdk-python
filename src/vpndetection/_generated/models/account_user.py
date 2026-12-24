@@ -14,11 +14,12 @@ T = TypeVar("T", bound="AccountUser")
 
 @_attrs_define
 class AccountUser:
-    """
+    """The person a token acts for.
+
     Attributes:
-        id (UUID):
-        fullname (str | Unset):
-        email (str | Unset):
+        id (UUID): The ID of the person's account.
+        fullname (str | Unset): The person's name, or an empty string when they gave none.
+        email (str | Unset): The person's primary email address.
     """
 
     id: UUID

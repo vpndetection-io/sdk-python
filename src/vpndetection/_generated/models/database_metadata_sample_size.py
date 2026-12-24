@@ -11,7 +11,7 @@ T = TypeVar("T", bound="DatabaseMetadataSampleSize")
 
 @_attrs_define
 class DatabaseMetadataSampleSize:
-    """Bytes per format of the evaluation sample, where one is published"""
+    """The size of each file of the free sample in bytes, keyed by `csvgz` and `mmdb`, for a database that has one."""
 
     additional_properties: dict[str, int] = _attrs_field(init=False, factory=dict)
 

@@ -15,10 +15,11 @@ T = TypeVar("T", bound="AccountOrgMembers")
 
 @_attrs_define
 class AccountOrgMembers:
-    """
+    """The people in an organization.
+
     Attributes:
-        rc (str):
-        members (list[AccountOrgMember]): Every member of the organization, the longest-standing first.
+        rc (str): `SUCCESS`, or a code for what went wrong.
+        members (list[AccountOrgMember]): Everybody in the organization, whoever joined first at the top.
     """
 
     rc: str

@@ -34,136 +34,130 @@ T = TypeVar("T", bound="LookupResponse")
 
 @_attrs_define
 class LookupResponse:
-    """The union of every tier's answer. Every answer carries `ip`, `is_bogon`,
-    the Tor and relay members, `is_anycast`, `hostname`, `location`,
-    `asn` and `is_vpn`;
-    each remaining field is present when your tier includes it, and absent
-    otherwise. A client that must work across plans should treat an absent
-    flag as unknown rather than as `false`.
+    """What we know about one address. Read `is_relay` first, then `is_tor` and `is_vpn`, then the proxy flags, and
+    `is_hosting` last: many relay addresses look like a server's as well, and iPhone users are behind them. A field your
+    plan doesn't answer is missing, and nobody checked it, so it isn't `false`. Each field below says from which tier it
+    is answered, `starter`, `scale` or `max`, and `plan.tier` in `GET /api/v1/entitlement` is the one you are on. Every
+    field by plan: https://docs.vpndetection.io/api#what-each-plan-answers
 
         Attributes:
-            ip (str): The address that was looked up, normalized. Example: 1.1.1.1.
-            is_bogon (bool | Unset): Whether the address is reserved space (RFC 1918, loopback, link-local,
-                documentation ranges and their IPv6 equivalents), answered from the
-                address alone. Every answer.
-            is_vpn (bool | Unset): Whether the address is VPN infrastructure. Keys off presence in the
-                VPN dataset, so an unattributed range with no provider is still
-                `true`.
-            is_hosting (bool | Unset): Whether the address belongs to a hosting or cloud provider. On a paid plan.
-            is_relay (bool | Unset): Whether the address is privacy relay or enterprise web gateway egress, such as iCloud
-                Private Relay or Zscaler. Every answer.
-            is_tor (bool | Unset): Whether the address is a Tor node. Every answer.
-            is_cdn (bool | Unset): Whether the address belongs to a CDN. On a paid plan.
-            is_bot (bool | Unset): Whether an automated client uses the address, such as a search engine's or an AI
-                company's crawler, an uptime monitor, an internet scanner or a webhook sender. `bot` says whose, what it does
-                and whether its operator vouches for the address. On a paid plan.
-            is_resproxy (bool | Unset): Whether the address was seen in a residential proxy pool in the last 90 days. On a
-                paid plan.
-            is_dcproxy (bool | Unset): Whether the address is one a datacenter proxy service sells or runs on, a proxy
-                company's own ranges included, seen in the last 90 days. On a paid plan.
-            is_mobproxy (bool | Unset): Whether the address was seen in a mobile proxy pool in the last 90 days. On a paid
-                plan.
-            is_ispproxy (bool | Unset): Whether the address is one an ISP proxy service sells or runs on: a proxy server in
-                a datacenter, on address space an internet service provider registers or announces, listed in the last 90 days.
-                On a paid plan.
-            is_pubproxy (bool | Unset): Whether a public proxy, one anyone can connect through, was seen listening on the
-                address or sending its traffic out from it in the last 90 days. On a paid plan.
-            is_anycast (bool | Unset): Whether the address is announced from many places at once, as a public DNS resolver's
-                or a CDN's edge is. Every answer.
-            is_carrier (bool | Unset): Whether the address is a mobile carrier's, where many phones can share one address.
-                On a paid plan.
-            is_satellite (bool | Unset): Whether the address is a satellite operator's. On a paid plan.
-            is_ssh (bool | Unset): Whether an SSH server answered on the address. On a paid plan.
-            is_smtp (bool | Unset): Whether a mail server answered on the address. On a paid plan.
-            is_web (bool | Unset): Whether a web server answered on the address, on port 80 or 443. On a paid plan.
-            is_dns_resolver (bool | Unset): Whether an open DNS resolver answered on the address. On a paid plan.
-            is_bittorrent (bool | Unset): Whether a BitTorrent client was seen on the address in the last 90 days. On a paid
-                plan.
-            vpn (VpnDetail | Unset): What is known about the VPN attribution. Every key is present when the
-                object is populated, empty values included; the object is `{}` when
-                `is_vpn` is false.
-            hosting (ClassDetail | Unset): The shared detail shape for the hosting, relay, tor and cdn datasets.
-                Every key is present when the object is populated; the object is `{}`
-                when its flag is false.
-            relay (ClassDetail | Unset): The shared detail shape for the hosting, relay, tor and cdn datasets.
-                Every key is present when the object is populated; the object is `{}`
-                when its flag is false.
-            tor (ClassDetail | Unset): The shared detail shape for the hosting, relay, tor and cdn datasets.
-                Every key is present when the object is populated; the object is `{}`
-                when its flag is false.
-            cdn (ClassDetail | Unset): The shared detail shape for the hosting, relay, tor and cdn datasets.
-                Every key is present when the object is populated; the object is `{}`
-                when its flag is false.
-            bot (BotDetail | Unset): Bot IP's row: whose bot uses the address, the bots it serves or claimed to be, what
-                they do, and how that is known.
-            resproxy (ProxyDetail | Unset): The shared detail shape for the residential, datacenter and mobile proxy
-                families, measured over a rolling 90-day window. An address leaves the
-                window, and its flag turns false, 90 days after its `last_seen`. Every key
-                is present when the object is populated; the object is `{}` when its flag
-                is false.
-            dcproxy (ProxyDetail | Unset): The shared detail shape for the residential, datacenter and mobile proxy
-                families, measured over a rolling 90-day window. An address leaves the
-                window, and its flag turns false, 90 days after its `last_seen`. Every key
-                is present when the object is populated; the object is `{}` when its flag
-                is false.
-            mobproxy (ProxyDetail | Unset): The shared detail shape for the residential, datacenter and mobile proxy
-                families, measured over a rolling 90-day window. An address leaves the
-                window, and its flag turns false, 90 days after its `last_seen`. Every key
-                is present when the object is populated; the object is `{}` when its flag
-                is false.
-            ispproxy (IspproxyDetail | Unset): The address in ISP Proxy IP: a proxy server in a datacenter, on address space
-                an
-                internet service provider registers or announces, listed at least once in the
-                last 90 days. Its flag turns false 90 days after the last day it was listed. Every
-                key is present when the object is populated; the object is `{}` when its flag is
-                false.
-            pubproxy (PubproxyDetail | Unset): The address in Public Proxy IP, open proxies anyone can connect
-                through, measured over a rolling 90-day window. An address leaves the
-                window, and its flag turns false, 90 days after its `last_seen`. An
-                address is either end of a proxy, or both: where it listens, and where
-                its traffic leaves from. Every key is present when the object is
-                populated; the object is `{}` when `is_pubproxy` is false.
-            carrier (CarrierDetail | Unset): The mobile network whose space the address is, from our Carrier IP
-                database. Every key is present when the object is populated; the object
-                is `{}` when `is_carrier` is false.
-            satellite (SatelliteDetail | Unset): The satellite operator whose space the address is, from our Satellite IP
-                database. Every key is present when the object is populated; the object
-                is `{}` when `is_satellite` is false.
-            ssh (SshDetail | Unset): The SSH server that answered on the address, from our SSH IP database.
-                Every key is present when the object is populated; the object is `{}`
-                when `is_ssh` is false.
-            smtp (SmtpDetail | Unset): The mail server that answered on the address, from our SMTP IP database.
-                Every key is present when the object is populated; the object is `{}`
-                when `is_smtp` is false.
-            web (list[WebDetail] | Unset): Detail for `is_web`: a row per port that answered, lowest first, and `[]` when
-                false. On a paid plan.
-            dns_resolver (DnsResolverDetail | Unset): The open DNS resolver that answered on the address, from our DNS
-                Resolver IP database. Every key is present when the object is populated;
-                the object is `{}` when `is_dns_resolver` is false.
-            bittorrent (BitTorrentDetail | Unset): BitTorrent clients seen on the address over the last 90 days, from our
-                BitTorrent IP database. Every key is present when the object is
-                populated; the object is `{}` when `is_bittorrent` is false.
-            location (Location | Unset): Where the address is: the fields of our IP Country database on every
-                answer, and our IP Geolocation database's finer
-                ones on a paid plan. Each field your plan includes is present whenever
-                the object is, so an address in no country, or a private one, answers
-                empty strings and zeros.
-            asn (Asn | Unset): The autonomous system that announces the address. Every answer.
-                Each field is present whenever the object is: `asn` is 0 and the rest
-                empty where no announcement covers the address.
-            company (Company | Unset): Who uses the address, from our IP Company database. On a paid plan. Every
-                key is present whenever the object is: empty strings where no record
-                covers the address.
-            hostname (str | Unset): The name the address's reverse DNS (PTR) record points to, from our IP RDNS database; an
-                empty string when it has none. Every answer.
-            abuse (AbuseContact | Unset): Where to report abuse from the address, from our IP Abuse Contact
-                database. On a paid plan. Every key is present whenever the object is: empty
-                strings where no record covers the address.
-            user_agent (UserAgentVerdict | Unset):
-            cap_reached (bool | Unset): On every answer, `false`: a key past its organization's quota, or a
-                paid key's overage cap, is refused with a `429` rather than answered
-                (since 2026-12-04), and the member stays for the clients that read
-                it.
+            ip (str): The address that was looked up, in its shortest spelling. An IPv4 address written as IPv6
+                (`::ffff:1.1.1.1`) comes back as IPv4. Example: 1.1.1.1.
+            is_bogon (bool | Unset): Whether the address is private or reserved, such as `10.0.0.5` or `127.0.0.1`. In
+                production it means that you looked up your own proxy or load balancer rather than your visitor. Every other
+                flag is then `false`. On every plan.
+            is_vpn (bool | Unset): Whether the address belongs to a VPN. A VPN we can't name counts too: the flag is `true`
+                and `vpn.provider` is empty. On every plan.
+            is_hosting (bool | Unset): Whether the address belongs to a hosting or cloud company. The request comes from a
+                server, then, and not from somebody's home or phone: a scraper, perhaps, but also a search engine, a webhook you
+                asked for, a VPN or a relay. From the `starter` tier.
+            is_relay (bool | Unset): Whether the visitor comes through a privacy relay, such as iCloud Private Relay, or
+                through a company gateway, such as Zscaler. iPhone users or a whole office can share such an address, so let
+                them through before you test any other flag. On every plan.
+            is_tor (bool | Unset): Whether the address is a Tor node. Every kind of node counts, so now and then it is a
+                volunteer with a node at home, browsing without Tor. On every plan.
+            is_cdn (bool | Unset): Whether the address is a CDN's, such as Cloudflare's or Fastly's. If your visitors keep
+                showing up with this flag, your code is probably looking up your own CDN in place of them. From the `starter`
+                tier.
+            is_bot (bool | Unset): Whether an automated client works from the address: a search engine's crawler, an AI
+                company's, an uptime monitor, an internet scanner or a webhook sender. The flag is about the address, while
+                `user_agent` judges the request itself. From the `starter` tier.
+            is_resproxy (bool | Unset): Whether the address was in a residential proxy network in the last 90 days. It is
+                usually somebody's home connection, lent to strangers, often without its owner knowing, and by now it may be
+                another household's. Ask for more before you refuse. From the `scale` tier.
+            is_dcproxy (bool | Unset): Whether a datacenter proxy service sold the address, or ran on it, in the last 90
+                days. Nobody lives there, which makes this the clearest of the five proxy flags. From the `scale` tier.
+            is_mobproxy (bool | Unset): Whether the address was in a mobile proxy network in the last 90 days. Phones share
+                addresses by the thousand, so one phone lent to strangers marks all the others. From the `scale` tier.
+            is_ispproxy (bool | Unset): Whether an ISP proxy service sold the address, or ran on it, in the last 90 days: a
+                server in a datacenter, on addresses that an internet provider registers or announces, so that it passes for a
+                home connection. From the `scale` tier.
+            is_pubproxy (bool | Unset): Whether a public proxy, one that anybody can use, listened on the address or sent
+                its traffic out from it in the last 90 days. From the `scale` tier.
+            is_anycast (bool | Unset): Whether the address is announced from many places at once, as those of public DNS
+                servers, CDNs and some company gateways are. It has no one place, so don't act on its `location`. On every plan.
+            is_carrier (bool | Unset): Whether the address belongs to a phone network, where thousands of people can share
+                one. It is a reason to go easier on the visitor: turn the refusal another flag asks for into a question. From
+                the `scale` tier.
+            is_satellite (bool | Unset): Whether the address belongs to a satellite internet operator, such as Starlink: a
+                home far from any cable, a ship, a plane. Many people share few addresses there, as on a phone network. From the
+                `scale` tier.
+            is_ssh (bool | Unset): Whether an SSH server answered at the address in the last 90 days, on port 22. It hints
+                at a machine more than at a person, so weigh it in a review and never refuse on it alone. From the `scale` tier.
+            is_smtp (bool | Unset): Whether a mail server answered at the address in the last 90 days, on port 587. From the
+                `scale` tier.
+            is_web (bool | Unset): Whether a web server answered at the address in the last 30 days, on port 80 or 443.
+                Plenty of homes and offices have one, in a router or a camera. From the `scale` tier.
+            is_dns_resolver (bool | Unset): Whether a DNS server answered at the address in the last 90 days. Many of them
+                refuse strangers: `dns_resolver.answer_correct` marks the ones that resolve names for anybody. From the `scale`
+                tier.
+            is_bittorrent (bool | Unset): Whether a BitTorrent client was seen at the address in the last 90 days. Where
+                many people share an address, on a VPN or a phone network, it says little about the one in front of you. From
+                the `scale` tier.
+            vpn (VpnDetail | Unset): Which VPN it is, and when it was last seen on the address. The object is `{}` when
+                `is_vpn` is `false`, and otherwise has every field your plan answers, even one with nothing in it. From the
+                `starter` tier.
+            hosting (ClassDetail | Unset): Whose address it is, for `is_hosting`, `is_relay` and `is_cdn`, and for `is_tor`
+                when the node was last seen. The object is `{}` when its flag is `false`, and otherwise has all four fields,
+                even one with nothing in it. `relay` and `tor` come on every plan, `hosting` and `cdn` from the `scale` tier.
+            relay (ClassDetail | Unset): Whose address it is, for `is_hosting`, `is_relay` and `is_cdn`, and for `is_tor`
+                when the node was last seen. The object is `{}` when its flag is `false`, and otherwise has all four fields,
+                even one with nothing in it. `relay` and `tor` come on every plan, `hosting` and `cdn` from the `scale` tier.
+            tor (ClassDetail | Unset): Whose address it is, for `is_hosting`, `is_relay` and `is_cdn`, and for `is_tor` when
+                the node was last seen. The object is `{}` when its flag is `false`, and otherwise has all four fields, even one
+                with nothing in it. `relay` and `tor` come on every plan, `hosting` and `cdn` from the `scale` tier.
+            cdn (ClassDetail | Unset): Whose address it is, for `is_hosting`, `is_relay` and `is_cdn`, and for `is_tor` when
+                the node was last seen. The object is `{}` when its flag is `false`, and otherwise has all four fields, even one
+                with nothing in it. `relay` and `tor` come on every plan, `hosting` and `cdn` from the `scale` tier.
+            bot (BotDetail | Unset): Whose bot works from the address, what it does, and whether it is what it says. The
+                object is `{}` when `is_bot` is `false`. From the `scale` tier.
+            resproxy (ProxyDetail | Unset): Which proxy network had the address, and how steadily, over the last 90 days. An
+                address in steady use and one that was seen a single time both set the flag, and these numbers tell them apart.
+                The object is `{}` when the flag is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
+            dcproxy (ProxyDetail | Unset): Which proxy network had the address, and how steadily, over the last 90 days. An
+                address in steady use and one that was seen a single time both set the flag, and these numbers tell them apart.
+                The object is `{}` when the flag is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
+            mobproxy (ProxyDetail | Unset): Which proxy network had the address, and how steadily, over the last 90 days. An
+                address in steady use and one that was seen a single time both set the flag, and these numbers tell them apart.
+                The object is `{}` when the flag is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
+            ispproxy (IspproxyDetail | Unset): Which service sells the address as an ISP proxy, and how sure we are of it.
+                The server is in a datacenter while its addresses are an internet provider's, so a look at the network alone
+                takes it for a home. The object is `{}` when `is_ispproxy` is `false`, which it becomes 90 days after
+                `last_seen`. On the `max` tier.
+            pubproxy (PubproxyDetail | Unset): The public proxies at the address over the last 90 days. A proxy has one end
+                that listens (`entry`) and one where its traffic comes out (`exit`), and your visitor arrives from an `exit`.
+                The object is `{}` when `is_pubproxy` is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
+            carrier (CarrierDetail | Unset): The phone network the address belongs to. The object is `{}` when `is_carrier`
+                is `false`. From the `scale` tier.
+            satellite (SatelliteDetail | Unset): The satellite operator the address belongs to, and whom it sells to. The
+                object is `{}` when `is_satellite` is `false`. From the `scale` tier.
+            ssh (SshDetail | Unset): The SSH server that answered at the address. The object is `{}` when `is_ssh` is
+                `false`. From the `scale` tier.
+            smtp (SmtpDetail | Unset): The mail server that answered at the address. The object is `{}` when `is_smtp` is
+                `false`. From the `scale` tier.
+            web (list[WebDetail] | Unset): What the web server answered, an entry for each port, the lowest first. `[]` when
+                `is_web` is `false`. From the `scale` tier.
+            dns_resolver (DnsResolverDetail | Unset): What the DNS server at the address answered. The object is `{}` when
+                `is_dns_resolver` is `false`. From the `scale` tier.
+            bittorrent (BitTorrentDetail | Unset): The BitTorrent clients seen at the address over the last 90 days. The
+                object is `{}` when `is_bittorrent` is `false`. From the `scale` tier.
+            location (Location | Unset): Where the address is, which isn't always where the person is: behind a VPN it is
+                the server's place, and behind a company gateway the gateway's. The country comes on every plan, and the region,
+                city and coordinates from the `starter` tier. When we can't place an address, the fields are there and empty, or
+                `0`.
+            asn (Asn | Unset): The network that announces the address: who runs the line or the server, and not where the
+                visitor is. When no network announces it, `asn` is `0` and the rest is empty. On every plan, with `type` from
+                the `starter` tier.
+            company (Company | Unset): Who uses the address, often a customer of the network in `asn`. The fields are empty
+                when we have no record. On the `max` tier.
+            hostname (str | Unset): The name reverse DNS (PTR) gives the address, or an empty string when we know of none.
+                Whoever runs the network can put anything there, so take it as a hint and never as proof. On every plan.
+            abuse (AbuseContact | Unset): Whom to write to when somebody attacks you or sends spam from the address. The
+                fields are empty when we have no contact. On the `max` tier.
+            user_agent (UserAgentVerdict | Unset): What the `User-Agent` you sent says it is, and whether the address bears
+                that out. From the `scale` tier, and only when you send one.
+            cap_reached (bool | Unset): Always `false`. A key past its quota gets a `429` and no answer, so there is nothing
+                to test here. The field stays for clients that already read it.
     """
 
     ip: str

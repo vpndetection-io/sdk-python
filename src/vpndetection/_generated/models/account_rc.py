@@ -11,9 +11,10 @@ T = TypeVar("T", bound="AccountRc")
 
 @_attrs_define
 class AccountRc:
-    """
+    """How the call ended, as a code.
+
     Attributes:
-        rc (str): The outcome. `SUCCESS` on success; otherwise the reason.
+        rc (str): `SUCCESS`, or a code for what went wrong.
     """
 
     rc: str

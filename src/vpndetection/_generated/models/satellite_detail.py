@@ -13,18 +13,20 @@ T = TypeVar("T", bound="SatelliteDetail")
 
 @_attrs_define
 class SatelliteDetail:
-    """The satellite operator whose space the address is, from our Satellite IP
-    database. Every key is present when the object is populated; the object
-    is `{}` when `is_satellite` is false.
+    """The satellite operator the address belongs to, and whom it sells to. The object is `{}` when `is_satellite` is
+    `false`. From the `scale` tier.
 
         Attributes:
-            provider (str | Unset): The operator's ID in Satellite IP Provider. Example: starlink.
-            provider_name (str | Unset): The operator's name. Example: Starlink.
-            orbit (str | Unset): The orbit: `leo`, `meo` or `geo`. Example: leo.
-            segment (str | Unset): Who the space serves, such as consumer or maritime. Example: consumer.
-            country (str | Unset): ISO 3166 country code. Example: US.
-            asn (int | Unset): The AS the operator announces it from. Example: 14593.
-            confidence (str | Unset): `high`, `medium` or `low`. Example: high.
+            provider (str | Unset): The operator's ID, the one to compare in code. Example: starlink.
+            provider_name (str | Unset): The operator's name, to show to people. Example: Starlink.
+            orbit (str | Unset): How high the satellites fly: `leo` (low), `meo` (medium) or `geo` (geostationary). Over
+                `geo` a round trip takes more than half a second, so a slow visitor there isn't a suspicious one. Example: leo.
+            segment (str | Unset): Whom the operator sells these addresses to: `consumer`, `enterprise`, `maritime`,
+                `aviation`, or `mixed` when several of them share the addresses. Example: consumer.
+            country (str | Unset): The country of the people behind the address, as a two-letter ISO 3166 code. Example: US.
+            asn (int | Unset): The AS number the operator announces the address from. Example: 14593.
+            confidence (str | Unset): How sure we are that the operator's customers are behind the address: `high`, or
+                `medium` where we are less sure. Example: high.
     """
 
     provider: str | Unset = UNSET

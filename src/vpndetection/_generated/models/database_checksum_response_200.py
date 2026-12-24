@@ -17,9 +17,10 @@ T = TypeVar("T", bound="DatabaseChecksumResponse200")
 class DatabaseChecksumResponse200:
     """
     Attributes:
-        id (str):
-        format_ (str):
-        checksums (DbChecksums): The published digests for one database file.
+        id (str): The database you asked about.
+        format_ (str): The format you asked about.
+        checksums (DbChecksums): The digests of one file, in lowercase hexadecimal. One is enough to check a copy, and
+            `sha256` is the one most tools know.
     """
 
     id: str

@@ -14,28 +14,31 @@ T = TypeVar("T", bound="BotDetail")
 
 @_attrs_define
 class BotDetail:
-    """Bot IP's row: whose bot uses the address, the bots it serves or claimed to be, what they do, and how that is known.
+    """Whose bot works from the address, what it does, and whether it is what it says. The object is `{}` when `is_bot` is
+    `false`. From the `scale` tier.
 
-    Attributes:
-        provider (str | Unset): The bot operator's ID; for an address that is not verified, the operator its claim
-            named. Empty where no operator is known.
-        provider_name (str | Unset): That operator's name, empty where no operator is known.
-        agents (list[str] | Unset): The bots the address serves, as their user agents name them (`Googlebot`, `GPTBot`);
-            for an address that is not verified, the bots it claimed to be. One address can serve several, and `[]` means
-            none is named.
-        categories (list[str] | Unset): What those bots do: `search_engine`, `ai_training`, `ai_search`, `ai_assistant`,
-            `ai_agent`, `seo`, `ads`, `preview`, `feed`, `monitoring`, `archiver`, `scanner`, `link_security`, `webhook` or
-            `other`; `[]` where unknown.
-        verified (bool | Unset): Whether the operator vouches for the address, so the bots in `agents` really are its.
-        identity (str | Unset): `verified` (the operator vouches for the address), `declared` (it names itself a bot
-            that cannot be verified), `spoofed` (it claimed a bot whose operator vouches for other addresses) or
-            `undeclared` (it hides as a browser and behaves as automation).
-        verified_by (str | Unset): How a verified address verified: `list` (the operator publishes it), `rdns` (its
-            reverse DNS name ends in a suffix the operator documents and resolves back) or `owner` (the operator's own
-            space, seen claiming its bot); empty when not verified.
-        confidence (str | Unset): `high`, `medium` or `low`: how sure we are the address is what the row says.
-        first_seen (datetime.date | Unset): The first day the address was seen as such.
-        last_seen (datetime.date | Unset): The last day it was.
+        Attributes:
+            provider (str | Unset): The ID of the company that runs the bot. For an unverified address it is the company the
+                bot claims to be from, so test `verified` before you trust it. It is empty when nobody is known.
+            provider_name (str | Unset): The name of the company in `provider`, to show to people. It is empty when
+                `provider` is, or when our catalog has no name for the ID.
+            agents (list[str] | Unset): The bots at work here, by the names they use in a `User-Agent`, such as `Googlebot`
+                or `GPTBot`. For an unverified address, these are the names it claimed. `[]` when there are none.
+            categories (list[str] | Unset): What the bots here do, so that you can let search engines in and keep AI
+                training out: `search_engine`, `ai_training`, `ai_search`, `ai_assistant`, `ai_agent`, `seo`, `ads`, `preview`,
+                `feed`, `monitoring`, `archiver`, `scanner`, `link_security`, `webhook` or `other`. `[]` when that isn't known.
+            verified (bool | Unset): Whether the company that runs the bot vouches for this address. It is the field to test
+                before you let a crawler past your other rules.
+            identity (str | Unset): How far to believe that the bot is what it says. `verified`: its operator vouches for
+                the address. `declared`: it says it is a bot, and nobody can check. `spoofed`: it used the name of a bot whose
+                operator vouches for other addresses. `undeclared`: it passes for a browser, or gives no name, and behaves like
+                a program.
+            verified_by (str | Unset): How a verified address was checked. `list`: its operator publishes it. `rdns`: its
+                reverse DNS name is one the operator documents, and leads back to the address. `owner`: it is in the operator's
+                own address space. It is empty for any other address.
+            confidence (str | Unset): How sure we are of what this object says: `high`, or `medium` where we are less sure.
+            first_seen (datetime.date | Unset): The first day we knew the address as a bot's.
+            last_seen (datetime.date | Unset): The last day we knew the address as a bot's.
     """
 
     provider: str | Unset = UNSET

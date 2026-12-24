@@ -92,30 +92,25 @@ def sync_detailed(
 ) -> Response[BatchLookupResponse | LookupError_]:
     """Batch
 
-     Answers up to 1000 addresses in one call. Each distinct string in `ips`
-    is one lookup: it costs exactly what `GET /{ip}` costs for that address
-    and comes back with exactly the fields that call would carry for your
-    plan. Exact duplicates collapse to one entry and one lookup.
+     Looks up as many as 1,000 addresses in one call, for a month of
+    sign-ups or a log you are reading back. Each address counts as one
+    lookup and gets the answer `GET /{ip}` would give it. One that is
+    listed twice is looked up, and counted, once.
 
-    Both maps in the answer are keyed by the string you sent, so nothing has
-    to be lined up by position; the `ip` inside each result is the
-    normalized form. An address that could not be answered sits in `errors`
-    with the status and message the single lookup would have given, and
-    never disturbs the others: a string that is not an address is a `400`
-    there. A quota or overage cap reached part way through refuses each
-    remaining entry, a `429` in `errors`, as the single lookup would.
+    The answers are in `results` and the failures in `errors`, both keyed
+    by the address as you wrote it, so one bad line never spoils the rest.
+    Read `errors` as well: when the quota runs out part way, the call
+    still says `200`, and each address it no longer covered is a `429` in
+    there. A `429` for the whole call is the rate limit, and always has
+    `Retry-After`.
 
-    The call itself fails only for the reasons below, and a `429` on the
-    call always carries `Retry-After`: the batch is admitted or refused
-    whole by the rate limit, never per entry.
-
-    A batch needs a paid plan: a key on the free plan is refused with `402`,
-    unless the batch names one address,
-    which is answered as `GET /{ip}` would answer it, under the same rate
-    limit. The free plan looks up one address at a time.
+    A batch needs a paid plan. On the free plan it is refused with a
+    `402`, unless it holds a single address, which is answered like any
+    lookup.
 
     Args:
-        body (BatchLookupRequest):
+        body (BatchLookupRequest): The addresses to look up and, if you have them, the `User-
+            Agent` headers that came with them.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -143,30 +138,25 @@ def sync(
 ) -> BatchLookupResponse | LookupError_ | None:
     """Batch
 
-     Answers up to 1000 addresses in one call. Each distinct string in `ips`
-    is one lookup: it costs exactly what `GET /{ip}` costs for that address
-    and comes back with exactly the fields that call would carry for your
-    plan. Exact duplicates collapse to one entry and one lookup.
+     Looks up as many as 1,000 addresses in one call, for a month of
+    sign-ups or a log you are reading back. Each address counts as one
+    lookup and gets the answer `GET /{ip}` would give it. One that is
+    listed twice is looked up, and counted, once.
 
-    Both maps in the answer are keyed by the string you sent, so nothing has
-    to be lined up by position; the `ip` inside each result is the
-    normalized form. An address that could not be answered sits in `errors`
-    with the status and message the single lookup would have given, and
-    never disturbs the others: a string that is not an address is a `400`
-    there. A quota or overage cap reached part way through refuses each
-    remaining entry, a `429` in `errors`, as the single lookup would.
+    The answers are in `results` and the failures in `errors`, both keyed
+    by the address as you wrote it, so one bad line never spoils the rest.
+    Read `errors` as well: when the quota runs out part way, the call
+    still says `200`, and each address it no longer covered is a `429` in
+    there. A `429` for the whole call is the rate limit, and always has
+    `Retry-After`.
 
-    The call itself fails only for the reasons below, and a `429` on the
-    call always carries `Retry-After`: the batch is admitted or refused
-    whole by the rate limit, never per entry.
-
-    A batch needs a paid plan: a key on the free plan is refused with `402`,
-    unless the batch names one address,
-    which is answered as `GET /{ip}` would answer it, under the same rate
-    limit. The free plan looks up one address at a time.
+    A batch needs a paid plan. On the free plan it is refused with a
+    `402`, unless it holds a single address, which is answered like any
+    lookup.
 
     Args:
-        body (BatchLookupRequest):
+        body (BatchLookupRequest): The addresses to look up and, if you have them, the `User-
+            Agent` headers that came with them.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -189,30 +179,25 @@ async def asyncio_detailed(
 ) -> Response[BatchLookupResponse | LookupError_]:
     """Batch
 
-     Answers up to 1000 addresses in one call. Each distinct string in `ips`
-    is one lookup: it costs exactly what `GET /{ip}` costs for that address
-    and comes back with exactly the fields that call would carry for your
-    plan. Exact duplicates collapse to one entry and one lookup.
+     Looks up as many as 1,000 addresses in one call, for a month of
+    sign-ups or a log you are reading back. Each address counts as one
+    lookup and gets the answer `GET /{ip}` would give it. One that is
+    listed twice is looked up, and counted, once.
 
-    Both maps in the answer are keyed by the string you sent, so nothing has
-    to be lined up by position; the `ip` inside each result is the
-    normalized form. An address that could not be answered sits in `errors`
-    with the status and message the single lookup would have given, and
-    never disturbs the others: a string that is not an address is a `400`
-    there. A quota or overage cap reached part way through refuses each
-    remaining entry, a `429` in `errors`, as the single lookup would.
+    The answers are in `results` and the failures in `errors`, both keyed
+    by the address as you wrote it, so one bad line never spoils the rest.
+    Read `errors` as well: when the quota runs out part way, the call
+    still says `200`, and each address it no longer covered is a `429` in
+    there. A `429` for the whole call is the rate limit, and always has
+    `Retry-After`.
 
-    The call itself fails only for the reasons below, and a `429` on the
-    call always carries `Retry-After`: the batch is admitted or refused
-    whole by the rate limit, never per entry.
-
-    A batch needs a paid plan: a key on the free plan is refused with `402`,
-    unless the batch names one address,
-    which is answered as `GET /{ip}` would answer it, under the same rate
-    limit. The free plan looks up one address at a time.
+    A batch needs a paid plan. On the free plan it is refused with a
+    `402`, unless it holds a single address, which is answered like any
+    lookup.
 
     Args:
-        body (BatchLookupRequest):
+        body (BatchLookupRequest): The addresses to look up and, if you have them, the `User-
+            Agent` headers that came with them.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -238,30 +223,25 @@ async def asyncio(
 ) -> BatchLookupResponse | LookupError_ | None:
     """Batch
 
-     Answers up to 1000 addresses in one call. Each distinct string in `ips`
-    is one lookup: it costs exactly what `GET /{ip}` costs for that address
-    and comes back with exactly the fields that call would carry for your
-    plan. Exact duplicates collapse to one entry and one lookup.
+     Looks up as many as 1,000 addresses in one call, for a month of
+    sign-ups or a log you are reading back. Each address counts as one
+    lookup and gets the answer `GET /{ip}` would give it. One that is
+    listed twice is looked up, and counted, once.
 
-    Both maps in the answer are keyed by the string you sent, so nothing has
-    to be lined up by position; the `ip` inside each result is the
-    normalized form. An address that could not be answered sits in `errors`
-    with the status and message the single lookup would have given, and
-    never disturbs the others: a string that is not an address is a `400`
-    there. A quota or overage cap reached part way through refuses each
-    remaining entry, a `429` in `errors`, as the single lookup would.
+    The answers are in `results` and the failures in `errors`, both keyed
+    by the address as you wrote it, so one bad line never spoils the rest.
+    Read `errors` as well: when the quota runs out part way, the call
+    still says `200`, and each address it no longer covered is a `429` in
+    there. A `429` for the whole call is the rate limit, and always has
+    `Retry-After`.
 
-    The call itself fails only for the reasons below, and a `429` on the
-    call always carries `Retry-After`: the batch is admitted or refused
-    whole by the rate limit, never per entry.
-
-    A batch needs a paid plan: a key on the free plan is refused with `402`,
-    unless the batch names one address,
-    which is answered as `GET /{ip}` would answer it, under the same rate
-    limit. The free plan looks up one address at a time.
+    A batch needs a paid plan. On the free plan it is refused with a
+    `402`, unless it holds a single address, which is answered like any
+    lookup.
 
     Args:
-        body (BatchLookupRequest):
+        body (BatchLookupRequest): The addresses to look up and, if you have them, the `User-
+            Agent` headers that came with them.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

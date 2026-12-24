@@ -15,11 +15,12 @@ T = TypeVar("T", bound="AccountOrg")
 
 @_attrs_define
 class AccountOrg:
-    """
+    """An organization.
+
     Attributes:
-        id (UUID):
-        name (str | Unset):
-        created (datetime.datetime | None | Unset):
+        id (UUID): The organization's ID.
+        name (str | Unset): The organization's name, as the console shows it.
+        created (datetime.datetime | None | Unset): When the organization was made, or null when that isn't known.
     """
 
     id: UUID

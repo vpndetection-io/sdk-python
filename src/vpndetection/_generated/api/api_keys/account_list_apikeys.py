@@ -61,15 +61,10 @@ def sync_detailed(
 ) -> Response[AccountRc | ApikeyList]:
     """List
 
-     Each key's metadata. A list never carries a secret, here or in the
-    console: `reveal` reads one.
-
-    `retrievable` says whether the secret could still be read back at all.
-    A key issued before this product stored secrets recoverably was never
-    kept, so `reveal` will refuse it permanently; rotating produces one
-    that can be read.
-
-    Needs the `apikeys.read` scope.
+     Your organization's API keys, described and never shown: `reveal` reads one. The list is whole,
+    newest first, with the revoked ones in it. `retrievable` is `false` for a revoked key and for one
+    made before secrets were kept. Rotating a key of the second kind gives it a secret you can read.
+    Takes the `apikeys.read` scope, which only an app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -94,15 +89,10 @@ def sync(
 ) -> AccountRc | ApikeyList | None:
     """List
 
-     Each key's metadata. A list never carries a secret, here or in the
-    console: `reveal` reads one.
-
-    `retrievable` says whether the secret could still be read back at all.
-    A key issued before this product stored secrets recoverably was never
-    kept, so `reveal` will refuse it permanently; rotating produces one
-    that can be read.
-
-    Needs the `apikeys.read` scope.
+     Your organization's API keys, described and never shown: `reveal` reads one. The list is whole,
+    newest first, with the revoked ones in it. `retrievable` is `false` for a revoked key and for one
+    made before secrets were kept. Rotating a key of the second kind gives it a secret you can read.
+    Takes the `apikeys.read` scope, which only an app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -123,15 +113,10 @@ async def asyncio_detailed(
 ) -> Response[AccountRc | ApikeyList]:
     """List
 
-     Each key's metadata. A list never carries a secret, here or in the
-    console: `reveal` reads one.
-
-    `retrievable` says whether the secret could still be read back at all.
-    A key issued before this product stored secrets recoverably was never
-    kept, so `reveal` will refuse it permanently; rotating produces one
-    that can be read.
-
-    Needs the `apikeys.read` scope.
+     Your organization's API keys, described and never shown: `reveal` reads one. The list is whole,
+    newest first, with the revoked ones in it. `retrievable` is `false` for a revoked key and for one
+    made before secrets were kept. Rotating a key of the second kind gives it a secret you can read.
+    Takes the `apikeys.read` scope, which only an app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -154,15 +139,10 @@ async def asyncio(
 ) -> AccountRc | ApikeyList | None:
     """List
 
-     Each key's metadata. A list never carries a secret, here or in the
-    console: `reveal` reads one.
-
-    `retrievable` says whether the secret could still be read back at all.
-    A key issued before this product stored secrets recoverably was never
-    kept, so `reveal` will refuse it permanently; rotating produces one
-    that can be read.
-
-    Needs the `apikeys.read` scope.
+     Your organization's API keys, described and never shown: `reveal` reads one. The list is whole,
+    newest first, with the revoked ones in it. `retrievable` is `false` for a revoked key and for one
+    made before secrets were kept. Rotating a key of the second kind gives it a secret you can read.
+    Takes the `apikeys.read` scope, which only an app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

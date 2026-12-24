@@ -92,11 +92,18 @@ def sync_detailed(
 ) -> Response[LookupError_ | LookupResponse]:
     """Lookup
 
-     Answers what is known about a single IPv4 or IPv6 address. Which fields
-    come back is decided by the presented key: on the free plan `ip`,
-    `is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-    `location` and `asn`, on a paid plan its field tier's fields, each
-    until its organization's quota is used.
+     Says what an IP address hides behind: a VPN, Tor, a proxy, a privacy
+    relay, a server, or nothing. What to do about it is up to you, and it
+    changes with the moment: the same VPN is nothing on a public page and
+    a reason to ask for an email code at a sign-up.
+
+    Read `is_relay` first, then `is_tor` and `is_vpn`, then the proxy
+    flags, and `is_hosting` last. Many relay addresses look like a
+    server's as well, so a rule on servers that comes first refuses iPhone
+    users.
+
+    Your plan decides which fields come back. An answer takes one lookup
+    from your organization's quota, and an error takes none.
 
     Args:
         ip (str):
@@ -130,11 +137,18 @@ def sync(
 ) -> LookupError_ | LookupResponse | None:
     """Lookup
 
-     Answers what is known about a single IPv4 or IPv6 address. Which fields
-    come back is decided by the presented key: on the free plan `ip`,
-    `is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-    `location` and `asn`, on a paid plan its field tier's fields, each
-    until its organization's quota is used.
+     Says what an IP address hides behind: a VPN, Tor, a proxy, a privacy
+    relay, a server, or nothing. What to do about it is up to you, and it
+    changes with the moment: the same VPN is nothing on a public page and
+    a reason to ask for an email code at a sign-up.
+
+    Read `is_relay` first, then `is_tor` and `is_vpn`, then the proxy
+    flags, and `is_hosting` last. Many relay addresses look like a
+    server's as well, so a rule on servers that comes first refuses iPhone
+    users.
+
+    Your plan decides which fields come back. An answer takes one lookup
+    from your organization's quota, and an error takes none.
 
     Args:
         ip (str):
@@ -163,11 +177,18 @@ async def asyncio_detailed(
 ) -> Response[LookupError_ | LookupResponse]:
     """Lookup
 
-     Answers what is known about a single IPv4 or IPv6 address. Which fields
-    come back is decided by the presented key: on the free plan `ip`,
-    `is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-    `location` and `asn`, on a paid plan its field tier's fields, each
-    until its organization's quota is used.
+     Says what an IP address hides behind: a VPN, Tor, a proxy, a privacy
+    relay, a server, or nothing. What to do about it is up to you, and it
+    changes with the moment: the same VPN is nothing on a public page and
+    a reason to ask for an email code at a sign-up.
+
+    Read `is_relay` first, then `is_tor` and `is_vpn`, then the proxy
+    flags, and `is_hosting` last. Many relay addresses look like a
+    server's as well, so a rule on servers that comes first refuses iPhone
+    users.
+
+    Your plan decides which fields come back. An answer takes one lookup
+    from your organization's quota, and an error takes none.
 
     Args:
         ip (str):
@@ -199,11 +220,18 @@ async def asyncio(
 ) -> LookupError_ | LookupResponse | None:
     """Lookup
 
-     Answers what is known about a single IPv4 or IPv6 address. Which fields
-    come back is decided by the presented key: on the free plan `ip`,
-    `is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-    `location` and `asn`, on a paid plan its field tier's fields, each
-    until its organization's quota is used.
+     Says what an IP address hides behind: a VPN, Tor, a proxy, a privacy
+    relay, a server, or nothing. What to do about it is up to you, and it
+    changes with the moment: the same VPN is nothing on a public page and
+    a reason to ask for an email code at a sign-up.
+
+    Read `is_relay` first, then `is_tor` and `is_vpn`, then the proxy
+    flags, and `is_hosting` last. Many relay addresses look like a
+    server's as well, so a rule on servers that comes first refuses iPhone
+    users.
+
+    Your plan decides which fields come back. An answer takes one lookup
+    from your organization's quota, and an error takes none.
 
     Args:
         ip (str):

@@ -13,11 +13,12 @@ T = TypeVar("T", bound="DatabaseMetadataColumn")
 
 @_attrs_define
 class DatabaseMetadataColumn:
-    """
+    """One column of the file.
+
     Attributes:
-        name (str):
-        type_ (str):
-        description (str | Unset):
+        name (str): The column's name, as in the CSV's header or the MMDB's records.
+        type_ (str): What the column holds, such as `ipaddress`, `string`, `integer`, `date` or `boolean`.
+        description (str | Unset): What the column means.
     """
 
     name: str

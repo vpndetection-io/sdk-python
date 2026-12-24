@@ -21,18 +21,19 @@ T = TypeVar("T", bound="DatabaseMetadata")
 
 @_attrs_define
 class DatabaseMetadata:
-    """
+    """What is in the build you would download now.
+
     Attributes:
-        id (str):
-        updated (datetime.date):
-        entries (int): Row count in the current build
-        schema (DatabaseMetadataSchema): Columns, keyed by format
-        update_freq (str | Unset): How often a new build is published
-        sample (DatabaseMetadataSample | Unset): A few real rows, keyed by format
-        size (DatabaseMetadataSize | Unset): Bytes per format
-        sample_size (DatabaseMetadataSampleSize | Unset): Bytes per format of the evaluation sample, where one is
-            published
-        sample_entries (int | Unset): Row count in the evaluation sample
+        id (str): The database's ID.
+        updated (datetime.date): The day the build was made.
+        entries (int): How many rows the build has.
+        schema (DatabaseMetadataSchema): The columns of each format, keyed by `csvgz` and `mmdb`.
+        update_freq (str | Unset): How often a new build comes out, such as `daily`.
+        sample (DatabaseMetadataSample | Unset): A few real rows of each format, keyed by `csvgz` and `mmdb`.
+        size (DatabaseMetadataSize | Unset): The size of each format's file in bytes, keyed by `csvgz` and `mmdb`.
+        sample_size (DatabaseMetadataSampleSize | Unset): The size of each file of the free sample in bytes, keyed by
+            `csvgz` and `mmdb`, for a database that has one.
+        sample_entries (int | Unset): How many rows the free sample has.
     """
 
     id: str

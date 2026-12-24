@@ -77,8 +77,10 @@ def sync_detailed(
 ) -> Response[Error | ListDownloadsResponse200]:
     """History
 
-     Recent download attempts for this organization, newest first. Refusals are listed too, so a failed
-    transfer can be accounted for.
+     What your organization has fetched lately, newest first, refusals included. When a firewall stopped
+    pulling its list or a license ran out, this is where it shows. Downloads from the console are in it
+    too, and files we delivered to your storage. A request whose key was refused isn't, since nobody
+    knows whose it was.
 
     Args:
         limit (int | Unset):  Default: 50.
@@ -109,8 +111,10 @@ def sync(
 ) -> Error | ListDownloadsResponse200 | None:
     """History
 
-     Recent download attempts for this organization, newest first. Refusals are listed too, so a failed
-    transfer can be accounted for.
+     What your organization has fetched lately, newest first, refusals included. When a firewall stopped
+    pulling its list or a license ran out, this is where it shows. Downloads from the console are in it
+    too, and files we delivered to your storage. A request whose key was refused isn't, since nobody
+    knows whose it was.
 
     Args:
         limit (int | Unset):  Default: 50.
@@ -136,8 +140,10 @@ async def asyncio_detailed(
 ) -> Response[Error | ListDownloadsResponse200]:
     """History
 
-     Recent download attempts for this organization, newest first. Refusals are listed too, so a failed
-    transfer can be accounted for.
+     What your organization has fetched lately, newest first, refusals included. When a firewall stopped
+    pulling its list or a license ran out, this is where it shows. Downloads from the console are in it
+    too, and files we delivered to your storage. A request whose key was refused isn't, since nobody
+    knows whose it was.
 
     Args:
         limit (int | Unset):  Default: 50.
@@ -166,8 +172,10 @@ async def asyncio(
 ) -> Error | ListDownloadsResponse200 | None:
     """History
 
-     Recent download attempts for this organization, newest first. Refusals are listed too, so a failed
-    transfer can be accounted for.
+     What your organization has fetched lately, newest first, refusals included. When a firewall stopped
+    pulling its list or a license ran out, this is where it shows. Downloads from the console are in it
+    too, and files we delivered to your storage. A request whose key was refused isn't, since nobody
+    knows whose it was.
 
     Args:
         limit (int | Unset):  Default: 50.

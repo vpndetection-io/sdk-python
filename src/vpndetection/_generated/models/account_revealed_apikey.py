@@ -11,10 +11,11 @@ T = TypeVar("T", bound="AccountRevealedApikey")
 
 @_attrs_define
 class AccountRevealedApikey:
-    """
+    """A key's secret, read back.
+
     Attributes:
-        rc (str):
-        key (str): The secret.
+        rc (str): `SUCCESS`, or a code for what went wrong.
+        key (str): The secret, to be kept like a password.
     """
 
     rc: str

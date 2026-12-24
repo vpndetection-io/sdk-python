@@ -66,8 +66,14 @@ def sync_detailed(
 ) -> Response[Entitlement | EntitlementError]:
     """Plan and usage
 
-     Answers what the presented key is, what plan is behind it, and what has
-    been spent against that plan's quota in its current window.
+     Says which plan is behind your key, and how much of your
+    organization's quota is used. `usage.requests` is how many lookups
+    have counted so far, `usage.hard_limit` is the count they stop at, and
+    at `usage.window_end` the count starts again. Ask before a large
+    batch.
+
+    Asking uses none of the quota, and any key of your organization will
+    do, whatever its permissions.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -92,8 +98,14 @@ def sync(
 ) -> Entitlement | EntitlementError | None:
     """Plan and usage
 
-     Answers what the presented key is, what plan is behind it, and what has
-    been spent against that plan's quota in its current window.
+     Says which plan is behind your key, and how much of your
+    organization's quota is used. `usage.requests` is how many lookups
+    have counted so far, `usage.hard_limit` is the count they stop at, and
+    at `usage.window_end` the count starts again. Ask before a large
+    batch.
+
+    Asking uses none of the quota, and any key of your organization will
+    do, whatever its permissions.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -114,8 +126,14 @@ async def asyncio_detailed(
 ) -> Response[Entitlement | EntitlementError]:
     """Plan and usage
 
-     Answers what the presented key is, what plan is behind it, and what has
-    been spent against that plan's quota in its current window.
+     Says which plan is behind your key, and how much of your
+    organization's quota is used. `usage.requests` is how many lookups
+    have counted so far, `usage.hard_limit` is the count they stop at, and
+    at `usage.window_end` the count starts again. Ask before a large
+    batch.
+
+    Asking uses none of the quota, and any key of your organization will
+    do, whatever its permissions.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -138,8 +156,14 @@ async def asyncio(
 ) -> Entitlement | EntitlementError | None:
     """Plan and usage
 
-     Answers what the presented key is, what plan is behind it, and what has
-    been spent against that plan's quota in its current window.
+     Says which plan is behind your key, and how much of your
+    organization's quota is used. `usage.requests` is how many lookups
+    have counted so far, `usage.hard_limit` is the count they stop at, and
+    at `usage.window_end` the count starts again. Ask before a large
+    batch.
+
+    Asking uses none of the quota, and any key of your organization will
+    do, whatever its permissions.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

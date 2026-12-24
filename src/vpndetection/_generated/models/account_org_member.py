@@ -15,15 +15,16 @@ T = TypeVar("T", bound="AccountOrgMember")
 
 @_attrs_define
 class AccountOrgMember:
-    """
+    """One person's place in an organization.
+
     Attributes:
-        member_id (UUID): The membership itself, distinct from the person's account.
-        user_id (UUID): The member's account.
-        roles (list[str]): The member's roles in this organization.
-        created (datetime.datetime): When they joined the organization.
-        fullname (None | str | Unset):
-        email (None | str | Unset): The member's primary address.
-        is_owner (bool | Unset): Whether they own the organization.
+        member_id (UUID): The ID of this membership. The same person has another one in each organization they are in.
+        user_id (UUID): The ID of the person's account, the same in every organization.
+        roles (list[str]): The member's roles in this organization, such as `admin` or `member`.
+        created (datetime.datetime): When the member joined.
+        fullname (None | str | Unset): The member's name, or null when they gave none.
+        email (None | str | Unset): The member's primary email address, or null when there is none.
+        is_owner (bool | Unset): Whether the member owns the organization.
     """
 
     member_id: UUID

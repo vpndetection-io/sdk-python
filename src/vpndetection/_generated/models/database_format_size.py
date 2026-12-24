@@ -13,13 +13,13 @@ T = TypeVar("T", bound="DatabaseFormatSize")
 
 @_attrs_define
 class DatabaseFormatSize:
-    """
+    """One format of a database, and how big its file is.
+
     Attributes:
-        format_ (DatabaseFormat): A file format a database version is published in.
-        bytes_ (int | None): Size of the published file, or null when it has not been published
-            yet. int64 because it is not hypothetical: resproxy_ip_14d's MMDB is
-            4.58 GB, so a 32-bit field cannot carry the catalog and `list`
-            throws for every caller rather than for that one entry.
+        format_ (DatabaseFormat): `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader can look an address up
+            in, without loading the whole of it.
+        bytes_ (int | None): The size of the file in bytes, or null while no build of it is out. It needs a 64-bit
+            number, since a file can grow past what 32 bits hold.
     """
 
     format_: DatabaseFormat

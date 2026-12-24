@@ -13,22 +13,17 @@ T = TypeVar("T", bound="EntitlementPlan")
 
 @_attrs_define
 class EntitlementPlan:
-    """
+    """The plan your organization is on.
+
     Attributes:
-        key (str): The plan the organization is on, as an identifier that is never
-            renamed or reused: `free` for the free plan, or a paid plan's key.
-            Compare against it and show `name`. A paid plan is a key per
-            quota, every quota's key carrying its plan's `name`.
-             Example: starter_4.
-        name (str): The plan's name, as the site and console show it: `Free` for
-            the free plan. Show this rather than a name built from `key`: a
-            plan's name can change, and its key never does.
-             Example: Starter.
-        tier (EntitlementPlanTier): The field tier, which decides how much of a lookup answer comes
-            back; `free` is the free plan's. This list never gains a value: a
-            new plan reports one of these. What each tier includes is documented
-            on the lookup endpoint rather than repeated here, so there is one
-            place it can be wrong.
+        key (str): The plan's own ID, and `free` for the free plan. It never changes and is never used again for another
+            plan, so this is the one to compare in code. A plan that is sold at several quotas has a key for each, under one
+            `name`. Example: starter_4.
+        name (str): The plan's name, as the site and the console write it, to show to people. It can change, where `key`
+            never does. Example: Starter.
+        tier (EntitlementPlanTier): Which fields your lookups are answered with. These four are all there will be, so a
+            plan that comes out later has one of them. Every field by plan: https://docs.vpndetection.io/api#what-each-plan-
+            answers
     """
 
     key: str

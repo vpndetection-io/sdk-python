@@ -18,13 +18,15 @@ T = TypeVar("T", bound="DatabaseVersion")
 
 @_attrs_define
 class DatabaseVersion:
-    """
+    """One version of a database, which is the thing you download.
+
     Attributes:
-        id (str): The versioned database ID, e.g. `vpn_ip_v1`. Pass this to download. Example: vpn_ip_v1.
-        version (int):  Example: 1.
-        formats (list[DatabaseFormatSize]):
-        summary (str | Unset):
-        sample_formats (list[DatabaseFormat] | Unset): The formats an evaluation sample is published in, if any.
+        id (str): The ID to ask for it by, in a download, its metadata or its checksums. Example: vpn_ip_v1.
+        version (int): The version's number within its family. Example: 1.
+        formats (list[DatabaseFormatSize]): The formats it is built in, each with the size of its file.
+        summary (str | Unset): What this version holds, in a sentence.
+        sample_formats (list[DatabaseFormat] | Unset): The formats its free sample comes in, which the console has.
+            Empty when there is no sample.
     """
 
     id: str

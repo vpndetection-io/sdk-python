@@ -13,11 +13,14 @@ T = TypeVar("T", bound="AccountCreateApikeyRequest")
 
 @_attrs_define
 class AccountCreateApikeyRequest:
-    """
+    """What to call a new key, and what it may do.
+
     Attributes:
-        name (str): A label you will recognize later. Shown wherever the key is listed.
-        allowed_scopes (list[str] | Unset): What the new key may do. Omit for a key that carries no named scope, which
-            is the safe default.
+        name (str): What to call the key, such as the service that will send it. You see this name wherever the key is
+            listed.
+        allowed_scopes (list[str] | Unset): What the key may do: `ip.lookup` to look addresses up, `db.download` to
+            download databases. Leave it out and the key can do neither, until somebody gives it a permission in the
+            console. A name we don't know isn't refused, so a misspelled one goes in as it is and allows nothing.
     """
 
     name: str

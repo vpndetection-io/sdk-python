@@ -67,28 +67,28 @@ def sync_detailed(
 ) -> Response[ClientRegistration | OauthError]:
     """Register
 
-     RFC 7591 dynamic client registration, for a client that cannot use a
-    Client ID Metadata Document. Post your client's metadata as JSON, then
-    use the `client_id` in the answer at `/oauth/authorize` and
-    `/oauth/token`. Nothing is kept until a person approves your client, so
-    registering again costs nothing and leaves nothing to clean up.
+     Registers an app that can't publish its metadata at a URL of its own
+    (RFC 7591). Post the metadata as JSON and use the `client_id` you get at
+    `/oauth/authorize` and `/oauth/token`. Nothing is kept until a person
+    approves the app, so registering twice does no harm.
 
-    Each redirect URI must be https on a public host name, or http on a
-    loopback address (`127.0.0.1`, `[::1]`, `localhost`), which then
-    matches on any port. A custom URI scheme is refused: use a loopback
-    redirect instead. So is a host on one of our own domains.
+    A redirect address is `https` on a public host, or `http` on
+    `127.0.0.1`, `[::1]` or `localhost`, where any port matches. A custom
+    scheme is refused, and so is a host on one of our domains.
 
-    `client_name` is shown to the person as your client's own claim, with
-    where its redirect goes beside it. A name that renders blank, or mixes
-    Latin letters with Cyrillic or Greek ones, is shown as an unnamed
-    application.
+    The person reads `client_name` as your own claim, beside the host you
+    redirect to. One that is blank, has our name in it, or mixes Latin
+    letters with Cyrillic or Greek, is shown as an unnamed application.
 
-    The client is public whatever you ask for: `token_endpoint_auth_method`
-    comes back `none`, there is no client secret, and every authorization
-    proves itself with PKCE. It may be granted `apikeys.use` at most.
+    There is no client secret, whatever you ask for:
+    `token_endpoint_auth_method` comes back `none`, and PKCE proves each
+    sign-in. The most an app can be granted is `apikeys.use`: our MCP server
+    looks addresses up with the key the person picked, and the app never
+    sees that key.
 
     Args:
-        body (ClientRegistrationRequest):
+        body (ClientRegistrationRequest): An app's metadata, as RFC 7591 names it. Anything that
+            isn't listed here is ignored.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -116,28 +116,28 @@ def sync(
 ) -> ClientRegistration | OauthError | None:
     """Register
 
-     RFC 7591 dynamic client registration, for a client that cannot use a
-    Client ID Metadata Document. Post your client's metadata as JSON, then
-    use the `client_id` in the answer at `/oauth/authorize` and
-    `/oauth/token`. Nothing is kept until a person approves your client, so
-    registering again costs nothing and leaves nothing to clean up.
+     Registers an app that can't publish its metadata at a URL of its own
+    (RFC 7591). Post the metadata as JSON and use the `client_id` you get at
+    `/oauth/authorize` and `/oauth/token`. Nothing is kept until a person
+    approves the app, so registering twice does no harm.
 
-    Each redirect URI must be https on a public host name, or http on a
-    loopback address (`127.0.0.1`, `[::1]`, `localhost`), which then
-    matches on any port. A custom URI scheme is refused: use a loopback
-    redirect instead. So is a host on one of our own domains.
+    A redirect address is `https` on a public host, or `http` on
+    `127.0.0.1`, `[::1]` or `localhost`, where any port matches. A custom
+    scheme is refused, and so is a host on one of our domains.
 
-    `client_name` is shown to the person as your client's own claim, with
-    where its redirect goes beside it. A name that renders blank, or mixes
-    Latin letters with Cyrillic or Greek ones, is shown as an unnamed
-    application.
+    The person reads `client_name` as your own claim, beside the host you
+    redirect to. One that is blank, has our name in it, or mixes Latin
+    letters with Cyrillic or Greek, is shown as an unnamed application.
 
-    The client is public whatever you ask for: `token_endpoint_auth_method`
-    comes back `none`, there is no client secret, and every authorization
-    proves itself with PKCE. It may be granted `apikeys.use` at most.
+    There is no client secret, whatever you ask for:
+    `token_endpoint_auth_method` comes back `none`, and PKCE proves each
+    sign-in. The most an app can be granted is `apikeys.use`: our MCP server
+    looks addresses up with the key the person picked, and the app never
+    sees that key.
 
     Args:
-        body (ClientRegistrationRequest):
+        body (ClientRegistrationRequest): An app's metadata, as RFC 7591 names it. Anything that
+            isn't listed here is ignored.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -160,28 +160,28 @@ async def asyncio_detailed(
 ) -> Response[ClientRegistration | OauthError]:
     """Register
 
-     RFC 7591 dynamic client registration, for a client that cannot use a
-    Client ID Metadata Document. Post your client's metadata as JSON, then
-    use the `client_id` in the answer at `/oauth/authorize` and
-    `/oauth/token`. Nothing is kept until a person approves your client, so
-    registering again costs nothing and leaves nothing to clean up.
+     Registers an app that can't publish its metadata at a URL of its own
+    (RFC 7591). Post the metadata as JSON and use the `client_id` you get at
+    `/oauth/authorize` and `/oauth/token`. Nothing is kept until a person
+    approves the app, so registering twice does no harm.
 
-    Each redirect URI must be https on a public host name, or http on a
-    loopback address (`127.0.0.1`, `[::1]`, `localhost`), which then
-    matches on any port. A custom URI scheme is refused: use a loopback
-    redirect instead. So is a host on one of our own domains.
+    A redirect address is `https` on a public host, or `http` on
+    `127.0.0.1`, `[::1]` or `localhost`, where any port matches. A custom
+    scheme is refused, and so is a host on one of our domains.
 
-    `client_name` is shown to the person as your client's own claim, with
-    where its redirect goes beside it. A name that renders blank, or mixes
-    Latin letters with Cyrillic or Greek ones, is shown as an unnamed
-    application.
+    The person reads `client_name` as your own claim, beside the host you
+    redirect to. One that is blank, has our name in it, or mixes Latin
+    letters with Cyrillic or Greek, is shown as an unnamed application.
 
-    The client is public whatever you ask for: `token_endpoint_auth_method`
-    comes back `none`, there is no client secret, and every authorization
-    proves itself with PKCE. It may be granted `apikeys.use` at most.
+    There is no client secret, whatever you ask for:
+    `token_endpoint_auth_method` comes back `none`, and PKCE proves each
+    sign-in. The most an app can be granted is `apikeys.use`: our MCP server
+    looks addresses up with the key the person picked, and the app never
+    sees that key.
 
     Args:
-        body (ClientRegistrationRequest):
+        body (ClientRegistrationRequest): An app's metadata, as RFC 7591 names it. Anything that
+            isn't listed here is ignored.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -207,28 +207,28 @@ async def asyncio(
 ) -> ClientRegistration | OauthError | None:
     """Register
 
-     RFC 7591 dynamic client registration, for a client that cannot use a
-    Client ID Metadata Document. Post your client's metadata as JSON, then
-    use the `client_id` in the answer at `/oauth/authorize` and
-    `/oauth/token`. Nothing is kept until a person approves your client, so
-    registering again costs nothing and leaves nothing to clean up.
+     Registers an app that can't publish its metadata at a URL of its own
+    (RFC 7591). Post the metadata as JSON and use the `client_id` you get at
+    `/oauth/authorize` and `/oauth/token`. Nothing is kept until a person
+    approves the app, so registering twice does no harm.
 
-    Each redirect URI must be https on a public host name, or http on a
-    loopback address (`127.0.0.1`, `[::1]`, `localhost`), which then
-    matches on any port. A custom URI scheme is refused: use a loopback
-    redirect instead. So is a host on one of our own domains.
+    A redirect address is `https` on a public host, or `http` on
+    `127.0.0.1`, `[::1]` or `localhost`, where any port matches. A custom
+    scheme is refused, and so is a host on one of our domains.
 
-    `client_name` is shown to the person as your client's own claim, with
-    where its redirect goes beside it. A name that renders blank, or mixes
-    Latin letters with Cyrillic or Greek ones, is shown as an unnamed
-    application.
+    The person reads `client_name` as your own claim, beside the host you
+    redirect to. One that is blank, has our name in it, or mixes Latin
+    letters with Cyrillic or Greek, is shown as an unnamed application.
 
-    The client is public whatever you ask for: `token_endpoint_auth_method`
-    comes back `none`, there is no client secret, and every authorization
-    proves itself with PKCE. It may be granted `apikeys.use` at most.
+    There is no client secret, whatever you ask for:
+    `token_endpoint_auth_method` comes back `none`, and PKCE proves each
+    sign-in. The most an app can be granted is `apikeys.use`: our MCP server
+    looks addresses up with the key the person picked, and the app never
+    sees that key.
 
     Args:
-        body (ClientRegistrationRequest):
+        body (ClientRegistrationRequest): An app's metadata, as RFC 7591 names it. Anything that
+            isn't listed here is ignored.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

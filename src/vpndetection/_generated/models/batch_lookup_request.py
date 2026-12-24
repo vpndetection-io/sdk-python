@@ -17,16 +17,15 @@ T = TypeVar("T", bound="BatchLookupRequest")
 
 @_attrs_define
 class BatchLookupRequest:
-    """
+    """The addresses to look up and, if you have them, the `User-Agent` headers that came with them.
+
     Attributes:
-        ips (list[str]): The addresses to classify, 1 to 1000 per call, counted before
-            duplicates collapse. Each distinct string is one lookup.
-             Example: ['1.1.1.1', '2606:4700:4700::1111'].
-        user_agents (BatchLookupRequestUserAgents | Unset): Each address's `User-Agent`, keyed by the string it is sent
-            as in
-            `ips`. From the scale tier, that address's answer then carries
-            `user_agent`, as a single lookup's does. Never kept.
-             Example: {'66.249.66.1': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'}.
+        ips (list[str]): The addresses, 1 to 1,000 of them, repeats included. Each different one is a lookup. Example:
+            ['1.1.1.1', '2606:4700:4700::1111'].
+        user_agents (BatchLookupRequestUserAgents | Unset): The `User-Agent` header each visitor sent, keyed by the
+            address as you wrote it in `ips`. From the `scale` tier that address's answer judges it, in `user_agent`. It is
+            read for that one answer and never goes into our data. Example: {'66.249.66.1': 'Mozilla/5.0 (compatible;
+            Googlebot/2.1; +http://www.google.com/bot.html)'}.
     """
 
     ips: list[str]

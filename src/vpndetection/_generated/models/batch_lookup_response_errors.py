@@ -15,8 +15,8 @@ T = TypeVar("T", bound="BatchLookupResponseErrors")
 
 @_attrs_define
 class BatchLookupResponseErrors:
-    """One entry per input string that could not be classified, keyed the
-    same way. Empty when every entry was answered.
+    """The addresses that got no answer, keyed as you wrote them, each with the reason. `{}` when every address was
+    answered.
 
     """
 

@@ -15,20 +15,22 @@ T = TypeVar("T", bound="ApikeyDetail")
 
 @_attrs_define
 class ApikeyDetail:
-    """Key METADATA. Never the key itself.
+    """An API key without its secret.
 
     Attributes:
-        id (UUID):
-        name (str):
-        key_prefix (str): The leading, non-secret part, so a key is recognizable without storing it.
-        created (datetime.datetime):
-        expires (datetime.datetime | None | Unset):
-        last_used_at (datetime.datetime | None | Unset):
-        revoked_at (datetime.datetime | None | Unset):
-        allowed_cidrs (list[str] | Unset): Source-IP allowlist. EMPTY MEANS UNRESTRICTED, not deny-all.
-        allowed_scopes (list[str] | Unset):
-        retrievable (bool | Unset): Whether this key's secret can still be read back. False permanently for a key issued
-            before secrets were stored recoverably.
+        id (UUID): The key's ID, which rotating, revoking and revealing it take.
+        name (str): What your organization calls the key.
+        key_prefix (str): How the key begins, enough to recognize it in a config file and too little to use it.
+        created (datetime.datetime): When the key was made.
+        expires (datetime.datetime | None | Unset): When the key stops working by itself, or null when it never does.
+        last_used_at (datetime.datetime | None | Unset): When the key was last used, or null when it never was.
+        revoked_at (datetime.datetime | None | Unset): When the key was revoked, or null when it wasn't.
+        allowed_cidrs (list[str] | Unset): The addresses the key may be sent from, as CIDR blocks. An empty list means
+            anywhere, never nowhere, though your organization can have a list of its own on top.
+        allowed_scopes (list[str] | Unset): What the key may do: `ip.lookup` to look addresses up, `db.download` to
+            download databases. Without either it can do neither.
+        retrievable (bool | Unset): Whether `reveal` can read the secret back. `false` for a revoked key, and for one
+            made before secrets were kept.
     """
 
     id: UUID

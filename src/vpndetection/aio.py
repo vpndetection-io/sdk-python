@@ -139,9 +139,10 @@ class AsyncVPNDetection:
     """
 
     database: AsyncDatabaseApi
+    """The licensed dataset downloads, for keys that carry the `db.download` scope."""
 
     oauth: AsyncOauthApi
-    """The licensed dataset downloads, for keys that carry the `db.download` scope."""
+    """Signing a person in with OAuth, to hand a program on their machine one of their keys."""
 
     def __init__(
         self,
@@ -566,7 +567,9 @@ class AsyncVPNDetection:
 
 
 class AsyncDatabaseApi:
-    """The licensed dataset downloads. Access is granted by contract, not self-serve.
+    """The licensed dataset downloads. Access is granted by contract: every organization can
+    download Tor IP, Relay IP and Relay Provider from the start, and the others need a
+    license.
 
     `list` is a method here, which shadows the builtin for everything else in the class
     body, so the return annotations name `builtins.list` explicitly.
@@ -581,7 +584,8 @@ class AsyncDatabaseApi:
         self._owner = owner
 
     async def list(self, *, timeout: float | None = None) -> builtins.list[Database]:
-        """Every dataset your organization is licensed to download.
+        """Every database there is, with `standing` saying which your organization is licensed
+        to download.
 
         `timeout` bounds each attempt at this call alone, in place of the client's.
         """

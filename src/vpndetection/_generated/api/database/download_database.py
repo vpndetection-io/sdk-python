@@ -100,12 +100,18 @@ def sync_detailed(
 ) -> Response[Any | Error]:
     """Download
 
-     Redirects (`302`) to a time-limited link to the database file. The link only has to be valid when
-    the download starts, so a long one isn't cut off when it expires.
+     Sends you to the file: a `302` whose `Location` is a link to it, good
+    for a short time. Follow the link at once (`curl -L`) and keep the
+    file, never the link. A download that has started isn't cut off when
+    the link runs out.
+
+    For a file you fetch on a schedule, ask for its checksums first, and
+    skip a file you already have.
 
     Args:
         id (str):
-        format_ (DatabaseFormat): A file format a database version is published in.
+        format_ (DatabaseFormat): `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader
+            can look an address up in, without loading the whole of it.
         build (str | Unset):  Example: 20261105.0t53s5.
 
     Raises:
@@ -138,12 +144,18 @@ def sync(
 ) -> Any | Error | None:
     """Download
 
-     Redirects (`302`) to a time-limited link to the database file. The link only has to be valid when
-    the download starts, so a long one isn't cut off when it expires.
+     Sends you to the file: a `302` whose `Location` is a link to it, good
+    for a short time. Follow the link at once (`curl -L`) and keep the
+    file, never the link. A download that has started isn't cut off when
+    the link runs out.
+
+    For a file you fetch on a schedule, ask for its checksums first, and
+    skip a file you already have.
 
     Args:
         id (str):
-        format_ (DatabaseFormat): A file format a database version is published in.
+        format_ (DatabaseFormat): `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader
+            can look an address up in, without loading the whole of it.
         build (str | Unset):  Example: 20261105.0t53s5.
 
     Raises:
@@ -171,12 +183,18 @@ async def asyncio_detailed(
 ) -> Response[Any | Error]:
     """Download
 
-     Redirects (`302`) to a time-limited link to the database file. The link only has to be valid when
-    the download starts, so a long one isn't cut off when it expires.
+     Sends you to the file: a `302` whose `Location` is a link to it, good
+    for a short time. Follow the link at once (`curl -L`) and keep the
+    file, never the link. A download that has started isn't cut off when
+    the link runs out.
+
+    For a file you fetch on a schedule, ask for its checksums first, and
+    skip a file you already have.
 
     Args:
         id (str):
-        format_ (DatabaseFormat): A file format a database version is published in.
+        format_ (DatabaseFormat): `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader
+            can look an address up in, without loading the whole of it.
         build (str | Unset):  Example: 20261105.0t53s5.
 
     Raises:
@@ -207,12 +225,18 @@ async def asyncio(
 ) -> Any | Error | None:
     """Download
 
-     Redirects (`302`) to a time-limited link to the database file. The link only has to be valid when
-    the download starts, so a long one isn't cut off when it expires.
+     Sends you to the file: a `302` whose `Location` is a link to it, good
+    for a short time. Follow the link at once (`curl -L`) and keep the
+    file, never the link. A download that has started isn't cut off when
+    the link runs out.
+
+    For a file you fetch on a schedule, ask for its checksums first, and
+    skip a file you already have.
 
     Args:
         id (str):
-        format_ (DatabaseFormat): A file format a database version is published in.
+        format_ (DatabaseFormat): `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader
+            can look an address up in, without loading the whole of it.
         build (str | Unset):  Example: 20261105.0t53s5.
 
     Raises:

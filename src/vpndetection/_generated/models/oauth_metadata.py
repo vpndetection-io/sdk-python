@@ -13,25 +13,26 @@ T = TypeVar("T", bound="OauthMetadata")
 
 @_attrs_define
 class OauthMetadata:
-    """
+    """What this authorization server has to offer, under the names RFC 8414 gives it.
+
     Attributes:
-        issuer (str):
-        authorization_endpoint (str):
-        token_endpoint (str):
-        device_authorization_endpoint (str | Unset):
-        revocation_endpoint (str | Unset):
-        scopes_supported (list[str] | Unset):
-        response_types_supported (list[str] | Unset):
-        grant_types_supported (list[str] | Unset):
-        code_challenge_methods_supported (list[str] | Unset):
-        client_id_metadata_document_supported (bool | Unset): Any client may sign in with an https `client_id` serving
-            its own metadata.
-        registration_endpoint (str | Unset): RFC 7591 dynamic client registration, for a client that cannot serve its
-            own metadata.
-        token_endpoint_auth_methods_supported (list[str] | Unset): Always `none`. Every client is public and has no
+        issuer (str): This server's own address, and the `iss` to expect in its answers.
+        authorization_endpoint (str): Where to send a person's browser.
+        token_endpoint (str): Where to trade a code or a refresh token.
+        device_authorization_endpoint (str | Unset): Where a program that can't receive a redirect starts.
+        revocation_endpoint (str | Unset): Where to end a token.
+        scopes_supported (list[str] | Unset): Every scope a token can hold. An app that we didn't register gets
+            `apikeys.use` alone.
+        response_types_supported (list[str] | Unset): `code`, and nothing else.
+        grant_types_supported (list[str] | Unset): The grants the token endpoint takes.
+        code_challenge_methods_supported (list[str] | Unset): `S256`, and nothing else.
+        client_id_metadata_document_supported (bool | Unset): Whether an app can sign people in with no registration, by
+            using the `https` URL of its metadata as its `client_id`.
+        registration_endpoint (str | Unset): Where an app without a metadata URL of its own registers (RFC 7591).
+        token_endpoint_auth_methods_supported (list[str] | Unset): `none`, and nothing else: no app here has a client
             secret.
-        authorization_response_iss_parameter_supported (bool | Unset): RFC 9207. A redirect back from the authorization
-            endpoint carries `iss`.
+        authorization_response_iss_parameter_supported (bool | Unset): Whether the person's answer comes back with this
+            server's name in `iss` (RFC 9207), so that an app with several servers knows which one is talking.
         service_documentation (str | Unset):
     """
 

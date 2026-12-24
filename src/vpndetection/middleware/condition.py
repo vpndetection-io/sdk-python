@@ -36,6 +36,9 @@ __all__ = [
 #:     {"is_vpn": True, "vpn": {"provider": "nordvpn"}}
 #:     {"asn": {"type": "hosting"}}
 #:     {"is_dcproxy": True, "dcproxy": {"hits": {"gte": 5}}}
+#:
+#: Blocking on residential proxies or on hosting also turns away people using iCloud Private
+#: Relay, Apple's service for iPhone and Mac, since its addresses often read as both.
 BlockCondition = dict[str, Any]
 
 #: One condition, or a list (or tuple) of them meaning any one blocking is enough.

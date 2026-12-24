@@ -21,37 +21,34 @@ T = TypeVar("T", bound="Database")
 
 @_attrs_define
 class Database:
-    """One database FAMILY, with your organization's license beside it. A license covers
-    the family, while a download names a specific version, so the IDs you
-    pass to the download and checksum endpoints come from `versions`.
+    """A family of databases, and your organization's license for it. The license is for the whole family, while a download
+    asks for one version of it, by its `id` in `versions`.
 
         Attributes:
-            base (str): The database family, e.g. `vpn_ip`. What the license is held against. Example: vpn_ip.
-            name (str):  Example: VPN IP.
-            summary (str):
+            base (str): The family's ID. A license is held for this one, so it covers a new version of the family from the
+                day it comes out. Example: vpn_ip.
+            name (str): The family's name, as the docs and the console write it. Example: VPN IP.
+            summary (str): What the family holds, in a sentence.
             license_type (DatabaseLicenseTypeType1 | DatabaseLicenseTypeType2Type1 | DatabaseLicenseTypeType3Type1 | None):
-                What a license permits you to do with the data. Null for a family
-                you hold no license for, which is every one with standing
-                `unlicensed`.
-            starts (datetime.datetime | None):
-            expires (datetime.datetime | None): A hard stop. Null when the license has no end date, which is the normal case
-                for a rolling agreement, and when there is no license. A rolling license reports its turnover date in renews_at
-                instead.
-            renews_at (datetime.datetime | None): When a rolling license next renews. Null when the license has no defined
-                term, when expires sets a hard stop instead, and when there is no license.
-            notice_due_at (datetime.datetime | None): The last day notice of non-renewal can be given for the term ending at
-                renews_at. Null whenever renews_at is, and when the agreement records no notice period.
-            in_term (bool): False when the license has lapsed; downloads are refused.
-            standing (Standing): Where your license for a database family stands today. `licensed` is a
-                live grant, `expired` one whose term has ended, and `unlicensed` a
-                database published but never bought.
-            open_ (bool): An Open database: free under CC BY-SA 4.0 (credit VPNDetection,
-                https://vpndetection.io, and share what you build from it under the
-                same license). Every organization holds a `standard` license to it
-                from the start, which `standing` and `license_type` report like any
-                other.
-            versions (list[DatabaseVersion]): Every published version of this family. The `id` here is what the
-                download and checksum endpoints take.
+                What your agreement lets you do with the data: `evaluation` to try it out, `standard` to use it inside your
+                organization, and `redistribute` to pass it on in a product of your own. Null when you have no license.
+            starts (datetime.datetime | None): When the license starts, or null when you have none.
+            expires (datetime.datetime | None): When the license ends and downloads stop. Null when no end is set, as for an
+                agreement that renews itself (`renews_at` says when), and when you have none.
+            renews_at (datetime.datetime | None): When an agreement that renews itself starts its next term. Null when it
+                has no set term, when `expires` ends it instead, and when you have no license.
+            notice_due_at (datetime.datetime | None): The last day to tell us that you won't renew the term that ends at
+                `renews_at`. Null when `renews_at` is, and when your agreement asks for no notice.
+            in_term (bool): Whether you can download it now. `false` before the license starts, once it has ended, and when
+                you have none.
+            standing (Standing): How your organization stands with a database. `licensed`: download it. `expired`: its
+                license has ended, or starts on a day still to come, which `starts` says. `unlicensed`: there is no license, so
+                ask us for one.
+            open_ (bool): Whether it is an Open database, free under CC BY-SA 4.0: credit VPNDetection with a link to
+                https://vpndetection.io, and share what you build from it under the same license. Every organization has a
+                `standard` license for these from the start.
+            versions (list[DatabaseVersion]): Every version of the family that is out, the oldest first. Its `id` is what
+                the other database calls take.
     """
 
     base: str

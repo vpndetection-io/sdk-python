@@ -13,17 +13,19 @@ T = TypeVar("T", bound="TokenRequest")
 
 @_attrs_define
 class TokenRequest:
-    """
+    """What to trade for tokens. Which fields are needed depends on `grant_type`.
+
     Attributes:
-        grant_type (str): `urn:ietf:params:oauth:grant-type:device_code`, `authorization_code` or `refresh_token`.
-        client_id (str):
-        device_code (str | Unset): Required by the device code grant.
-        code (str | Unset): Required by the authorization code grant.
-        code_verifier (str | Unset): Required by the authorization code grant.
-        redirect_uri (str | Unset): Required by the authorization code grant: the `redirect_uri` the code was issued
-            against, exactly.
-        resource (str | Unset): Authorization code grant, optional: RFC 8707, and it must name what was authorized.
-        refresh_token (str | Unset): Required by the refresh token grant.
+        grant_type (str): What you are trading in: `urn:ietf:params:oauth:grant-type:device_code`, `authorization_code`
+            or `refresh_token`.
+        client_id (str): The app that the code or token was given to.
+        device_code (str | Unset): For a device code: the one you were given.
+        code (str | Unset): For an authorization code: the `code` that came to your redirect address.
+        code_verifier (str | Unset): For an authorization code: the secret whose SHA-256 you sent as `code_challenge`.
+        redirect_uri (str | Unset): For an authorization code: the address you sent to `/oauth/authorize`, letter for
+            letter.
+        resource (str | Unset): For an authorization code, if you send it at all: the `resource` the person approved.
+        refresh_token (str | Unset): For a refresh token: the newest one you have.
     """
 
     grant_type: str

@@ -61,11 +61,9 @@ def sync_detailed(
 ) -> Response[AccountOrgMembers | AccountRc]:
     """Members
 
-     The members of the organization this credential is scoped to.
-
-    Read-only. Members are invited by email from the console.
-
-    Needs the `org.read` scope.
+     Everybody in the organization the token is limited to, with their roles, whoever joined first at the
+    top. Reading is all this does: people are invited, given roles and removed in the console. Takes the
+    `org.read` scope, which only an app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -90,11 +88,9 @@ def sync(
 ) -> AccountOrgMembers | AccountRc | None:
     """Members
 
-     The members of the organization this credential is scoped to.
-
-    Read-only. Members are invited by email from the console.
-
-    Needs the `org.read` scope.
+     Everybody in the organization the token is limited to, with their roles, whoever joined first at the
+    top. Reading is all this does: people are invited, given roles and removed in the console. Takes the
+    `org.read` scope, which only an app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -115,11 +111,9 @@ async def asyncio_detailed(
 ) -> Response[AccountOrgMembers | AccountRc]:
     """Members
 
-     The members of the organization this credential is scoped to.
-
-    Read-only. Members are invited by email from the console.
-
-    Needs the `org.read` scope.
+     Everybody in the organization the token is limited to, with their roles, whoever joined first at the
+    top. Reading is all this does: people are invited, given roles and removed in the console. Takes the
+    `org.read` scope, which only an app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -142,11 +136,9 @@ async def asyncio(
 ) -> AccountOrgMembers | AccountRc | None:
     """Members
 
-     The members of the organization this credential is scoped to.
-
-    Read-only. Members are invited by email from the console.
-
-    Needs the `org.read` scope.
+     Everybody in the organization the token is limited to, with their roles, whoever joined first at the
+    top. Reading is all this does: people are invited, given roles and removed in the console. Takes the
+    `org.read` scope, which only an app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

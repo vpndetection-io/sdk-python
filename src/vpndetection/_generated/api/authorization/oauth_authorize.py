@@ -96,26 +96,21 @@ def sync_detailed(
 ) -> Response[Any]:
     """Authorize
 
-     The browser entry point for the authorization-code flow. This is a
-    redirect target, not something to call from code.
+     Where you send a person's browser so that they can approve your app. Open
+    it there, and never call it from code.
 
-    Any client may sign in without registering first by using a Client ID
-    Metadata Document: make `client_id` an https URL that serves your
-    client's metadata as JSON, naming that same URL as its `client_id`,
-    with `token_endpoint_auth_method` `none` and your `redirect_uris`. An
-    https redirect URI must be on the same origin as the `client_id`; a
-    loopback one (`http://127.0.0.1`, `http://[::1]`, `http://localhost`)
-    matches on any port. Such a client is granted `apikeys.use` at most. A
-    client registered at `/oauth/register` uses the `client_id` it was
-    given and one of the `redirect_uris` it registered.
+    `client_id` is one you registered or, with no registration at all, an
+    `https` URL that serves your app's metadata as JSON: it names that same
+    URL as its `client_id`, sets `token_endpoint_auth_method` to `none` and
+    lists your `redirect_uris`. An `https` redirect has to share that URL's
+    origin, and one on `127.0.0.1`, `[::1]` or `localhost` matches on any
+    port. Such an app is granted `apikeys.use` at most.
 
-    An unknown `client_id` or an unregistered `redirect_uri` is shown to the
-    person and never redirected, because sending an error to an address we
-    have not verified belongs to you is how an open redirector works. Any
-    other error in the request is shown to the person too: anyone can make a
-    client, so its `redirect_uri` is verified only as its own (RFC 9700
-    section 4.11.2). Only the person's answer comes back to your
-    `redirect_uri`: a `code`, or `error` `access_denied`, each with your
+    Anything wrong with the request is shown to the person and never sent to
+    the redirect address. Anybody can register an app, and an error that
+    redirected by itself would let them send people from our address to a
+    site of their own (RFC 9700, section 4.11.2). Only the person's answer
+    comes back to it: a `code`, or `error` `access_denied`, each with your
     `state` and `iss`.
 
     Args:
@@ -168,26 +163,21 @@ async def asyncio_detailed(
 ) -> Response[Any]:
     """Authorize
 
-     The browser entry point for the authorization-code flow. This is a
-    redirect target, not something to call from code.
+     Where you send a person's browser so that they can approve your app. Open
+    it there, and never call it from code.
 
-    Any client may sign in without registering first by using a Client ID
-    Metadata Document: make `client_id` an https URL that serves your
-    client's metadata as JSON, naming that same URL as its `client_id`,
-    with `token_endpoint_auth_method` `none` and your `redirect_uris`. An
-    https redirect URI must be on the same origin as the `client_id`; a
-    loopback one (`http://127.0.0.1`, `http://[::1]`, `http://localhost`)
-    matches on any port. Such a client is granted `apikeys.use` at most. A
-    client registered at `/oauth/register` uses the `client_id` it was
-    given and one of the `redirect_uris` it registered.
+    `client_id` is one you registered or, with no registration at all, an
+    `https` URL that serves your app's metadata as JSON: it names that same
+    URL as its `client_id`, sets `token_endpoint_auth_method` to `none` and
+    lists your `redirect_uris`. An `https` redirect has to share that URL's
+    origin, and one on `127.0.0.1`, `[::1]` or `localhost` matches on any
+    port. Such an app is granted `apikeys.use` at most.
 
-    An unknown `client_id` or an unregistered `redirect_uri` is shown to the
-    person and never redirected, because sending an error to an address we
-    have not verified belongs to you is how an open redirector works. Any
-    other error in the request is shown to the person too: anyone can make a
-    client, so its `redirect_uri` is verified only as its own (RFC 9700
-    section 4.11.2). Only the person's answer comes back to your
-    `redirect_uri`: a `code`, or `error` `access_denied`, each with your
+    Anything wrong with the request is shown to the person and never sent to
+    the redirect address. Anybody can register an app, and an error that
+    redirected by itself would let them send people from our address to a
+    site of their own (RFC 9700, section 4.11.2). Only the person's answer
+    comes back to it: a `code`, or `error` `access_denied`, each with your
     `state` and `iss`.
 
     Args:

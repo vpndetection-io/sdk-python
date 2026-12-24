@@ -16,13 +16,13 @@ T = TypeVar("T", bound="BatchLookupResponse")
 
 @_attrs_define
 class BatchLookupResponse:
-    """
+    """An answer or an error for every different address you sent.
+
     Attributes:
-        results (BatchLookupResponseResults): One answer per input string that was classified, keyed by the string
-            as you sent it; the `ip` inside is the normalized form. Each value is
-            exactly what `GET /{ip}` answers for your plan.
-        errors (BatchLookupResponseErrors): One entry per input string that could not be classified, keyed the
-            same way. Empty when every entry was answered.
+        results (BatchLookupResponseResults): The answers, keyed by the address as you wrote it. Each is what `GET
+            /{ip}` gives, and the `ip` inside it is the address in its shortest spelling.
+        errors (BatchLookupResponseErrors): The addresses that got no answer, keyed as you wrote them, each with the
+            reason. `{}` when every address was answered.
     """
 
     results: BatchLookupResponseResults

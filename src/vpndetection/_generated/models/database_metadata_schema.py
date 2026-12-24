@@ -15,7 +15,7 @@ T = TypeVar("T", bound="DatabaseMetadataSchema")
 
 @_attrs_define
 class DatabaseMetadataSchema:
-    """Columns, keyed by format"""
+    """The columns of each format, keyed by `csvgz` and `mmdb`."""
 
     additional_properties: dict[str, list[DatabaseMetadataColumn]] = _attrs_field(
         init=False, factory=dict

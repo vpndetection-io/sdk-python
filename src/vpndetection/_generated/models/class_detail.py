@@ -14,17 +14,18 @@ T = TypeVar("T", bound="ClassDetail")
 
 @_attrs_define
 class ClassDetail:
-    """The shared detail shape for the hosting, relay, tor and cdn datasets.
-    Every key is present when the object is populated; the object is `{}`
-    when its flag is false.
+    """Whose address it is, for `is_hosting`, `is_relay` and `is_cdn`, and for `is_tor` when the node was last seen. The
+    object is `{}` when its flag is `false`, and otherwise has all four fields, even one with nothing in it. `relay` and
+    `tor` come on every plan, `hosting` and `cdn` from the `scale` tier.
 
         Attributes:
-            provider (str | Unset): The provider's ID, or an empty string where the dataset has none. Example: m247.
-            provider_name (str | Unset): The name the provider catalog gives the provider; an empty string where the
-                catalog names none or the dataset has no provider.
-                 Example: M247.
-            confidence (str | Unset): How strongly the classification is supported. Example: high.
-            last_seen (datetime.date | Unset): The most recent date this address was observed in this dataset. Example:
+            provider (str | Unset): The ID of the company or service, the one to compare in code. It is empty when we can't
+                say whose the address is, and always for a Tor node. Example: m247.
+            provider_name (str | Unset): The company's or service's name, to show to people. It is empty when `provider` is,
+                or when our catalog has no name for the ID. Example: M247.
+            confidence (str | Unset): How sure we are of the flag: `high`, or `medium` where we are less sure. Example:
+                high.
+            last_seen (datetime.date | Unset): The last day the address was seen to be what the flag says. Example:
                 2026-09-02.
     """
 

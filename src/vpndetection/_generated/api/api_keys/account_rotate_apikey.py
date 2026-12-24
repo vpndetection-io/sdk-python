@@ -73,10 +73,12 @@ def sync_detailed(
 ) -> Response[AccountCreatedApikey | AccountRc]:
     """Rotate
 
-     Replaces the secret behind a key, keeping its ID, name and settings.
-    The previous secret stops working immediately. The new secret comes
-    back in the answer, so this needs `apikeys.reveal` as well as
-    `apikeys.manage`.
+     Gives a key a new secret and answers with it. Its ID, name and
+    settings stay, and the old secret stops working within seconds,
+    wherever it is still in use. A revoked key can't be rotated.
+
+    Takes `apikeys.manage`, and `apikeys.reveal` as well, since the answer
+    holds the secret. Only an app we registered can hold them.
 
     Args:
         id (UUID):
@@ -107,10 +109,12 @@ def sync(
 ) -> AccountCreatedApikey | AccountRc | None:
     """Rotate
 
-     Replaces the secret behind a key, keeping its ID, name and settings.
-    The previous secret stops working immediately. The new secret comes
-    back in the answer, so this needs `apikeys.reveal` as well as
-    `apikeys.manage`.
+     Gives a key a new secret and answers with it. Its ID, name and
+    settings stay, and the old secret stops working within seconds,
+    wherever it is still in use. A revoked key can't be rotated.
+
+    Takes `apikeys.manage`, and `apikeys.reveal` as well, since the answer
+    holds the secret. Only an app we registered can hold them.
 
     Args:
         id (UUID):
@@ -136,10 +140,12 @@ async def asyncio_detailed(
 ) -> Response[AccountCreatedApikey | AccountRc]:
     """Rotate
 
-     Replaces the secret behind a key, keeping its ID, name and settings.
-    The previous secret stops working immediately. The new secret comes
-    back in the answer, so this needs `apikeys.reveal` as well as
-    `apikeys.manage`.
+     Gives a key a new secret and answers with it. Its ID, name and
+    settings stay, and the old secret stops working within seconds,
+    wherever it is still in use. A revoked key can't be rotated.
+
+    Takes `apikeys.manage`, and `apikeys.reveal` as well, since the answer
+    holds the secret. Only an app we registered can hold them.
 
     Args:
         id (UUID):
@@ -168,10 +174,12 @@ async def asyncio(
 ) -> AccountCreatedApikey | AccountRc | None:
     """Rotate
 
-     Replaces the secret behind a key, keeping its ID, name and settings.
-    The previous secret stops working immediately. The new secret comes
-    back in the answer, so this needs `apikeys.reveal` as well as
-    `apikeys.manage`.
+     Gives a key a new secret and answers with it. Its ID, name and
+    settings stay, and the old secret stops working within seconds,
+    wherever it is still in use. A revoked key can't be rotated.
+
+    Takes `apikeys.manage`, and `apikeys.reveal` as well, since the answer
+    holds the secret. Only an app we registered can hold them.
 
     Args:
         id (UUID):

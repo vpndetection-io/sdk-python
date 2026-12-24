@@ -61,11 +61,9 @@ def sync_detailed(
 ) -> Response[AccountOrgWrap | AccountRc]:
     """Organization
 
-     The organization this credential is scoped to.
-
-    A credential belongs to one organization, so this takes no ID.
-
-    Needs the `org.read` scope.
+     The organization the token is limited to. A token belongs to one organization and no more, so there
+    is no ID to send, and no other organization to ask about. Takes the `org.read` scope, which only an
+    app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -90,11 +88,9 @@ def sync(
 ) -> AccountOrgWrap | AccountRc | None:
     """Organization
 
-     The organization this credential is scoped to.
-
-    A credential belongs to one organization, so this takes no ID.
-
-    Needs the `org.read` scope.
+     The organization the token is limited to. A token belongs to one organization and no more, so there
+    is no ID to send, and no other organization to ask about. Takes the `org.read` scope, which only an
+    app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -115,11 +111,9 @@ async def asyncio_detailed(
 ) -> Response[AccountOrgWrap | AccountRc]:
     """Organization
 
-     The organization this credential is scoped to.
-
-    A credential belongs to one organization, so this takes no ID.
-
-    Needs the `org.read` scope.
+     The organization the token is limited to. A token belongs to one organization and no more, so there
+    is no ID to send, and no other organization to ask about. Takes the `org.read` scope, which only an
+    app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -142,11 +136,9 @@ async def asyncio(
 ) -> AccountOrgWrap | AccountRc | None:
     """Organization
 
-     The organization this credential is scoped to.
-
-    A credential belongs to one organization, so this takes no ID.
-
-    Needs the `org.read` scope.
+     The organization the token is limited to. A token belongs to one organization and no more, so there
+    is no ID to send, and no other organization to ask about. Takes the `org.read` scope, which only an
+    app we registered can hold.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

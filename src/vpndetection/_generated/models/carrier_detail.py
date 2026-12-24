@@ -13,16 +13,16 @@ T = TypeVar("T", bound="CarrierDetail")
 
 @_attrs_define
 class CarrierDetail:
-    """The mobile network whose space the address is, from our Carrier IP
-    database. Every key is present when the object is populated; the object
-    is `{}` when `is_carrier` is false.
+    """The phone network the address belongs to. The object is `{}` when `is_carrier` is `false`. From the `scale` tier.
 
-        Attributes:
-            name (str | Unset): The mobile carrier. Example: T-Mobile US.
-            mcc (str | Unset): Its mobile country code. Example: 310.
-            mnc (str | Unset): Its mobile network code. Example: 260.
-            country (str | Unset): ISO 3166 country code. Example: US.
-            confidence (str | Unset): `high`, `medium` or `low`. Example: high.
+    Attributes:
+        name (str | Unset): The phone network's name. Example: T-Mobile US.
+        mcc (str | Unset): The phone network's mobile country code, such as `310` for the United States. Example: 310.
+        mnc (str | Unset): The phone network's mobile network code, which names the network together with `mcc`. Keep it
+            as text, since a leading zero is part of it. Example: 260.
+        country (str | Unset): The phone network's country, as a two-letter ISO 3166 code. Example: US.
+        confidence (str | Unset): How sure we are that the address is the phone network's: `high`, or `medium` where we
+            are less sure. Example: high.
     """
 
     name: str | Unset = UNSET

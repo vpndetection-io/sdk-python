@@ -15,9 +15,8 @@ T = TypeVar("T", bound="BatchLookupResponseResults")
 
 @_attrs_define
 class BatchLookupResponseResults:
-    """One answer per input string that was classified, keyed by the string
-    as you sent it; the `ip` inside is the normalized form. Each value is
-    exactly what `GET /{ip}` answers for your plan.
+    """The answers, keyed by the address as you wrote it. Each is what `GET /{ip}` gives, and the `ip` inside it is the
+    address in its shortest spelling.
 
     """
 

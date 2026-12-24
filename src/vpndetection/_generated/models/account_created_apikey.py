@@ -14,15 +14,19 @@ T = TypeVar("T", bound="AccountCreatedApikey")
 
 @_attrs_define
 class AccountCreatedApikey:
-    """
+    """A new key, or a newly rotated one, with its secret.
+
     Attributes:
-        rc (str):
-        id (UUID):
-        key (str): The secret. Returned once, here, and never again.
-        name (str | Unset):
-        key_prefix (str | Unset):
-        allowed_cidrs (list[str] | Unset):
-        allowed_scopes (list[str] | Unset):
+        rc (str): `SUCCESS`, or a code for what went wrong.
+        id (UUID): The key's ID, which rotating, revoking and revealing it take.
+        key (str): The secret, which is what your server sends as its API key. Keep it where only that server can read
+            it. If it gets lost, `reveal` or the console shows it again, to whoever is allowed to see keys.
+        name (str | Unset): What your organization calls the key.
+        key_prefix (str | Unset): How the key begins, enough to recognize it in a config file and too little to use it.
+        allowed_cidrs (list[str] | Unset): The addresses a new key may be sent from: an empty list, which means
+            anywhere. Set them in the console. Missing after a rotation, which changes nothing about them.
+        allowed_scopes (list[str] | Unset): What a new key may do. Missing after a rotation, which changes nothing about
+            it.
     """
 
     rc: str

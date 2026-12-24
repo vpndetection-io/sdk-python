@@ -13,14 +13,14 @@ T = TypeVar("T", bound="EntitlementApikey")
 
 @_attrs_define
 class EntitlementApikey:
-    """The credential itself. The key is never echoed - only its ID, which is
-    what the console shows and what you can act on.
+    """The key you asked with. Its value isn't repeated here: `id` is what tells one key from another.
 
-        Attributes:
-            id (UUID):
-            expires (datetime.datetime | None): Null for a key with no end date, which is the normal case.
-            allowed_cidrs (list[str]): The source addresses this key may be used from. EMPTY means
-                unrestricted, never "deny all".
+    Attributes:
+        id (UUID): The key's ID, the one that `GET /api/v1/iam/apikeys` lists it under.
+        expires (datetime.datetime | None): When the key stops working, or null for one with no expiry date, as most
+            are.
+        allowed_cidrs (list[str]): The addresses the key may be sent from, as CIDR blocks, with your organization's own
+            list already applied. An empty list means anywhere, never nowhere.
     """
 
     id: UUID

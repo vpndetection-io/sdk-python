@@ -60,14 +60,14 @@ def sync_detailed(
 ) -> Response[OauthRevokeResponse200]:
     """Revoke
 
-     RFC 7009. Always answers 200, even for a token that was never valid, so
-    it can't be used to test whether a token is live.
+     Ends a token (RFC 7009). A refresh token takes the whole authorization
+    with it, access tokens too, while an access token ends alone.
 
-    Revoking a refresh token ends the whole authorization and takes its
-    access tokens with it. Revoking an access token affects only that token.
+    The answer is `200` for any token, real or not, so that nobody can use
+    this call to learn which ones are alive.
 
     Args:
-        body (RevokeRequest):
+        body (RevokeRequest): The token to end.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -95,14 +95,14 @@ def sync(
 ) -> OauthRevokeResponse200 | None:
     """Revoke
 
-     RFC 7009. Always answers 200, even for a token that was never valid, so
-    it can't be used to test whether a token is live.
+     Ends a token (RFC 7009). A refresh token takes the whole authorization
+    with it, access tokens too, while an access token ends alone.
 
-    Revoking a refresh token ends the whole authorization and takes its
-    access tokens with it. Revoking an access token affects only that token.
+    The answer is `200` for any token, real or not, so that nobody can use
+    this call to learn which ones are alive.
 
     Args:
-        body (RevokeRequest):
+        body (RevokeRequest): The token to end.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -125,14 +125,14 @@ async def asyncio_detailed(
 ) -> Response[OauthRevokeResponse200]:
     """Revoke
 
-     RFC 7009. Always answers 200, even for a token that was never valid, so
-    it can't be used to test whether a token is live.
+     Ends a token (RFC 7009). A refresh token takes the whole authorization
+    with it, access tokens too, while an access token ends alone.
 
-    Revoking a refresh token ends the whole authorization and takes its
-    access tokens with it. Revoking an access token affects only that token.
+    The answer is `200` for any token, real or not, so that nobody can use
+    this call to learn which ones are alive.
 
     Args:
-        body (RevokeRequest):
+        body (RevokeRequest): The token to end.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -158,14 +158,14 @@ async def asyncio(
 ) -> OauthRevokeResponse200 | None:
     """Revoke
 
-     RFC 7009. Always answers 200, even for a token that was never valid, so
-    it can't be used to test whether a token is live.
+     Ends a token (RFC 7009). A refresh token takes the whole authorization
+    with it, access tokens too, while an access token ends alone.
 
-    Revoking a refresh token ends the whole authorization and takes its
-    access tokens with it. Revoking an access token affects only that token.
+    The answer is `200` for any token, real or not, so that nobody can use
+    this call to learn which ones are alive.
 
     Args:
-        body (RevokeRequest):
+        body (RevokeRequest): The token to end.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

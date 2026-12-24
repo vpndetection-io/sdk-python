@@ -13,14 +13,16 @@ T = TypeVar("T", bound="ClientRegistrationRequest")
 
 @_attrs_define
 class ClientRegistrationRequest:
-    """
+    """An app's metadata, as RFC 7591 names it. Anything that isn't listed here is ignored.
+
     Attributes:
-        redirect_uris (list[str]): One to ten, each matched exactly, apart from a loopback one's port.
-        client_name (str | Unset): Shown to the person as your client's own claim, marked unverified, beside where its
-            redirect goes.
-        grant_types (list[str] | Unset): Must include `authorization_code` when given.
-        response_types (list[str] | Unset): Must include `code` when given.
-        token_endpoint_auth_method (str | Unset): Read as `none`, whatever is sent.
+        redirect_uris (list[str]): Where the answers may go: one to ten addresses. A sign-in has to name one of them
+            letter for letter, except for the port of a loopback address.
+        client_name (str | Unset): What the person is told the app is called. It is shown as your own claim, marked
+            unverified, beside the host the answer goes to.
+        grant_types (list[str] | Unset): When you send it, `authorization_code` has to be in it.
+        response_types (list[str] | Unset): When you send it, `code` has to be in it.
+        token_endpoint_auth_method (str | Unset): Taken as `none`, whatever you send.
     """
 
     redirect_uris: list[str]

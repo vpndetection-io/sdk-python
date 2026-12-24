@@ -13,14 +13,16 @@ T = TypeVar("T", bound="DeviceAuthorization")
 
 @_attrs_define
 class DeviceAuthorization:
-    """
+    """A device sign-in that waits for a person to answer.
+
     Attributes:
-        device_code (str): Yours. Poll with it; never show it to anyone.
-        user_code (str): Short and typable. This is what the person confirms.
-        verification_uri (str):
-        expires_in (int): Seconds until both codes expire.
-        interval (int): Seconds between polls.
-        verification_uri_complete (str | Unset): The same page with the code already filled in.
+        device_code (str): The program's code. Send it to `/oauth/token`, and show it to nobody.
+        user_code (str): The person's code, short enough to type. They check it against the one on the page.
+        verification_uri (str): The page to send the person to.
+        expires_in (int): How many seconds the two codes last.
+        interval (int): How many seconds to wait between two tries.
+        verification_uri_complete (str | Unset): The page to send the person to, with the code filled in, for a browser
+            you can open yourself.
     """
 
     device_code: str
