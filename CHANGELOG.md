@@ -2,6 +2,21 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.4.0 - 2026-12-24
+
+### Features
+
+- Middleware: a failed lookup and a missing key are logged ([`1499e35`](https://github.com/vpndetection-io/sdk-python/commit/1499e355d6ed8755871c333358d27e6c923ae174))
+- Middleware: allow_bots sends the User-Agent of 8 more named crawlers ([`dac9e2d`](https://github.com/vpndetection-io/sdk-python/commit/dac9e2d7cbef5b21e274c001d0268a8fc938b234))
+
+### Fixes
+
+- AsyncVPNDetection: serve one event loop after another, or several at once ([`6d11fc2`](https://github.com/vpndetection-io/sdk-python/commit/6d11fc2a786b6da65a33f4f1f098277e6eaf52bc))
+- Middleware: report a condition on any member the answer lacks, at any depth ([`73599ef`](https://github.com/vpndetection-io/sdk-python/commit/73599ef72827b8d21a18431a82a9c98a3ed5b8c5))
+- Middleware: cut a long User-Agent to the 1,024 bytes the API reads ([`e53feac`](https://github.com/vpndetection-io/sdk-python/commit/e53feacaf17767079a36ae02619dea85fbade87f))
+- Middleware: an any-of entry with no term matches nothing ([`9e7d929`](https://github.com/vpndetection-io/sdk-python/commit/9e7d9290f4c96b05e9ce3f2694d86fbbb0be0895))
+- Spec 2026.12.23: doc comments say who can use each OAuth flow and which databases are open ([`8cc80f9`](https://github.com/vpndetection-io/sdk-python/commit/8cc80f91a653976b5b982f67389f5586f3ddcd3d))
+
 ## 6.3.4 - 2026-12-23
 
 ### Fixes
