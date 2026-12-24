@@ -1217,6 +1217,18 @@ def test_a_failure_that_is_not_quota_exceeded_never_writes_the_line(
     assert caplog.records == []
 
 
+@pytest.mark.parametrize(
+    "unset", [{"asn": {"gte": None}}, {"type": None}, None], ids=["a bound", "a member", "None"]
+)
+def test_an_any_of_entry_with_no_term_matches_nothing(unset: Any) -> None:
+    other: Any = {"type": "isp"} if isinstance(unset, dict) else "isp"
+    want = [unset, other]
+    condition = {"asn": want} if isinstance(unset, dict) else {"asn": {"type": want}}
+    result = to_result(PAID_BODY)
+    assert result.asn is not None and result.asn.type == "hosting"
+    assert matches(condition, result) is False
+
+
 def _failing() -> VPNDetection:
     stub = Stub({PUBLIC_IP: {"body": {"error": "bad key"}, "status": 401}})
     return VPNDetection(cache=False, retries=0, transport=stub.transport)
