@@ -379,24 +379,30 @@ def test_the_spent_quota_log_names_a_zoned_address_without_its_zone(
     assert "%" not in line and "\x1b" not in line and "forged" not in line
 
 
-# A lookup is sent whatever text the selector named, so a refusal for a spent quota can name text
-# that is no address at all.
+# The text a selector named is sent only when it is an address, so a visitor's words reach
+# neither the API nor the log.
 @pytest.mark.parametrize(
-    "written", ["\x1b[2J forged log text", "45.83.91.1%\x1b[2J forged log text"]
+    "written", ["myip", "\x1b[2J forged log text", "45.83.91.1%\x1b[2J forged log text"]
 )
-def test_the_spent_quota_log_never_repeats_text_that_is_no_address(
+def test_text_that_is_no_address_is_neither_sent_nor_logged(
     written: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    spent = httpx.MockTransport(lambda _: httpx.Response(429, json={"error": "spent"}))
-    core: Core[Req] = Core(Options(client=VPNDetection(transport=spent)), lambda r: r.ip)
+    sent: list[str] = []
 
-    with caplog.at_level(logging.ERROR, logger="vpndetection"):
+    def serve(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        return httpx.Response(429, json={"error": "spent"})
+
+    client = VPNDetection(transport=httpx.MockTransport(serve))
+    core: Core[Req] = Core(Options(client=client), lambda r: r.ip)
+
+    with caplog.at_level(logging.DEBUG, logger="vpndetection"):
         lookup = core.evaluate(Req(ip=written))
 
     assert lookup is not None and lookup.ip == written, "the request keeps the text"
-    [line] = [record.getMessage() for record in caplog.records]
-    assert "the lookup for text that is no IP address failed with quota_exceeded" in line
-    assert "\x1b" not in line and "forged" not in line
+    assert isinstance(lookup.error, VPNDetectionError) and lookup.error.kind == "bad_request"
+    assert not lookup.blocked, "it fails open"
+    assert sent == [] and caplog.records == []
 
 
 def test_a_missing_member_warns_once_or_raises_on_request() -> None:

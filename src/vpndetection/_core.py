@@ -34,7 +34,7 @@ from ._generated.models.database_metadata import DatabaseMetadata
 from ._generated.models.download import Download
 from ._generated.models.entitlement import Entitlement
 from ._generated.types import UNSET, Unset
-from .bogon import carried
+from .bogon import carried, without_zone
 from .errors import CappedAnswerError, VPNDetectionError, error_from_response, oauth_error_from
 from .models import Pkce, Result, check_answer, rfc3339, to_result
 
@@ -735,6 +735,18 @@ def check_address(ip: object) -> str:
         "bad_request",
         f"an address must be a string or an ipaddress address, not {type(ip).__name__}",
     )
+
+
+def check_ip_address(ip: str) -> None:
+    """Refuse a lookup of text that is no IP address, before anything is sent. The address is
+    a path of its own on the API, so a few words are other calls: `myip` answers for the
+    caller's own address. The message never holds the text, which a visitor may have written.
+    An IPv6 zone is no part of the address, so it is judged without one, as `is_bogon` is.
+    """
+    try:
+        ipaddress.ip_address(without_zone(ip))
+    except ValueError:
+        raise VPNDetectionError("bad_request", "not a valid IP address") from None
 
 
 def check_addresses(ips: Iterable[object]) -> list[str]:

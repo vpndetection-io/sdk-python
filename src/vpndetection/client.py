@@ -48,6 +48,7 @@ from ._core import (
     check_addresses,
     check_client_concurrency,
     check_concurrency,
+    check_ip_address,
     check_retries,
     check_timeout,
     check_user_agent,
@@ -202,8 +203,8 @@ class VPNDetection:
         retries: float | None = None,
         timeout: float | None = None,
     ) -> Result:
-        """Classify one address, given as a string or an `ipaddress` address. Anything else is
-        a `bad_request` with nothing sent.
+        """Classify one address, given as a string or an `ipaddress` address. Anything else,
+        and text that is no IPv4 or IPv6 address, is a `bad_request` with nothing sent.
 
         A bogon is answered locally and never reaches the network. Everything else is
         served, then cached for this instance. Calls that miss the cache while a request
@@ -230,6 +231,7 @@ class VPNDetection:
         ip = carried(check_address(ip))
         if is_bogon(ip):
             return bogon_result(ip)
+        check_ip_address(ip)
         return raise_if_capped(self._answer((ip, agent), retries, timeout))
 
     def _answer(self, key: Key, retries: float | None, timeout: float | None) -> Result:
