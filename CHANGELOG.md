@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.5.0 - 2026-12-25
+
+### Features
+
+- Middleware: recognize 7 more crawlers ([`522aaea`](https://github.com/vpndetection-io/sdk-python/commit/522aaea04b86f8e4c0585bf4e678b56a18fd36be))
+
+### Fixes
+
+- lookup refuses text that is no IP address, with nothing sent ([`fe1641f`](https://github.com/vpndetection-io/sdk-python/commit/fe1641f80d3325932dc06f565747e70f391549a9))
+- Refuse an answer whose detail object or list is null, instead of dropping it ([`d2438a7`](https://github.com/vpndetection-io/sdk-python/commit/d2438a75a6f86db68bb8de5edce18149e15afa33))
+
 ## 6.4.0 - 2026-12-24
 
 ### Features
