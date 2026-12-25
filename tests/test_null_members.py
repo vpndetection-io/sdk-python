@@ -1,23 +1,22 @@
-"""An optional member sent as null reads as absent, wherever the spec lets it be left out.
+"""An optional text, number or day sent as null reads as absent, wherever the spec lets it be
+left out; an object or a list sent as null is refused.
 
 The API leaves an optional member out; an intermediary or a server rewriting the answer may send
-it as null instead, and either reads the same. 6.2.1 refused the null of every detail object, of
-all 22 `first_seen` and `last_seen` of the detail objects and of a location's `latitude` and
-`longitude` as a `server_error` carrying status 200, while it read the null of another 109
-optional members as absent (measured 2026-12-02). `is_vpn` and `asn.type` stay the exception:
-a re-pin made them optional and held their type, so their null is refused
+it as null instead. A detail object or a list read as absent that way answered with the evidence
+silently missing, so it is a retried `server_error`, as the null of `is_vpn` and `asn.type` is
 (`test_answers.MALFORMED`).
 """
 
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 from typing import Any
 
 import pytest
 from helpers import ClientFactory, Stub
 
-from vpndetection import Result
+from vpndetection import Result, VPNDetectionError
 
 IP = "45.83.91.1"
 LOOKUP: dict[str, Any] = {"ip": IP, "is_vpn": False}
@@ -82,10 +81,8 @@ DAYS: dict[str, tuple[str, ...]] = {
 }
 DAY = "2026-09-02"
 
+# What is served with the member null, and with it left out.
 MEMBERS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
-for _object in OBJECTS:
-    # What is served with the member null, and with it left out.
-    MEMBERS[_object] = ({**LOOKUP, _object: None}, dict(LOOKUP))
 for _object, _days in DAYS.items():
     for _day in _days:
         _present = {name: DAY for name in _days}
@@ -124,7 +121,35 @@ def test_a_lookup_reads_an_optional_member_sent_as_null_as_absent(
     assert len(sent.calls) == 1
 
 
-@pytest.mark.parametrize("member", ["vpn", "ssh.first_seen", "location.latitude"])
+# Each object and list of the answer itself, and a list inside each kind of detail.
+NESTED: dict[str, dict[str, Any]] = {name: {**LOOKUP, name: None} for name in OBJECTS}
+NESTED["pubproxy.protocols"] = {**LOOKUP, "pubproxy": {"protocols": None}}
+NESTED["bot.agents"] = {**LOOKUP, "bot": {"agents": None}}
+NESTED["bot.categories"] = {**LOOKUP, "bot": {"categories": None}}
+NESTED["bittorrent.clients"] = {**LOOKUP, "bittorrent": {"clients": None}}
+
+
+@pytest.mark.parametrize("member", list(NESTED))
+def test_an_object_or_a_list_sent_as_null_is_refused(
+    make_client: ClientFactory, member: str
+) -> None:
+    body = NESTED[member]
+    other = "9.9.9.9"
+    sent = Stub(
+        {IP: {"body": body}, "myip": {"body": body}, other: {"body": {**body, "ip": other}}}
+    )
+    client = make_client(transport=sent.transport, cache=False, retries=0)
+
+    calls: tuple[Callable[[], Result], ...] = (lambda: client.lookup(IP), client.my_ip)
+    for call in calls:
+        with pytest.raises(VPNDetectionError) as refused:
+            call()
+        assert (refused.value.kind, refused.value.status) == ("server_error", 200)
+    entry = client.lookup_batch([other, "1.1.1.1"])[other]
+    assert isinstance(entry, VPNDetectionError) and entry.kind == "server_error", entry
+
+
+@pytest.mark.parametrize("member", ["vpn.last_seen", "ssh.first_seen", "location.latitude"])
 def test_my_ip_and_a_batch_entry_read_it_as_absent_too(
     make_client: ClientFactory, member: str
 ) -> None:

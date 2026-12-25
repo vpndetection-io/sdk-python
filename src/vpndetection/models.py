@@ -693,16 +693,14 @@ _NULL_REFUSED = frozenset({(LookupResponse, "is_vpn"), (_generated_models.Asn, "
 
 
 def absent_nulls(model: type, body: Any) -> Any:
-    """`body` with each optional member of its model sent as null left out, at any depth, so
-    a null reads as the member being absent, which is how the API leaves one out. A required
+    """`body` with each optional text, number, day or flag sent as null left out, at any
+    depth, so it reads as the member being absent, which is how the API leaves one out.
+
+    A null object or list is a `TypeError`: the API serves one whole or not at all, and read
+    as absent it answered with a detail, or every row of `web`, silently missing. A required
     member's null stays for the decoder to refuse, and so does that of the members
     `_NULL_REFUSED` names. `body` itself is never changed, since a lookup hands it on as
-    `raw`.
-
-    The generated decoder cannot read a null day or detail object (`fromisoformat(None)`,
-    `from_dict(None)`), and `to_result` a null latitude, so 6.2.1 refused each as a
-    `server_error` while it read the null of every other optional member as absent
-    (measured 2026-12-02)."""
+    `raw`."""
     fields = getattr(model, "__attrs_attrs__", None)
     if fields is None or not isinstance(body, dict):
         return body
@@ -715,15 +713,25 @@ def absent_nulls(model: type, body: Any) -> Any:
         if name not in body:
             continue
         value = body[name]
+        hint = hints.get(member_field.name, Any)
         if value is None:
+            if _nests(hint):
+                raise TypeError(f"the answer's {name} is null")
             optional = member_field.default is not attrs.NOTHING
             if optional and (model, member_field.name) not in _NULL_REFUSED:
                 read = {key: kept for key, kept in read.items() if key != name}
             continue
-        walked = _absent_in(hints.get(member_field.name, Any), value)
+        walked = _absent_in(hint, value)
         if walked is not value:
             read = {**read, name: walked}
     return read
+
+
+def _nests(hint: Any) -> bool:
+    """Whether a member's type is an object of its own or a list."""
+    return any(
+        hasattr(arm, "__attrs_attrs__") or typing.get_origin(arm) is list for arm in _arms(hint)
+    )
 
 
 def _absent_in(hint: Any, value: Any) -> Any:
