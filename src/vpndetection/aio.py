@@ -740,11 +740,10 @@ class AsyncDatabaseApi:
     ) -> bytes:
         """Download one dataset file and hand back its bytes.
 
-        **This holds the entire file in memory**, and the catalog spans five orders of
-        magnitude, from `cdn_ip_v1` at 10 KB to `resproxy_ip_90d_v1` at 1.79 GB. Reach
-        for it at the small end, where the bytes go straight into a parser, and use
-        `download` for anything you have not measured. `build` asks for one build of the
-        dataset, as `download_url` does.
+        **This holds the entire file in memory**, and databases run to gigabytes:
+        `resproxy_ip_90d_v1` is 1.79 GB. Reach for it on a small one, where the bytes go
+        straight into a parser, and use `download` for anything you have not measured.
+        `build` asks for one build of the dataset, as `download_url` does.
         """
         res = await self._open_transfer(dataset_id, format, build)
         try:
