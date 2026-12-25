@@ -12,7 +12,7 @@ Two conditions make the run meaningless rather than failing, and each one skips 
 reason instead:
 
   1. Nothing on PyPI satisfies the constraint in requirements.txt. Before the first
-     release there is no artifact to test.
+     release there is no artifact to test. An index that cannot be asked fails the run.
   2. A tier's staging key is missing. The unauthenticated tests still run, and each tier
      without a key skips from inside the suite, so the skip and its reason land in the
      pytest output rather than in this script's preamble.
@@ -26,11 +26,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 import venv
 from pathlib import Path
 
 INTEGRATION = Path(__file__).resolve().parent.parent
 PACKAGE = "vpndetection"
+PYPI = "https://pypi.org/simple"
 
 # Imported before anything is installed, so it must not touch the package under test.
 sys.path.insert(0, str(INTEGRATION))
@@ -88,10 +91,12 @@ def resolve(python: Path, constraint: str) -> tuple[str, str] | None:
     """The version pip WOULD install, and where from, or None when nothing satisfies it.
 
     This is pip's own resolver rather than a query against the JSON API, so the answer is
-    exactly what an install would see, yanked releases and requires-python included. A
-    package that does not exist and a constraint nothing satisfies both report the same
-    thing, and both mean the same thing here.
+    exactly what an install would see, yanked releases and requires-python included. pip
+    reports an index it could not reach as one holding nothing, so the index is asked
+    first, and only its own word that it has no file of the package skips the run.
     """
+    if not listed(index_url(python)):
+        return None
     with tempfile.TemporaryDirectory() as scratch:
         report = Path(scratch) / "report.json"
         result = subprocess.run(
@@ -112,7 +117,9 @@ def resolve(python: Path, constraint: str) -> tuple[str, str] | None:
             check=False,
         )
         if result.returncode != 0:
-            if "no matching distribution" in result.stderr.lower():
+            stderr = result.stderr.lower()
+            # "from versions: none" is pip losing the index that just listed the package.
+            if "no matching distribution" in stderr and "from versions: none" not in stderr:
                 return None
             raise SystemExit(f"pip could not resolve {constraint}:\n{result.stderr}")
         install = json.loads(report.read_text())["install"]
@@ -124,6 +131,34 @@ def resolve(python: Path, constraint: str) -> tuple[str, str] | None:
     if not url.startswith("https://"):
         raise SystemExit(f"{PACKAGE} resolved to {url}, which is not a registry")
     return version, url
+
+
+def index_url(python: Path) -> str:
+    """The index pip installs from: PIP_INDEX_URL, else its configuration, else PyPI."""
+    configured = os.environ.get("PIP_INDEX_URL")
+    if not configured:
+        command = [str(python), "-m", "pip", "config", "get", "global.index-url"]
+        configured = subprocess.run(command, capture_output=True, text=True, check=False).stdout
+    return configured.strip() or PYPI
+
+
+def listed(index: str) -> bool:
+    """Whether the index has a file of the package. False only on its own word, a 404 or an
+    empty list: an index that cannot be asked ends the run, never skips it."""
+    url = f"{index.rstrip('/')}/{PACKAGE}/"
+    accept = {"Accept": "application/vnd.pypi.simple.v1+json, text/html;q=0.1"}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=accept), timeout=60) as res:
+            body = res.read()
+            kind = res.headers.get_content_type()
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        raise SystemExit(f"the index answered {error.code} for {url}") from error
+    except OSError as error:
+        raise SystemExit(f"could not reach the index at {url}: {error}") from error
+    # A page in HTML is left for pip to read.
+    return not kind.endswith("json") or bool(json.loads(body)["files"])
 
 
 def run(command: list[str]) -> None:
