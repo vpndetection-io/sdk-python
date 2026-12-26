@@ -20,6 +20,7 @@ reason instead:
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -27,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 import venv
 from pathlib import Path
@@ -118,8 +120,10 @@ def resolve(python: Path, constraint: str) -> tuple[str, str] | None:
         )
         if result.returncode != 0:
             stderr = result.stderr.lower()
-            # "from versions: none" is pip losing the index that just listed the package.
-            if "no matching distribution" in stderr and "from versions: none" not in stderr:
+            # "from versions: none" is pip losing the index that just listed the package, unless
+            # it says this Python is too old for what is there.
+            lost = "from versions: none" in stderr and "different python version" not in stderr
+            if "no matching distribution" in stderr and not lost:
                 return None
             raise SystemExit(f"pip could not resolve {constraint}:\n{result.stderr}")
         install = json.loads(report.read_text())["install"]
@@ -135,20 +139,30 @@ def resolve(python: Path, constraint: str) -> tuple[str, str] | None:
 
 def index_url(python: Path) -> str:
     """The index pip installs from: PIP_INDEX_URL, else its configuration, else PyPI."""
-    configured = os.environ.get("PIP_INDEX_URL")
-    if not configured:
-        command = [str(python), "-m", "pip", "config", "get", "global.index-url"]
-        configured = subprocess.run(command, capture_output=True, text=True, check=False).stdout
-    return configured.strip() or PYPI
+    # `pip config get` misses keys that `pip config list` prints.
+    command = [str(python), "-m", "pip", "config", "list"]
+    listing = subprocess.run(command, capture_output=True, text=True, check=False).stdout
+    settings = dict(line.split("=", 1) for line in listing.splitlines() if "=" in line)
+    configured = (settings.get(key) for key in ("install.index-url", "global.index-url"))
+    found = os.environ.get("PIP_INDEX_URL") or next(filter(None, configured), "")
+    return found.strip().strip("'\"") or PYPI
 
 
 def listed(index: str) -> bool:
     """Whether the index has a file of the package. False only on its own word, a 404 or an
     empty list: an index that cannot be asked ends the run, never skips it."""
-    url = f"{index.rstrip('/')}/{PACKAGE}/"
-    accept = {"Accept": "application/vnd.pypi.simple.v1+json, text/html;q=0.1"}
+    headers = {"Accept": "application/vnd.pypi.simple.v1+json, text/html;q=0.1"}
+    # A login in the address, which pip takes, goes in a header and never into a message.
+    parts = urllib.parse.urlsplit(index)
+    login, _, host = parts.netloc.rpartition("@")
+    if login:
+        # A token alone is a user with an empty password, as pip sends it.
+        login = urllib.parse.unquote(login if ":" in login else f"{login}:")
+        headers["Authorization"] = f"Basic {base64.b64encode(login.encode()).decode()}"
+    url = f"{parts._replace(netloc=host).geturl().rstrip('/')}/{PACKAGE}/"
+    request = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=accept), timeout=60) as res:
+        with urllib.request.urlopen(request, timeout=60) as res:
             body = res.read()
             kind = res.headers.get_content_type()
     except urllib.error.HTTPError as error:
