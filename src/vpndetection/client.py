@@ -74,6 +74,7 @@ from ._core import (
     retry_delay,
     split_login,
     storage_refusal,
+    transferred,
 )
 from ._generated.api.database import (
     database_checksum,
@@ -665,19 +666,23 @@ class DatabaseApi:
         failure leaves neither a truncated file at `path` nor the `.part` behind, and an
         existing copy at `path` survives a refresh that fails.
 
-        A failure DURING the transfer surfaces as it happened, an `httpx` error or an
-        `OSError`, rather than as this library's error type: a reset socket and a full
-        disk are different problems, and only one of them is ours.
+        A link that cannot be fetched, or a transfer that dies part way, is a `network`
+        error. A full disk surfaces as the `OSError` it is.
 
         `build` asks for one build of the dataset, as `download_url` does.
         """
         res = self._open_transfer(dataset_id, format, build)
         try:
-            written = 0
             with part_file(path) as sink:
-                for chunk in res.iter_bytes(TRANSFER_CHUNK_BYTES):
-                    sink.write(chunk)
-                    written += len(chunk)
+
+                def copy() -> int:
+                    written = 0
+                    for chunk in res.iter_bytes(TRANSFER_CHUNK_BYTES):
+                        sink.write(chunk)
+                        written += len(chunk)
+                    return written
+
+                written = transferred(copy, res.status_code)
                 # Inside, so a short transfer fails before anything is moved into place.
                 assert_whole_transfer(res, written)
             return written
@@ -694,7 +699,7 @@ class DatabaseApi:
         """
         res = self._open_transfer(dataset_id, format, build)
         try:
-            body = res.read()
+            body = transferred(res.read, res.status_code)
             assert_whole_transfer(res, len(body))
             return body
         finally:
@@ -711,7 +716,9 @@ class DatabaseApi:
         transfer = self._owner._transfer
 
         def call() -> httpx.Response:
-            res = transfer.send(transfer.build_request("GET", url), stream=True)
+            res = transferred(
+                lambda: transfer.send(transfer.build_request("GET", url), stream=True)
+            )
             if res.status_code != httpx.codes.OK:
                 res.close()
                 raise storage_refusal(res)

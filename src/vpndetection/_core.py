@@ -17,7 +17,7 @@ import secrets
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import IO, Any, TypeVar, cast
@@ -194,6 +194,7 @@ def build_transfer_client(
         timeout=httpx.Timeout(None, connect=timeout),
         transport=transport,
         follow_redirects=True,
+        event_hooks={"request": [lambda req: check_port(req.url)]},
     )
 
 
@@ -201,11 +202,16 @@ def build_async_transfer_client(
     timeout: float | None, transport: httpx.AsyncBaseTransport | None
 ) -> httpx.AsyncClient:
     """`build_transfer_client`, for asyncio."""
+
+    async def check(req: httpx.Request) -> None:
+        check_port(req.url)
+
     return httpx.AsyncClient(
         headers={"User-Agent": user_agent()},
         timeout=httpx.Timeout(None, connect=timeout),
         transport=transport,
         follow_redirects=True,
+        event_hooks={"request": [check]},
     )
 
 
@@ -369,6 +375,12 @@ def exchange(http: httpx.Client, req: httpx.Request, bound: float | None) -> htt
     a thread of its own and the caller waits at most `bound` for it; one abandoned stops at
     its next chunk, or at the per-phase bound `req` also carries.
     """
+    with _host_errors():
+        check_port(req.url)
+        return _exchange(http, req, bound)
+
+
+def _exchange(http: httpx.Client, req: httpx.Request, bound: float | None) -> httpx.Response:
     if bound is None:
         return http.send(req)
     finished = threading.Event()
@@ -400,6 +412,24 @@ async def exchange_async(
 ) -> httpx.Response:
     """`exchange`, awaited. Cancelling the attempt closes its connection, so no thread is
     needed to leave it behind."""
+    with _host_errors():
+        check_port(req.url)
+        return await _exchange_async(http, req, bound)
+
+
+# A host no resolver can encode, the API's own or one a redirect names, was a raw
+# `UnicodeError` out of the call.
+@contextlib.contextmanager
+def _host_errors() -> Iterator[None]:
+    try:
+        yield
+    except UnicodeError as exc:
+        raise VPNDetectionError("network", str(exc)) from None
+
+
+async def _exchange_async(
+    http: httpx.AsyncClient, req: httpx.Request, bound: float | None
+) -> httpx.Response:
     if bound is None:
         return await http.send(req)
     deadline = asyncio.timeout(bound)
@@ -605,6 +635,39 @@ def parse_entry(body: Any, parse: Callable[[dict[str, Any]], T], status: int) ->
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
         raise malformed(exc, status) from exc
     return value
+
+
+def check_port(url: httpx.URL) -> None:
+    """Refuse a port that is none, which httpx lets through: past 65535 the sync client's
+    socket connected to the number's low 16 bits, another service's port, and the async one
+    raised a raw `ExceptionGroup`, as it did for a negative one."""
+    if url.port is not None and not 0 <= url.port <= 65535:
+        raise VPNDetectionError("network", "the URL's port is not between 0 and 65535")
+
+
+# What fetching and reading a download raise: a link httpx cannot parse or a host it cannot
+# encode included. A full disk stays an `OSError`.
+_TRANSFER_FAILURES = (httpx.HTTPError, httpx.InvalidURL, UnicodeError)
+
+
+def transferred(step: Callable[[], T], status: int | None = None) -> T:
+    """`step`, its failure to fetch or read a download raised as this library's `network`
+    error. Raised outside the `except`, so the error holds neither a cause nor a context:
+    httpx's own error holds the request, and with it the signed link."""
+    try:
+        return step()
+    except _TRANSFER_FAILURES as exc:
+        failure = VPNDetectionError("network", str(exc) or type(exc).__name__, status)
+    raise failure
+
+
+async def transferred_async(step: Callable[[], Awaitable[T]], status: int | None = None) -> T:
+    """`transferred`, awaited."""
+    try:
+        return await step()
+    except _TRANSFER_FAILURES as exc:
+        failure = VPNDetectionError("network", str(exc) or type(exc).__name__, status)
+    raise failure
 
 
 def check_api_key(api_key: str | None) -> str | None:

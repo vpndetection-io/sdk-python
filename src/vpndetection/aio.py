@@ -79,6 +79,7 @@ from ._core import (
     retry_delay,
     split_login,
     storage_refusal,
+    transferred_async,
 )
 from ._generated.api.database import (
     database_checksum,
@@ -715,9 +716,8 @@ class AsyncDatabaseApi:
         failure leaves neither a truncated file at `path` nor the `.part` behind, and an
         existing copy at `path` survives a refresh that fails.
 
-        A failure DURING the transfer surfaces as it happened, an `httpx` error or an
-        `OSError`, rather than as this library's error type: a reset socket and a full
-        disk are different problems, and only one of them is ours.
+        A link that cannot be fetched, or a transfer that dies part way, is a `network`
+        error. A full disk surfaces as the `OSError` it is.
 
         `build` asks for one build of the dataset, as `download_url` does.
 
@@ -728,11 +728,16 @@ class AsyncDatabaseApi:
         res = await self._open_transfer(dataset_id, format, build)
         try:
             loop = asyncio.get_running_loop()
-            written = 0
             with part_file(path) as sink:
-                async for chunk in res.aiter_bytes(TRANSFER_CHUNK_BYTES):
-                    await loop.run_in_executor(None, sink.write, chunk)
-                    written += len(chunk)
+
+                async def copy() -> int:
+                    written = 0
+                    async for chunk in res.aiter_bytes(TRANSFER_CHUNK_BYTES):
+                        await loop.run_in_executor(None, sink.write, chunk)
+                        written += len(chunk)
+                    return written
+
+                written = await transferred_async(copy, res.status_code)
                 # Inside, so a short transfer fails before anything is moved into place.
                 assert_whole_transfer(res, written)
             return written
@@ -751,7 +756,7 @@ class AsyncDatabaseApi:
         """
         res = await self._open_transfer(dataset_id, format, build)
         try:
-            body = await res.aread()
+            body = await transferred_async(res.aread, res.status_code)
             assert_whole_transfer(res, len(body))
             return body
         finally:
@@ -770,7 +775,9 @@ class AsyncDatabaseApi:
         transfer = self._owner._transfer
 
         async def call() -> httpx.Response:
-            res = await transfer.send(transfer.build_request("GET", url), stream=True)
+            res = await transferred_async(
+                lambda: transfer.send(transfer.build_request("GET", url), stream=True)
+            )
             if res.status_code != httpx.codes.OK:
                 await res.aclose()
                 raise storage_refusal(res)
