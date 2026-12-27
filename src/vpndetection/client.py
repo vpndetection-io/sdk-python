@@ -76,6 +76,7 @@ from ._core import (
     split_login,
     storage_refusal,
     transferred,
+    unsendable,
 )
 from ._generated.api.database import (
     database_checksum,
@@ -416,6 +417,10 @@ class VPNDetection:
         for ip in unique:
             if is_bogon(ip):
                 answers[ip] = bogon_result(ip)
+                continue
+            refused = unsendable(ip, agents.get(ip))
+            if refused is not None:
+                answers[ip] = refused
                 continue
             hit = self._cache.get((ip, agents.get(ip))) if self._cache is not None else None
             if hit is not None:

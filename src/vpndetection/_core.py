@@ -323,7 +323,9 @@ def request(
     shares, and leaves it rewritten.
     """
     http = client.get_httpx_client()
-    req = http.build_request(**endpoint._get_kwargs(**params), timeout=httpx.Timeout(bound))
+    req = written(
+        lambda: http.build_request(**endpoint._get_kwargs(**params), timeout=httpx.Timeout(bound))
+    )
     res = exchange(http, req, bound)
     return decoded(endpoint, client, res) if decode else res
 
@@ -338,9 +340,35 @@ async def request_async(
 ) -> httpx.Response:
     """`request`, awaited."""
     http = client.get_async_httpx_client()
-    req = http.build_request(**endpoint._get_kwargs(**params), timeout=httpx.Timeout(bound))
+    req = written(
+        lambda: http.build_request(**endpoint._get_kwargs(**params), timeout=httpx.Timeout(bound))
+    )
     res = await exchange_async(http, req, bound)
     return decoded(endpoint, client, res) if decode else res
+
+
+def written(build: Callable[[], httpx.Request]) -> httpx.Request:
+    """The request `build` makes, or a `bad_request` for text no request can hold: one with no
+    UTF-8 was a raw `UnicodeEncodeError`, and a `user_agent` or a zone of 100 KB a raw
+    `httpx.InvalidURL` (6.5.0). The message never repeats the text."""
+    try:
+        return build()
+    except (httpx.InvalidURL, UnicodeError):
+        pass
+    raise VPNDetectionError(
+        "bad_request", "no request can hold this text: it is too long or has no UTF-8"
+    )
+
+
+def unsendable(ip: str, agent: str | None) -> VPNDetectionError | None:
+    """The error of a batch entry whose address or user agent has no UTF-8, which would
+    otherwise fail every address sent with it, or None."""
+    try:
+        ip.encode("utf-8")
+        (agent or "").encode("utf-8")
+    except UnicodeError:
+        return VPNDetectionError("bad_request", "no request can hold this text: it has no UTF-8")
+    return None
 
 
 def decoded(
@@ -483,7 +511,7 @@ def oauth_request(
     """One attempt at an OAuth endpoint, carrying no credential, its failure raised. `body`
     goes as JSON, for `register`; every other one sends a form or nothing."""
     http = client.get_httpx_client()
-    req = _oauth_build(http, method, path, form, bound, body)
+    req = written(lambda: _oauth_build(http, method, path, form, bound, body))
     return oauth_checked(exchange(http, req, bound))
 
 
@@ -497,7 +525,7 @@ async def oauth_request_async(
 ) -> httpx.Response:
     """`oauth_request`, awaited."""
     http = client.get_async_httpx_client()
-    req = _oauth_build(http, method, path, form, bound, body)
+    req = written(lambda: _oauth_build(http, method, path, form, bound, body))
     return oauth_checked(await exchange_async(http, req, bound))
 
 
@@ -735,9 +763,9 @@ def check_timeout(timeout: float | None) -> float | None:
     if (
         isinstance(timeout, bool)
         or not isinstance(timeout, int | float)
-        or not math.isfinite(timeout)
-        or timeout <= 0
-        or timeout > WAIT_CEILING
+        # A comparison, which NaN and infinity fail, and which an int past a float's range
+        # survives: `math.isfinite` raised a raw `OverflowError` on one.
+        or not 0 < timeout <= WAIT_CEILING
     ):
         raise ValueError(
             f"timeout must be a number of seconds greater than 0 and at most "
