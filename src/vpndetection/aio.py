@@ -77,6 +77,7 @@ from ._core import (
     registration_body,
     request_async,
     retry_delay,
+    split_login,
     storage_refusal,
 )
 from ._generated.api.database import (
@@ -167,10 +168,13 @@ class AsyncVPNDetection:
         # Built before any connection, so a size or TTL no cache can keep is refused with
         # nothing opened.
         self._cache = Cache(cache_max_size, cache_ttl) if cache else None
+        # A user and password in the base URL go on each request as a header, and are kept in
+        # no URL.
+        clean, auth = split_login(base_url)
 
         def connections() -> tuple[AuthenticatedClient, httpx.AsyncClient]:
             return (
-                build_client(api_key, base_url, timeout, transport),
+                build_client(api_key, clean, timeout, transport, auth),
                 build_async_transfer_client(timeout, transport),
             )
 
@@ -180,7 +184,7 @@ class AsyncVPNDetection:
         self._loops: dict[asyncio.AbstractEventLoop, _PerLoop] = {}
         self._loops_lock = threading.Lock()
         self._closed = False
-        self._base_url = base_url
+        self._base_url = clean
         self._concurrency = concurrency
         self._retries = check_retries(retries)
         self._timeout = timeout

@@ -72,6 +72,7 @@ from ._core import (
     registration_body,
     request,
     retry_delay,
+    split_login,
     storage_refusal,
 )
 from ._generated.api.database import (
@@ -172,8 +173,11 @@ class VPNDetection:
         # Built before any connection, so a size or TTL no cache can keep is refused with
         # nothing opened.
         self._cache = Cache(cache_max_size, cache_ttl) if cache else None
-        self._client = build_client(api_key, base_url, timeout, transport)
-        self._base_url = base_url
+        # A user and password in the base URL go on each request as a header, and are kept in
+        # no URL.
+        clean, auth = split_login(base_url)
+        self._client = build_client(api_key, clean, timeout, transport, auth)
+        self._base_url = clean
         self._transfer = build_transfer_client(timeout, transport)
         # Only a client that caches shares a request: without a cache every lookup is
         # served, as `cache=False` promises.
