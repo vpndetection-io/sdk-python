@@ -52,6 +52,7 @@ from ._core import (
     check_address,
     check_addresses,
     check_client_concurrency,
+    check_base_url,
     check_concurrency,
     check_ip_address,
     check_retries,
@@ -171,6 +172,7 @@ class AsyncVPNDetection:
         self._cache = Cache(cache_max_size, cache_ttl) if cache else None
         # A user and password in the base URL go on each request as a header, and are kept in
         # no URL.
+        base_url = check_base_url(base_url)
         clean, auth = split_login(base_url)
 
         def connections() -> tuple[AuthenticatedClient, httpx.AsyncClient]:
