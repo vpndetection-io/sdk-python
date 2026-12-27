@@ -155,12 +155,16 @@ def listed(index: str) -> bool:
     # A login in the address, which pip takes, goes in a header and never into a message.
     parts = urllib.parse.urlsplit(index)
     login, _, host = parts.netloc.rpartition("@")
+    authorization = None
     if login:
         # A token alone is a user with an empty password, as pip sends it.
         login = urllib.parse.unquote(login if ":" in login else f"{login}:")
-        headers["Authorization"] = f"Basic {base64.b64encode(login.encode()).decode()}"
+        authorization = f"Basic {base64.b64encode(login.encode()).decode()}"
     url = f"{parts._replace(netloc=host).geturl().rstrip('/')}/{PACKAGE}/"
     request = urllib.request.Request(url, headers=headers)
+    if authorization:
+        # Unredirected: urllib copies an ordinary header to whatever host a redirect names.
+        request.add_unredirected_header("Authorization", authorization)
     try:
         with urllib.request.urlopen(request, timeout=60) as res:
             body = res.read()
