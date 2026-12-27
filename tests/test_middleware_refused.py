@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import datetime
+import functools
 from typing import Any
 
 import pytest
 
-from vpndetection.middleware import RequestView, bind_selectors, validate
+from vpndetection.middleware import Core, Options, RequestView, bind_selectors, validate
 
 
 def view(request: object) -> RequestView:
@@ -39,3 +40,25 @@ def test_a_term_no_answer_can_be_compared_with_is_refused(want: Any) -> None:
 
 def test_a_date_is_still_a_term() -> None:
     validate({"vpn": {"last_seen": datetime.date(2026, 9, 1)}})
+
+
+async def a_coroutine(*_: object) -> bool:
+    return False
+
+
+class AsyncCall:
+    async def __call__(self, request: object) -> bool:
+        return False
+
+
+@pytest.mark.parametrize(
+    "value",
+    [a_coroutine, functools.partial(a_coroutine, 1), AsyncCall()],
+    ids=["function", "partial", "object"],
+)
+@pytest.mark.parametrize("name", ["skip", "ip_selector"])
+def test_an_async_option_the_core_would_never_await_is_refused(name: str, value: Any) -> None:
+    selectors = bind_selectors(view)
+
+    with pytest.raises(TypeError, match=f"{name} must not be async"):
+        Core(Options(api_key="k_1", **{name: value}), selectors.default)

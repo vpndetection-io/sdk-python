@@ -7,7 +7,9 @@ shared conformance corpus is asserted once for Python rather than once per frame
 
 from __future__ import annotations
 
+import functools
 import hashlib
+import inspect
 import ipaddress
 import logging
 import string
@@ -118,6 +120,15 @@ def _check_callable(value: object, name: str) -> None:
             f"vpndetection: {name} must be callable, or None to leave it unset, "
             f"not {type(value).__name__}"
         )
+    # Called and never awaited: an async ``skip`` answered a coroutine, which is true, so
+    # every request was skipped, and an async ``ip_selector`` raised out of every one.
+    called = value
+    while isinstance(called, functools.partial):
+        called = called.func
+    if inspect.iscoroutinefunction(called) or inspect.iscoroutinefunction(
+        getattr(called, "__call__", None)  # noqa: B004 - the object's own async __call__
+    ):
+        raise TypeError(f"vpndetection: {name} must not be async: it is called, never awaited")
 
 
 def names_crawler(agent: str) -> bool:
