@@ -2,6 +2,24 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.5.1 - 2026-12-27
+
+### Fixes
+
+- Middleware: recognize 8 more crawlers ([`d64f906`](https://github.com/vpndetection-io/sdk-python/commit/d64f906d1510cfdf974dafc1869a582a46ab7227))
+- Middleware: recognize 4 more crawlers ([`72a7c89`](https://github.com/vpndetection-io/sdk-python/commit/72a7c89b9fa1f76e1f4d69cfff459f9f6c9eec72))
+- A null anywhere in a lookup answer is refused ([`71e0d49`](https://github.com/vpndetection-io/sdk-python/commit/71e0d49a196922e9028603b181684362b37a0005))
+- Middleware: a base URL that names no lookup API is logged as an error ([`871ceaa`](https://github.com/vpndetection-io/sdk-python/commit/871ceaaa24a1aa914c74047f4690735e4796ec85))
+- A user and password in base_url are kept out of printed URLs and sign-in links ([`297d08c`](https://github.com/vpndetection-io/sdk-python/commit/297d08caa20f14b74ed5faf9e9d790b7b89eee44))
+- A download that cannot be fetched or read fails as a network error ([`deb9190`](https://github.com/vpndetection-io/sdk-python/commit/deb9190c935a22454a3db77f736908cf3ba40c58))
+- print(vars(client)) no longer shows the API key ([`208779e`](https://github.com/vpndetection-io/sdk-python/commit/208779eb02150544ec11f261f16f3aac29e7b3b6))
+- A base_url no request can be sent to is refused where the client is built ([`5b85254`](https://github.com/vpndetection-io/sdk-python/commit/5b85254dab93cfbdbeb19cdd93270deeec4e74c2))
+- Package metadata: list Python 3.15 ([`4852c81`](https://github.com/vpndetection-io/sdk-python/commit/4852c810999ebc69c0f0a337968d3283dc2d7ad5))
+- Middleware: a depth or a term it cannot use is refused where it is set ([`61664c3`](https://github.com/vpndetection-io/sdk-python/commit/61664c343269c05dcb8c1db8661452c2b91d92e2))
+- Text no request can hold, and a huge timeout, fail as the library's own errors ([`2f5e550`](https://github.com/vpndetection-io/sdk-python/commit/2f5e550495b8fb4ebdeeb6d28027bd715889e8a5))
+- Middleware: an async skip or ip_selector is refused where it is set ([`77e7a6b`](https://github.com/vpndetection-io/sdk-python/commit/77e7a6b34ebd7b9f77eb032a772dc1ba01e44d7d))
+- Middleware: printing its options no longer shows the API key or a base_url password ([`85f8f28`](https://github.com/vpndetection-io/sdk-python/commit/85f8f2807e01b795adf7859b294566ca93573a5e))
+
 ## 6.5.0 - 2026-12-25
 
 ### Features
