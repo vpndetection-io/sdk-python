@@ -62,3 +62,11 @@ def test_an_async_option_the_core_would_never_await_is_refused(name: str, value:
 
     with pytest.raises(TypeError, match=f"{name} must not be async"):
         Core(Options(api_key="k_1", **{name: value}), selectors.default)
+
+
+def test_printing_a_middleware_shows_neither_the_key_nor_a_password() -> None:
+    options: Options[Any] = Options(api_key="k_secret", base_url="https://bob:hunter2@h.example")
+    core = Core(options, bind_selectors(view).default)
+
+    for printed in (repr(options), repr(core._options), repr(vars(core))):
+        assert "k_secret" not in printed and "hunter2" not in printed
