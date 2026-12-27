@@ -68,9 +68,8 @@ def test_each_tier_serves_a_superset_of_the_tier_below() -> None:
 
 
 def _tier_fields(raw: dict[str, object]) -> set[str]:
-    """The fields a tier serves: `cap_reached` is on every answer to a key, so a rung with
-    a key is compared on it too, and the keyless one has none to lose."""
-    return set(raw)
+    """The fields a tier serves, which `cap_reached`, on an answer to a key, is not one of."""
+    return set(raw) - {"cap_reached"}
 
 
 def test_a_free_plan_keys_answer_is_the_core_answer_with_no_paid_field() -> None:
@@ -80,7 +79,7 @@ def test_a_free_plan_keys_answer_is_the_core_answer_with_no_paid_field() -> None
     # Past the organization's quota the lookup is a `429`, which `answer_for` skips on.
     raw = answer_for(tiers.FREE).raw
 
-    assert raw["cap_reached"] is False, "an answer is never a capped one"
+    assert raw.get("cap_reached") is not True, "an answer is never a capped one"
     assert isinstance(raw.get("is_vpn"), bool), "the core answer carries is_vpn"
     for field in ("is_hosting", "is_cdn", "is_bot", "company", "abuse"):
         assert field not in raw, f"the free plan answered {field}, which is a paid field"
@@ -121,8 +120,8 @@ def test_a_free_plan_keys_batch_of_one_is_answered() -> None:
         # The organization's quota is spent until it resets: that entry's error.
         assert staging.spent_quota(answer), repr(answer)
         pytest.skip("free: its organization's quota is spent until it resets")
-    assert isinstance(answer.raw.get("cap_reached"), bool)
-    assert answer.raw["cap_reached"] is False, "a capped entry is an error, never an answer"
+    assert answer.raw["ip"] == PROBE
+    assert answer.raw.get("cap_reached") is not True, "a capped entry is an error, never an answer"
 
 
 def test_a_field_a_higher_tier_serves_is_absent_on_a_lower_one_never_false() -> None:

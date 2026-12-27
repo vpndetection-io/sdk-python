@@ -22,8 +22,8 @@ class Rung:
     `widens` is what the rung promises against whichever observable rung sits below it:
     the first paid tier serves strictly more than no key; each paid plan answers its tier's
     fields, but a higher paid tier need only keep what the one under it serves. The free rung's
-    key is on the free plan: its answer is the core answer on its organization's quota and
-    carries `cap_reached`, so it promises nothing and is never the rung a later one is
+    key is on the free plan: its answer is the core answer until its organization's quota is
+    used, and none after, so it promises nothing and is never the rung a later one is
     compared against.
 
     Field COUNTS are deliberately absent. Pinning "starter answers seven fields" turns a
