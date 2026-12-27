@@ -7,6 +7,7 @@ API uses, so what you write here reads like what you get back.
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import decimal
 import math
 import numbers
@@ -143,6 +144,13 @@ def _check_term(want: Any, path: str) -> None:
             _check_term(entry, path)
     elif _is_nan(want):
         raise ValueError(f"vpndetection: block condition {path} is NaN, which no answer equals")
+    elif want is not None and not isinstance(
+        want, (str, numbers.Real, decimal.Decimal, datetime.date)
+    ):
+        raise TypeError(
+            f"vpndetection: block condition {path} is a {type(want).__name__}, which no answer "
+            "can be compared with; give a value, or a list, tuple or set of them"
+        )
 
 
 def _is_number(value: Any) -> bool:
