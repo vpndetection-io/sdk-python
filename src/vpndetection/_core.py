@@ -244,8 +244,7 @@ def request(
 ) -> httpx.Response:
     """One attempt at one generated endpoint, finished within `bound` seconds, or unbounded
     when that is None, and its answer checked by `decoded` unless `decode` is False. A lookup
-    and a batch chunk are not: `to_result` reads them, and the generated decoder refuses a null
-    member it reads as absent.
+    and a batch chunk are not: `to_result` reads them.
 
     Assembled from the endpoint module's `_get_kwargs` and `_build_response` because its
     `sync_detailed` cannot take a timeout. The generated client's `with_timeout` is no way
@@ -834,15 +833,14 @@ def entry_error(entry: dict[str, Any]) -> VPNDetectionError:
 
 def batch_body(res: httpx.Response) -> dict[str, Any]:
     """A chunk's answer, once it holds `results` or `errors` and neither is anything but a
-    map. Anything else is the whole chunk unreadable, a retried `server_error` carrying the
-    status. Each entry is read on its own by `batch_answers`, so one it cannot read is that
-    address's error alone: decoded whole by the generated model, as through 5.7.1, one entry
-    of `null` or `[]` failed every address of its chunk (measured 2026-10-15)."""
+    map, a null included. Anything else is the whole chunk unreadable, a retried
+    `server_error` carrying the status. Each entry is read on its own by `batch_answers`, so
+    one it cannot read is that address's error alone: decoded whole by the generated model, as
+    through 5.7.1, one entry of `null` or `[]` failed every address of its chunk (measured
+    2026-10-15)."""
     body = unwrap(res)
-    members = [body.get(name) for name in ("results", "errors")]
-    if all(m is None for m in members) or any(
-        m is not None and not isinstance(m, dict) for m in members
-    ):
+    members = [body[name] for name in ("results", "errors") if name in body]
+    if not members or not all(isinstance(m, dict) for m in members):
         raise VPNDetectionError(
             "server_error", "the batch answer held neither results nor errors", res.status_code
         )

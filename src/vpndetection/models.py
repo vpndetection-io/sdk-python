@@ -12,8 +12,6 @@ import typing
 from dataclasses import dataclass, field
 from typing import Any, Literal, TypeVar, get_args
 
-import attrs
-
 from ._generated import models as _generated_models
 from ._generated.models.database_format import DatabaseFormat
 from ._generated.models.database_license_type_type_1 import DatabaseLicenseTypeType1
@@ -503,8 +501,8 @@ def to_result(body: dict[str, Any]) -> Result:
     know the sentinel exists. Every field is read on PRESENCE rather than truthiness, or
     a plan that includes a field and answers `false` would lose it.
     """
-    parsed = LookupResponse.from_dict(rfc3339(LookupResponse, absent_nulls(LookupResponse, body)))
-    check_answer(parsed)
+    parsed = LookupResponse.from_dict(rfc3339(LookupResponse, body))
+    check_answer(parsed, null_is_absent=False)
     # The generated model takes any value it finds, so `"ip": null` or `"is_vpn": "yes"`
     # came back as the answer, from a lookup and a batch entry alike (5.7.1, measured
     # 2026-10-15). Each is the server's failure, raised for the caller to report as one.
@@ -512,10 +510,7 @@ def to_result(body: dict[str, Any]) -> Result:
         raise TypeError(f"the answer's ip is not an address: {parsed.ip!r}")
     for flag in (*_FLAGS, "is_bogon", "cap_reached"):
         value = getattr(parsed, flag)
-        # An answer may leave `is_vpn` out, but one that is present is a boolean: null is no
-        # more an answer there than for `ip`.
-        none_ok = flag != "is_vpn"
-        if not isinstance(value, bool | Unset) and not (none_ok and value is None):
+        if not isinstance(value, bool | Unset):
             raise TypeError(f"the answer's {flag} is not a boolean: {value!r}")
     return Result(
         ip=parsed.ip,
@@ -568,9 +563,10 @@ def to_result(body: dict[str, Any]) -> Result:
     )
 
 
-def check_answer(value: Any) -> None:
+def check_answer(value: Any, *, null_is_absent: bool = True) -> None:
     """Raises TypeError where a generated model holds a member of another type than the
     spec gives it, or None in one the spec requires and never sends as null, at any depth.
+    A lookup passes `null_is_absent=False`, which refuses the None of an optional member too.
 
     `from_dict` takes a scalar as it comes and reads a required member by subscript, so
     `"version": "3"`, an `entries` or `bytes` of `"760"`, `"open": "yes"` and a lookup's
@@ -580,11 +576,11 @@ def check_answer(value: Any) -> None:
     """
     if isinstance(value, list | tuple):
         for item in value:
-            check_answer(item)
+            check_answer(item, null_is_absent=null_is_absent)
         return
     if isinstance(value, dict):
         for item in value.values():
-            check_answer(item)
+            check_answer(item, null_is_absent=null_is_absent)
         return
     fields = getattr(type(value), "__attrs_attrs__", None)
     if fields is None:
@@ -594,13 +590,14 @@ def check_answer(value: Any) -> None:
         member = getattr(value, member_field.name)
         hint = hints.get(member_field.name, Any)
         if member is None:
-            # An optional member sent as null reads as absent.
-            if not _conforms(None, hint) and Unset not in typing.get_args(hint):
+            # Outside a lookup, an optional member sent as null reads as absent.
+            absent = null_is_absent and Unset in typing.get_args(hint)
+            if not _conforms(None, hint) and not absent:
                 raise TypeError(f"{type(value).__name__}.{member_field.name} is null")
             continue
         if not _conforms(member, hint):
             raise TypeError(f"{type(value).__name__}.{member_field.name} is not {hint}: {member!r}")
-        check_answer(member)
+        check_answer(member, null_is_absent=null_is_absent)
 
 
 # The spec's `date-time` and `date` are RFC 3339's, and only those are read. The generated
@@ -684,69 +681,6 @@ def _date_time(value: str, name: str) -> str:
     # Its only letters are the `T` and the `Z`.
     capitals = value.upper()
     return value if capitals == value else capitals
-
-
-# Optional in the spec, yet a null is no answer: a re-pin made `is_vpn` and the AS's `type`
-# optional and held their type, so an answer without one reads `None` and one that sends it as
-# null is refused (`to_result`, `_asn`), by the name of its generated field.
-_NULL_REFUSED = frozenset({(LookupResponse, "is_vpn"), (_generated_models.Asn, "type_")})
-
-
-def absent_nulls(model: type, body: Any) -> Any:
-    """`body` with each optional text, number, day or flag sent as null left out, at any
-    depth, so it reads as the member being absent, which is how the API leaves one out.
-
-    A null object or list is a `TypeError`: the API serves one whole or not at all, and read
-    as absent it answered with a detail, or every row of `web`, silently missing. A required
-    member's null stays for the decoder to refuse, and so does that of the members
-    `_NULL_REFUSED` names. `body` itself is never changed, since a lookup hands it on as
-    `raw`."""
-    fields = getattr(model, "__attrs_attrs__", None)
-    if fields is None or not isinstance(body, dict):
-        return body
-    hints = _hints(model)
-    read = body
-    for member_field in fields:
-        # A generated field is named for the wire member, a trailing `_` added where the
-        # name is a Python builtin (`type_`).
-        name = member_field.name.removesuffix("_")
-        if name not in body:
-            continue
-        value = body[name]
-        hint = hints.get(member_field.name, Any)
-        if value is None:
-            if _nests(hint):
-                raise TypeError(f"the answer's {name} is null")
-            optional = member_field.default is not attrs.NOTHING
-            if optional and (model, member_field.name) not in _NULL_REFUSED:
-                read = {key: kept for key, kept in read.items() if key != name}
-            continue
-        walked = _absent_in(hint, value)
-        if walked is not value:
-            read = {**read, name: walked}
-    return read
-
-
-def _nests(hint: Any) -> bool:
-    """Whether a member's type is an object of its own or a list."""
-    return any(
-        hasattr(arm, "__attrs_attrs__") or typing.get_origin(arm) is list for arm in _arms(hint)
-    )
-
-
-def _absent_in(hint: Any, value: Any) -> Any:
-    arms = _arms(hint)
-    if isinstance(value, dict):
-        for arm in arms:
-            if hasattr(arm, "__attrs_attrs__"):
-                value = absent_nulls(arm, value)
-    elif isinstance(value, list):
-        for arm in arms:
-            if typing.get_origin(arm) is list and typing.get_args(arm):
-                items = [_absent_in(typing.get_args(arm)[0], item) for item in value]
-                if any(read is not item for read, item in zip(items, value, strict=True)):
-                    value = items
-    return value
 
 
 _HINTS: dict[type, dict[str, Any]] = {}
@@ -878,11 +812,6 @@ def _location(value: Any) -> Location | None:
 def _asn(value: Any) -> Asn | None:
     if isinstance(value, Unset):
         return None
-    if value.type_ is None:
-        # Optional in the spec, so the generated check lets a null through as absent; one
-        # that is present is a string or the failure, as a null is no more an answer than
-        # for `ip`.
-        raise TypeError("the answer's asn.type is null")
     return Asn(
         asn=value.asn,
         name=value.name,
