@@ -126,7 +126,13 @@ class ClassDetail:
 @dataclass(frozen=True, slots=True)
 class ProxyDetail:
     """The shared detail shape for the residential, datacenter and mobile proxy
-    families, measured over a rolling 90 day window."""
+    families, measured over a rolling 90 day window.
+
+    `match` says how the address matched, on `resproxy` and `mobproxy` alone, so it reads
+    `None` on `dcproxy`: `address` is this exact address, and `block` (IPv6 alone) another
+    address in the same home's or phone's /64 in the last 7 days, whose days the other
+    members then describe. A value a later API serves reads as served.
+    """
 
     provider: str | None = None
     first_seen: datetime.date | None = None
@@ -135,6 +141,8 @@ class ProxyDetail:
     hits_days_pct: int | None = None
     providers_num: int | None = None
     provider_name: str | None = None
+    # Last, so a `ProxyDetail` built by hand positionally still builds.
+    match: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -434,9 +442,9 @@ class Result:
 
     raw: dict[str, Any] = field(default_factory=dict)
 
-    #: False on every answer today: a key past its organization's quota, or a paid key's
-    #: overage cap, is refused with a `429` rather than answered, and the member stays for
-    #: the clients that read it. An answer with it true is never returned: the call raises
+    #: Deprecated: the API no longer sends it, since a key past its organization's quota, or
+    #: a paid key's overage cap, is refused with a `429` rather than answered. It stays for
+    #: the code that reads it. An answer with it true is never returned: the call raises
     #: `CappedAnswerError` with it as `result`.
     cap_reached: bool | None = None
 
@@ -923,6 +931,7 @@ def _proxy(value: Any) -> ProxyDetail | None:
         hits_days_pct=_opt(value.hits_days_pct),
         providers_num=_opt(value.providers_num),
         provider_name=_opt(value.provider_name),
+        match=None if isinstance(value.match, Unset) else str(value.match),
     )
 
 

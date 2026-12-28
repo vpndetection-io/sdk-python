@@ -7,8 +7,10 @@ disagreeing about the same address.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 import pytest
@@ -23,7 +25,9 @@ from vpndetection.middleware import missing_members
 DETAIL_OBJECTS = (
     "vpn",
     "hosting",
+    "resproxy",
     "dcproxy",
+    "mobproxy",
     "ispproxy",
     "pubproxy",
     "carrier",
@@ -127,7 +131,8 @@ def test_lookup_preserves_absent_versus_false_across_every_plan_shape(
         assert unread == set(), f"{name}: the runner reads no {sorted(unread)}"
 
         result = answer_of(client, body["ip"], expect.get("raises"), name)
-        assert stub.calls == [f"GET {DEFAULT_BASE_URL}/{body['ip']}"], f"{name}: sent once"
+        path = quote(body["ip"], safe="")
+        assert stub.calls == [f"GET {DEFAULT_BASE_URL}/{path}"], f"{name}: sent once"
 
         assert result.ip == expect["ip"], name
         assert result.is_bogon is expect["isBogon"], name
@@ -418,7 +423,12 @@ def _at(value: Any, path: str) -> Any:
 def test_a_vocabulary_value_no_published_list_holds_comes_back_as_served(
     make_client: ClientFactory, case: dict[str, Any]
 ) -> None:
-    path, call = VOCABULARY_CALLS[case["call"]]
+    if case["call"] == "lookup":
+        target = case["target"]
+        path = f"/{target}"
+        call: Callable[[Any], Any] = lambda c: dataclasses.asdict(c.lookup(target))
+    else:
+        path, call = VOCABULARY_CALLS[case["call"]]
     seen: list[str] = []
 
     def handle(request: httpx.Request) -> httpx.Response:

@@ -95,6 +95,8 @@ DETAILS: dict[str, dict[str, Any]] = {
         "hits_days_pct": 50,
         "providers_num": 1,
     },
+    "resproxy": {"match": "address", "provider": "p", "provider_name": "P", "hits": 3},
+    "mobproxy": {"match": "block", "provider": "p", "provider_name": "P", "hits": 3},
     "ispproxy": {
         "provider": "brightdata",
         "provider_name": "Bright Data",
@@ -291,6 +293,8 @@ MALFORMED = {
     ),
     "downloads an empty object": ("downloads", {"downloads": {}}),
     "a lookup's dcproxy hits a numeric string": ("lookup", _detailed("dcproxy", hits="3")),
+    "a lookup's resproxy match a number": ("lookup", _detailed("resproxy", match=1)),
+    "a lookup's mobproxy match null": ("lookup", _detailed("mobproxy", match=None)),
     "a lookup's ispproxy provider a number": ("lookup", _detailed("ispproxy", provider=1)),
     "a lookup's ispproxy confidence a number": ("lookup", _detailed("ispproxy", confidence=1)),
     "a lookup's is_ispproxy a string": ("lookup", {**LOOKUP, "is_ispproxy": "yes"}),

@@ -27,15 +27,12 @@ class VpnDetail:
             confidence (str | Unset): How sure we are that it is a VPN: `high`, `medium` or `low`. Where a customer refused
                 by mistake costs you more than a VPN let in, refuse on `high` and ask for more on the others. On the `max` tier.
                 Example: high.
-            method (str | Unset): Never returned, on any plan. It is declared only so that code written for it keeps
-                compiling: read `confidence` in its place.
     """
 
     provider: str | Unset = UNSET
     provider_name: str | Unset = UNSET
     last_seen: datetime.date | Unset = UNSET
     confidence: str | Unset = UNSET
-    method: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -49,8 +46,6 @@ class VpnDetail:
 
         confidence = self.confidence
 
-        method = self.method
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -62,8 +57,6 @@ class VpnDetail:
             field_dict["last_seen"] = last_seen
         if confidence is not UNSET:
             field_dict["confidence"] = confidence
-        if method is not UNSET:
-            field_dict["method"] = method
 
         return field_dict
 
@@ -83,14 +76,11 @@ class VpnDetail:
 
         confidence = d.pop("confidence", UNSET)
 
-        method = d.pop("method", UNSET)
-
         vpn_detail = cls(
             provider=provider,
             provider_name=provider_name,
             last_seen=last_seen,
             confidence=confidence,
-            method=method,
         )
 
         vpn_detail.additional_properties = d

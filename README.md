@@ -59,6 +59,8 @@ Ada opened her account through NordVPN in Milan, so she types in a code from her
 
 A free key answers these flags, the country, the network and the hostname. The VPN's name and the proxy and hosting flags need [a paid plan that answers them](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-python).
 
+An IPv6 address can be flagged as a residential or mobile proxy because of a neighbor. `match` on `resproxy` and `mobproxy` says which: `address` when this very address was in the proxy network, and `block` when another one in the same home or phone was in the last 7 days, which is weaker evidence.
+
 ## Send a list as one batch
 
 With ten thousand addresses, it is tempting to `asyncio.gather` ten thousand lookups. Each of those is a request of its own, and together they run into the rate limit. On a paid plan, `lookup_batch` puts up to 1,000 addresses in a request and sends a few requests side by side:

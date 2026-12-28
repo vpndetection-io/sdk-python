@@ -73,6 +73,7 @@ from .oauth_error import OauthError
 from .oauth_metadata import OauthMetadata
 from .oauth_revoke_response_200 import OauthRevokeResponse200
 from .proxy_detail import ProxyDetail
+from .proxy_detail_match import ProxyDetailMatch
 from .pubproxy_detail import PubproxyDetail
 from .revoke_request import RevokeRequest
 from .satellite_detail import SatelliteDetail
@@ -158,6 +159,7 @@ __all__ = (
     "OauthMetadata",
     "OauthRevokeResponse200",
     "ProxyDetail",
+    "ProxyDetailMatch",
     "PubproxyDetail",
     "RevokeRequest",
     "SatelliteDetail",

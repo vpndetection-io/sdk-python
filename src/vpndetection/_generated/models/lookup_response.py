@@ -62,13 +62,15 @@ class LookupResponse:
             is_bot (bool | Unset): Whether an automated client works from the address: a search engine's crawler, an AI
                 company's, an uptime monitor, an internet scanner or a webhook sender. The flag is about the address, while
                 `user_agent` judges the request itself. From the `starter` tier.
-            is_resproxy (bool | Unset): Whether the address was in a residential proxy network in the last 90 days. It is
-                usually somebody's home connection, lent to strangers, often without its owner knowing, and by now it may be
-                another household's. Ask for more before you refuse. From the `scale` tier.
+            is_resproxy (bool | Unset): Whether the address was in a residential proxy network in the last 90 days or, for
+                IPv6, whether another address in the same home was in the last 7. It is usually somebody's home connection, lent
+                to strangers, often without its owner knowing, and by now it may be another household's. Ask for more before you
+                refuse. From the `scale` tier.
             is_dcproxy (bool | Unset): Whether a datacenter proxy service sold the address, or ran on it, in the last 90
                 days. Nobody lives there, which makes this the clearest of the five proxy flags. From the `scale` tier.
-            is_mobproxy (bool | Unset): Whether the address was in a mobile proxy network in the last 90 days. Phones share
-                addresses by the thousand, so one phone lent to strangers marks all the others. From the `scale` tier.
+            is_mobproxy (bool | Unset): Whether the address was in a mobile proxy network in the last 90 days or, for IPv6,
+                whether another address of the same phone was in the last 7. Phones share IPv4 addresses by the thousand, so one
+                phone lent to strangers marks all the others. From the `scale` tier.
             is_ispproxy (bool | Unset): Whether an ISP proxy service sold the address, or ran on it, in the last 90 days: a
                 server in a datacenter, on addresses that an internet provider registers or announces, so that it passes for a
                 home connection. From the `scale` tier.
@@ -113,13 +115,19 @@ class LookupResponse:
                 object is `{}` when `is_bot` is `false`. From the `scale` tier.
             resproxy (ProxyDetail | Unset): Which proxy network had the address, and how steadily, over the last 90 days. An
                 address in steady use and one that was seen a single time both set the flag, and these numbers tell them apart.
-                The object is `{}` when the flag is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
+                An IPv6 address can also match because of its neighbors in the same home or phone: `match` says when, and the
+                numbers are then the whole block's. The object is `{}` when the flag is `false`, which it becomes 90 days after
+                `last_seen`, or 7 when `match` is `block`. On the `max` tier.
             dcproxy (ProxyDetail | Unset): Which proxy network had the address, and how steadily, over the last 90 days. An
                 address in steady use and one that was seen a single time both set the flag, and these numbers tell them apart.
-                The object is `{}` when the flag is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
+                An IPv6 address can also match because of its neighbors in the same home or phone: `match` says when, and the
+                numbers are then the whole block's. The object is `{}` when the flag is `false`, which it becomes 90 days after
+                `last_seen`, or 7 when `match` is `block`. On the `max` tier.
             mobproxy (ProxyDetail | Unset): Which proxy network had the address, and how steadily, over the last 90 days. An
                 address in steady use and one that was seen a single time both set the flag, and these numbers tell them apart.
-                The object is `{}` when the flag is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
+                An IPv6 address can also match because of its neighbors in the same home or phone: `match` says when, and the
+                numbers are then the whole block's. The object is `{}` when the flag is `false`, which it becomes 90 days after
+                `last_seen`, or 7 when `match` is `block`. On the `max` tier.
             ispproxy (IspproxyDetail | Unset): Which service sells the address as an ISP proxy, and how sure we are of it.
                 The server is in a datacenter while its addresses are an internet provider's, so a look at the network alone
                 takes it for a home. The object is `{}` when `is_ispproxy` is `false`, which it becomes 90 days after
@@ -156,8 +164,8 @@ class LookupResponse:
                 fields are empty when we have no contact. On the `max` tier.
             user_agent (UserAgentVerdict | Unset): What the `User-Agent` you sent says it is, and whether the address bears
                 that out. From the `scale` tier, and only when you send one.
-            cap_reached (bool | Unset): Always `false`. A key past its quota gets a `429` and no answer, so there is nothing
-                to test here. The field stays for clients that already read it.
+            cap_reached (bool | Unset): No longer returned, since a key past its quota gets a `429` and no answer. It is
+                declared only so that code written for it keeps compiling.
     """
 
     ip: str

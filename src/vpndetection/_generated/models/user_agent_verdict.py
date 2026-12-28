@@ -24,8 +24,9 @@ class UserAgentVerdict:
                 `unknown`. Example: bot.
             verdict (UserAgentVerdictVerdict): `verified`: a bot whose operator vouches for this address, so it is what it
                 says. `spoofed`: it uses the name of a bot whose operator vouches for other addresses, and not for this one.
-                `unverifiable`: a bot, with nothing published to check it against. `not_bot`: it doesn't say it is a bot. A
-                script may not say so either, so read `kind` as well. Example: verified.
+                `unverifiable`: a bot, with nothing published to check it against, or an address that may still be its
+                operator's. `not_bot`: it doesn't say it is a bot. A script may not say so either, so read `kind` as well.
+                Example: verified.
     """
 
     agent: str

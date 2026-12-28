@@ -54,16 +54,14 @@ PROXY_KEYS = (
 
 # One entry per dataset the API answers about.
 MEMBERS = {
-    "vpn": Detail(
-        required=("provider", "provider_name", "last_seen"), optional=("confidence", "method")
-    ),
+    "vpn": Detail(required=("provider", "provider_name", "last_seen"), optional=("confidence",)),
     "hosting": Detail(required=CLASS_KEYS),
     "relay": Detail(required=CLASS_KEYS),
     "tor": Detail(required=CLASS_KEYS),
     "cdn": Detail(required=CLASS_KEYS),
-    "resproxy": Detail(required=PROXY_KEYS),
+    "resproxy": Detail(required=PROXY_KEYS, optional=("match",)),
     "dcproxy": Detail(required=PROXY_KEYS),
-    "mobproxy": Detail(required=PROXY_KEYS),
+    "mobproxy": Detail(required=PROXY_KEYS, optional=("match",)),
     "ispproxy": Detail(required=ISPPROXY_KEYS, since=(6, 3)),
     "pubproxy": Detail(
         required=(
