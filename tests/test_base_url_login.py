@@ -1,5 +1,5 @@
-"""A user and a password inside a base URL go on each request as the same Basic header as
-ever, and reach nothing the library prints nor a link for a visitor's browser. One no request
+"""A user and a password inside a base URL go on each request as a Basic header where there
+is no API key, which otherwise takes that header, and reach nothing the library prints nor a link for a visitor's browser. One no request
 could be sent to is refused where the client is built, without being repeated."""
 
 from __future__ import annotations
@@ -83,12 +83,27 @@ def test_a_login_goes_as_a_header_and_is_printed_nowhere(
                 call()
             assert PASSWORD not in "".join(traceback.format_exception(refused.value))
 
-    # The header httpx made from the URL, over the key's, as before.
-    assert asked == [("/8.8.8.8", BASIC), ("/api/v1/database/list", BASIC)]
+    sent = f"Bearer {key}" if key else BASIC
+    assert asked == [("/8.8.8.8", sent), ("/api/v1/database/list", sent)]
     assert PASSWORD not in caplog.text
     assert PASSWORD not in dumped(client.client)
     link = client.oauth.authorization_url("cid", "https://app.example/cb", "challenge")
     assert link.startswith(f"http://{host}/oauth/authorize?"), link
+
+
+@pytest.mark.parametrize("key", ["k_1", None], ids=["keyed", "keyless"])
+def test_a_gateway_still_gets_its_login_on_the_sign_in_calls(
+    make_client: ClientFactory,
+    origin: tuple[str, list[tuple[str, str | None]]],
+    key: str | None,
+) -> None:
+    host, asked = origin
+    client = make_client(base_url=f"http://bob:{PASSWORD}@{host}", api_key=key, retries=0)
+
+    with pytest.raises(VPNDetectionError):
+        client.oauth.metadata()
+
+    assert asked == [("/.well-known/oauth-authorization-server", BASIC)]
 
 
 def test_a_login_on_the_api_host_leaves_the_oauth_calls_where_they_were(

@@ -127,7 +127,9 @@ class VPNDetection:
 
     `base_url` is where the API is, and None or an empty one means the default. Anything but an
     http or https URL with a host, and a port that is no number up to 65535 where it names one,
-    is a `ValueError` here, which does not repeat it.
+    is a `ValueError` here, which does not repeat it. A user and password in it go as Basic auth
+    only on a request that carries no `api_key`, which otherwise takes the `Authorization`
+    header.
 
     The cache is per instance, so an answer is never shared between two clients holding
     different API keys and therefore entitled to different fields. `cache_max_size` is how many

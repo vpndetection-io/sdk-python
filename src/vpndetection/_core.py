@@ -17,7 +17,7 @@ import secrets
 import sys
 import threading
 import time
-from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Generator, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import IO, Any, TypeVar, cast
@@ -120,12 +120,23 @@ def check_base_url(base_url: str | None) -> str:
     return base_url
 
 
+class _Login(httpx.BasicAuth):
+    """A base URL's user and password, as httpx sends them, but never over the API key's
+    header. An `oauth` request carries no key, so a gateway still gets its login there."""
+
+    def auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response, None]:
+        if "authorization" in request.headers:
+            yield request
+        else:
+            yield from super().auth_flow(request)
+
+
 def split_login(base_url: str) -> tuple[str, httpx.BasicAuth | None]:
     """`base_url` without the user and password inside it, and the header they make.
 
     Kept in the URL, they were printed by httpx's own request log and by whatever dumped the
-    client, and `authorization_url` put them in a link for a visitor's browser. httpx made
-    this same header from them, over the API key's, so what a request carries is unchanged.
+    client, and `authorization_url` put them in a link for a visitor's browser. The header is
+    sent only where there is no API key's: through 6.5.1 it took the key's place.
 
     A base URL holding one that no request could be sent to is refused, and not repeated."""
     if "@" not in base_url:
@@ -148,7 +159,7 @@ def split_login(base_url: str) -> tuple[str, httpx.BasicAuth | None]:
         )
     if not url.userinfo:
         return base_url, None
-    auth = httpx.BasicAuth(url.username, url.password) if url.username or url.password else None
+    auth = _Login(url.username, url.password) if url.username or url.password else None
     return str(url.copy_with(userinfo=b"")), auth
 
 
@@ -159,7 +170,7 @@ def build_client(
     transport: httpx.BaseTransport | httpx.AsyncBaseTransport | None,
     auth: httpx.BasicAuth | None = None,
 ) -> AuthenticatedClient:
-    """The generated client, wired for one of our clients."""
+    """The generated client, wired for one of our clients. `auth` is the base URL's login."""
     api_key = check_api_key(api_key)
     # httpx drops one trailing slash when it joins a path onto the base URL and keeps the
     # rest, so a second or third reached the API as `//8.8.8.8`, which prod answers with a
