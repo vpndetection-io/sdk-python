@@ -295,7 +295,11 @@ class _Base(Generic[Req]):
         found: object = self._selector(request)
         if inspect.iscoroutine(found):
             found.close()
-        # Anything but text is no address, as an empty answer is none.
+        # An `ipaddress` address is taken as a lookup takes it.
+        if isinstance(found, ipaddress.IPv4Address | ipaddress.IPv6Address):
+            found = str(found)
+        elif found is not None and not isinstance(found, str):
+            self._warn(f"ip_selector answered {type(found).__name__}, which is no address")
         ip = found.strip() if isinstance(found, str) else ""
         if not ip:
             self._warn(

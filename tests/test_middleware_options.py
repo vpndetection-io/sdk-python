@@ -9,6 +9,7 @@ judge it: what cannot be called is refused where the middleware is built.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 from typing import Any
 
@@ -119,3 +120,14 @@ def test_a_lookup_that_raises_anything_else_is_logged_once_a_minute(
     assert "a lookup raised RuntimeError" in line
     assert ("refused" if fail_closed else "let through") in line
     assert "9.9.9.9" not in line and "closed." not in line
+
+
+@pytest.mark.parametrize("flavor", ["sync", "async"])
+def test_a_selector_may_answer_an_ipaddress_address(flavor: str) -> None:
+    selector: Any = lambda request: ipaddress.ip_address(request.ip)
+    options: Options[Req] = Options(ip_selector=selector)
+
+    lookup = _evaluated(flavor, options, Req("10.0.0.1"))
+
+    assert lookup is not None and lookup.ip == "10.0.0.1"
+    assert lookup.result is not None and lookup.result.is_bogon
