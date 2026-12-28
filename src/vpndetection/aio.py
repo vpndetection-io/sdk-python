@@ -464,19 +464,25 @@ class AsyncVPNDetection:
             if flights:
                 for ip, flight in led.items():
                     flights.land((ip, agents.get(ip)), flight, Abandoned())
+        abandoned: list[str] = []
         for ip, flight in joined.items():
             try:
                 answers[ip] = await asyncio.shield(flight)
             except VPNDetectionError as err:
                 answers[ip] = landed_error(err)
             except Abandoned:
-                # Its leader stopped before the answer landed, so this one goes alone.
-                try:
-                    answers[ip] = await self.lookup(
-                        ip, user_agent=agents.get(ip), retries=retries, timeout=timeout
-                    )
-                except VPNDetectionError as err:
-                    answers[ip] = err
+                abandoned.append(ip)
+        if abandoned:
+            # Their leader stopped before the answers landed, so they are asked again, together.
+            answers.update(
+                await self.lookup_batch(
+                    abandoned,
+                    user_agents={ip: agents[ip] for ip in abandoned if ip in agents},
+                    concurrency=concurrency,
+                    retries=retries,
+                    timeout=timeout,
+                )
+            )
         return {ip: entry_of(answers[carried(ip)]) for ip in asked}
 
     # One POST /batch, mapped back onto the addresses it was asked about. A chunk-level
