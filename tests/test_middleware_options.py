@@ -8,11 +8,13 @@ judge it: what cannot be called is refused where the middleware is built.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import pytest
 
-from vpndetection.middleware import AsyncCore, Core, Options
+from vpndetection import VPNDetectionError
+from vpndetection.middleware import AsyncCore, Core, Lookup, Options
 
 NOT_CALLABLE: dict[str, Any] = {
     "a string": "x-forwarded-for",
@@ -54,3 +56,38 @@ def test_a_function_or_nothing_builds(name: str) -> None:
         for value in (None, lambda _request: None):
             built: dict[str, Any] = {name: value}
             core(Options(**built), default_selector)
+
+
+def _evaluated(flavor: str, options: Options[Req], request: Req) -> Lookup | None:
+    if flavor == "sync":
+        return Core(options, default_selector).evaluate(request)
+    return asyncio.run(AsyncCore(options, default_selector).evaluate(request))
+
+
+@pytest.mark.parametrize("flavor", ["sync", "async"])
+def test_a_skip_that_answers_a_coroutine_skips_nobody_and_warns(flavor: str) -> None:
+    async def claims(_: Req) -> bool:
+        return True
+
+    warnings: list[str] = []
+    skip: Any = lambda request: claims(request)
+    options: Options[Req] = Options(
+        skip=skip, block_condition={"is_vpn": True}, on_warn=warnings.append
+    )
+    lookup = _evaluated(flavor, options, Req("10.0.0.1"))
+
+    assert lookup is not None and lookup.ip == "10.0.0.1", "the request is looked up"
+    assert any("skip answered an awaitable" in line for line in warnings), warnings
+
+
+@pytest.mark.parametrize("flavor", ["sync", "async"])
+def test_a_selector_that_answers_a_coroutine_resolves_no_address(flavor: str) -> None:
+    async def address(request: Req) -> str | None:
+        return request.ip
+
+    selector: Any = lambda request: address(request)
+    options: Options[Req] = Options(ip_selector=selector)
+    lookup = _evaluated(flavor, options, Req())
+
+    assert lookup is not None and lookup.result is None
+    assert isinstance(lookup.error, VPNDetectionError) and lookup.error.kind == "bad_request"
