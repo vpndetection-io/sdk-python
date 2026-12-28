@@ -624,7 +624,8 @@ _DATE_TIME = re.compile(
 
 
 def rfc3339(model: type, body: Any) -> Any:
-    """`body`, once every date its model names, at any depth, is in RFC 3339's form, on a
+    """`body`, once every object and list its model names, at any depth, is one, and every
+    date is in RFC 3339's form, on a
     day, hour, second and offset that exist, each date-time's `t` and `z` in capitals for
     the generated decoder. Raises ValueError otherwise. `body` itself is never changed,
     since a lookup hands it on as `raw`."""
@@ -632,18 +633,41 @@ def rfc3339(model: type, body: Any) -> Any:
     if fields is None or not isinstance(body, dict):
         return body
     hints = _hints(model)
+    # A map the spec types, such as a metadata `sample`, names its members itself.
+    named = {member_field.name for member_field in fields} - {"additional_properties"}
+    others = typing.get_args(hints.get("additional_properties"))[1:]
     read = body
-    for member_field in fields:
-        name = member_field.name
-        if name in body:
-            value = _check_date(hints.get(name, Any), body[name], name)
-            if value is not body[name]:
-                read = {**read, name: value}
+    for name, served in body.items():
+        if name in named:
+            hint = hints.get(name, Any)
+        elif others:
+            hint = others[0]
+        else:
+            continue
+        value = _check_date(hint, served, name)
+        if value is not served:
+            read = {**read, name: value}
     return read
+
+
+def _check_shape(arms: tuple[Any, ...], value: Any, name: str) -> None:
+    """Raises TypeError where `value` is no object or no list and the spec has one there. The
+    generated `from_dict` reads `[]` or `""` as an empty object, and a text as a list of its
+    characters. `{}` still reads as an empty list."""
+    objects = any(hasattr(arm, "__attrs_attrs__") or typing.get_origin(arm) is dict for arm in arms)
+    lists = any(typing.get_origin(arm) is list for arm in arms)
+    if value is None or not (objects or lists):
+        return
+    if objects and isinstance(value, dict):
+        return
+    if lists and (isinstance(value, list) or value == {}):
+        return
+    raise TypeError(f"{name} is not {'an object' if objects else 'a list'}: {value!r}")
 
 
 def _check_date(hint: Any, value: Any, name: str) -> Any:
     arms = _arms(hint)
+    _check_shape(arms, value, name)
     if isinstance(value, str):
         if datetime.datetime in arms:
             return _date_time(value, name)

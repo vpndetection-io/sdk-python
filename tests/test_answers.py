@@ -19,7 +19,7 @@ from typing import Any
 
 import httpx
 import pytest
-from helpers import ClientFactory
+from helpers import TESTDATA, ClientFactory
 
 from vpndetection import Asn, Result, VpnDetail, VPNDetectionError, _core
 from vpndetection.middleware import missing_members
@@ -293,6 +293,22 @@ MALFORMED = {
     ),
     "downloads an empty object": ("downloads", {"downloads": {}}),
     "a lookup's dcproxy hits a numeric string": ("lookup", _detailed("dcproxy", hits="3")),
+    "a lookup's vpn an empty list": ("lookup", {**LOOKUP, "vpn": []}),
+    "a lookup's vpn an empty string": ("lookup", {**LOOKUP, "vpn": ""}),
+    "a lookup's vpn a list of pairs": ("lookup", {**LOOKUP, "vpn": [["provider", "x"]]}),
+    "my_ip's asn an empty string": ("my_ip", {**LOOKUP, "asn": ""}),
+    "a metadata's schema a list": ("metadata", {**METADATA, "schema": []}),
+    "a metadata's schema a string": ("metadata", {**METADATA, "schema": ""}),
+    "a metadata's size a list of pairs": ("metadata", {**METADATA, "size": [["mmdb", 1]]}),
+    "a metadata's sample row a list": ("metadata", {**METADATA, "sample": {"csv": [[]]}}),
+    "a metadata's sample row a string": ("metadata", {**METADATA, "sample": {"csv": [""]}}),
+    "a metadata's sample rows a string": ("metadata", {**METADATA, "sample": {"csv": "ab"}}),
+    "a version's sample_formats a string": ("list", _database({"sample_formats": "mmdb"})),
+    "a version's sample_formats an object": (
+        "list",
+        _database({"sample_formats": {"mmdb": 1}}),
+    ),
+    "checksums a list of pairs": ("checksums", {"checksums": [["md5", "x"]]}),
     "a lookup's resproxy match a number": ("lookup", _detailed("resproxy", match=1)),
     "a lookup's mobproxy match null": ("lookup", _detailed("mobproxy", match=None)),
     "a lookup's ispproxy provider a number": ("lookup", _detailed("ispproxy", provider=1)),
@@ -1053,3 +1069,44 @@ def test_every_trailing_slash_on_the_base_url_is_dropped(
         "/api/v1/database/list",
         "/.well-known/oauth-authorization-server",
     ]
+
+
+DEEP = "[" * 200_000 + "]" * 200_000
+
+
+@pytest.mark.parametrize("name", ["lookup", "my_ip", "list"])
+@pytest.mark.parametrize(
+    "body",
+    [DEEP, '{"ip": "8.8.8.8", "extra": ' + DEEP + "}", '{"databases": ' + DEEP + "}"],
+    ids=["alone", "an extra member", "a catalog"],
+)
+def test_json_nested_past_pythons_limit_is_its_failure(
+    make_client: ClientFactory, name: str, body: str
+) -> None:
+    path, call = CALLS[name]
+    origin = Raw(200, body)
+    client = make_client(transport=origin.transport, cache=False, retries=2)
+
+    outcome = outcome_of(lambda: call(client))
+
+    assert isinstance(outcome, VPNDetectionError), f"{name} answered {outcome!r}"
+    assert (outcome.kind, outcome.status) == ("server_error", 200), repr(outcome)
+    assert origin.paths == [path] * 3
+
+
+def test_a_latitude_past_a_floats_range_is_its_failure_and_one_entrys_in_a_batch(
+    make_client: ClientFactory,
+) -> None:
+    place = next(c for c in TESTDATA["lookup"] if c["name"] == "free-location-asn")["body"]
+    huge = {**place, "ip": "8.8.8.8", "location": {**place["location"], "latitude": 10**400}}
+    origin = Raw(200, json.dumps(huge))
+    client = make_client(transport=origin.transport, cache=False, retries=0)
+    outcome = outcome_of(lambda: client.lookup("8.8.8.8"))
+    assert isinstance(outcome, VPNDetectionError) and outcome.kind == "server_error", repr(outcome)
+
+    good = {**place, "ip": "9.9.9.9"}
+    batch = Raw(200, json.dumps({"results": {"8.8.8.8": huge, "9.9.9.9": good}}))
+    client = make_client(transport=batch.transport, cache=False, retries=0)
+    entries = client.lookup_batch(["8.8.8.8", "9.9.9.9"])
+    assert isinstance(entries["8.8.8.8"], VPNDetectionError)
+    assert entries["9.9.9.9"].ip == "9.9.9.9"

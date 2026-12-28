@@ -385,6 +385,11 @@ def unsendable(ip: str, agent: str | None) -> VPNDetectionError | None:
     return None
 
 
+# What reading a body raises, the generated decoder included: `OverflowError` is a number past
+# a float's range, and `RecursionError` JSON nested past Python's limit.
+_UNREADABLE = (AttributeError, KeyError, OverflowError, RecursionError, TypeError, ValueError)
+
+
 def decoded(
     endpoint: ModuleType, client: AuthenticatedClient, res: httpx.Response
 ) -> httpx.Response:
@@ -408,7 +413,7 @@ def decoded(
         try:
             parsed = endpoint._build_response(client=client, response=_capitalized(res)).parsed
             check_answer(parsed)
-        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        except _UNREADABLE as exc:
             raise malformed(exc, res.status_code) from exc
     return res
 
@@ -709,7 +714,7 @@ def parse_entry(body: Any, parse: Callable[[dict[str, Any]], T], status: int) ->
     try:
         value = parse(body)
         check_answer(value)
-    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+    except _UNREADABLE as exc:
         raise malformed(exc, status) from exc
     return value
 
@@ -1067,7 +1072,7 @@ def batch_answers(chunk: list[str], body: dict[str, Any]) -> dict[str, Result | 
         elif ip in errors:
             try:
                 out[ip] = entry_error(errors[ip])
-            except (AttributeError, KeyError, TypeError, ValueError) as exc:
+            except _UNREADABLE as exc:
                 out[ip] = malformed(exc, 200)
         else:
             out[ip] = VPNDetectionError(
@@ -1121,7 +1126,11 @@ def _listed(body: dict[str, Any], name: str) -> list[Any]:
 
 
 def checksums_of(body: dict[str, Any]) -> dict[str, str]:
-    return dict(body["checksums"])
+    checksums = body["checksums"]
+    # `dict` also takes `[]` and a list of pairs.
+    if not isinstance(checksums, dict):
+        raise TypeError(f"the answer's checksums is not an object: {checksums!r}")
+    return dict(checksums)
 
 
 def retry_delay(err: VPNDetectionError, attempt: int, retries: float) -> float | None:
@@ -1306,5 +1315,6 @@ def _headers(res: httpx.Response) -> httpx.Headers:
 def _decode(content: bytes) -> Any:
     try:
         return json.loads(content)
-    except ValueError:
+    # JSON nested past Python's recursion limit is as unreadable as JSON cut short.
+    except (RecursionError, ValueError):
         return None
