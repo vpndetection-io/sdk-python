@@ -2,6 +2,25 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.6.0 - 2026-12-28
+
+### Features
+
+- resproxy.match and mobproxy.match say whether the address or its IPv6 block matched ([`ed09f2c`](https://github.com/vpndetection-io/sdk-python/commit/ed09f2c36f2ce4726ffdbc4afe57da4c933b6dd2))
+
+### Fixes
+
+- Middleware: an ip_selector may answer an ipaddress address ([`3571fb4`](https://github.com/vpndetection-io/sdk-python/commit/3571fb4c9b11d814b649703e59df42d508890836))
+- Middleware: log a lookup that raises anything but the library's error ([`2e4ee74`](https://github.com/vpndetection-io/sdk-python/commit/2e4ee74091c2c82bfb47b204806b427998c61c08))
+- Middleware: a skip that answers a coroutine skips nobody ([`70dc400`](https://github.com/vpndetection-io/sdk-python/commit/70dc400af96baaaa8bff5a9ed7f09421c3483463))
+- The wait between retries stops growing at a minute ([`0bfe075`](https://github.com/vpndetection-io/sdk-python/commit/0bfe075bd5eccbeba69a11327594c246b507e0d1))
+- An answer of the wrong shape, or past what Python can read, is a server_error ([`7fc07a1`](https://github.com/vpndetection-io/sdk-python/commit/7fc07a17d88698b35e744a816f0caaf9986aef9a))
+- A batch that waited on a canceled one asks again as one batch ([`db58dfa`](https://github.com/vpndetection-io/sdk-python/commit/db58dfa3b8bf2637c034712360b331a9380d769a))
+- With an API key, a login in base_url no longer takes its place ([`d563c51`](https://github.com/vpndetection-io/sdk-python/commit/d563c5125d7ed10cb8dab21d3b85ab99668a149f))
+- download_url hands back only a whole http or https link ([`ae86970`](https://github.com/vpndetection-io/sdk-python/commit/ae86970eb86504805bae04a09eb3b3537a3ee4ab))
+- Keep over-long batch lines from failing the addresses sent with them ([`f936c64`](https://github.com/vpndetection-io/sdk-python/commit/f936c64c44a349f39f69b9cbaf2d37f34147e4b3))
+- Middleware: recognize five more crawlers ([`a3eb6e6`](https://github.com/vpndetection-io/sdk-python/commit/a3eb6e687e16afec4a4974f2e994bd872d7e0d76))
+
 ## 6.5.1 - 2026-12-27
 
 ### Fixes
