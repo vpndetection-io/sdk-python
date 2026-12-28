@@ -1261,6 +1261,7 @@ def test_corpus_a_failed_lookup_is_said_at_most_once_a_minute(
             lookup is not None
             and lookup.blocked is (not expect["passes"])
             and lookup.result is None
+            and isinstance(lookup.error, VPNDetectionError)
             for lookup in found
         )
         if log is None:

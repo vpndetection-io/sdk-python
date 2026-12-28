@@ -9,11 +9,12 @@ judge it: what cannot be called is refused where the middleware is built.
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any
 
 import pytest
 
-from vpndetection import VPNDetectionError
+from vpndetection import AsyncVPNDetection, VPNDetection, VPNDetectionError
 from vpndetection.middleware import AsyncCore, Core, Lookup, Options
 
 NOT_CALLABLE: dict[str, Any] = {
@@ -91,3 +92,30 @@ def test_a_selector_that_answers_a_coroutine_resolves_no_address(flavor: str) ->
 
     assert lookup is not None and lookup.result is None
     assert isinstance(lookup.error, VPNDetectionError) and lookup.error.kind == "bad_request"
+
+
+@pytest.mark.parametrize("fail_closed", [False, True], ids=["fail-open", "fail-closed"])
+@pytest.mark.parametrize("flavor", ["sync", "async"])
+def test_a_lookup_that_raises_anything_else_is_logged_once_a_minute(
+    flavor: str, fail_closed: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    client: Any = VPNDetection() if flavor == "sync" else AsyncVPNDetection()
+    if flavor == "sync":
+        client.close()
+    else:
+        asyncio.run(client.aclose())
+    options: Options[Req] = Options(client=client, fail_closed=fail_closed)
+    built: Any = (Core if flavor == "sync" else AsyncCore)(options, default_selector)
+
+    with caplog.at_level(logging.ERROR, logger="vpndetection"):
+        for _ in range(3):
+            found = (
+                built.evaluate(Req()) if flavor == "sync" else asyncio.run(built.evaluate(Req()))
+            )
+            assert found is not None and found.blocked is fail_closed
+            assert type(found.error) is RuntimeError
+
+    [line] = [record.getMessage() for record in caplog.records]
+    assert "a lookup raised RuntimeError" in line
+    assert ("refused" if fail_closed else "let through") in line
+    assert "9.9.9.9" not in line and "closed." not in line
