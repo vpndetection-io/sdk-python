@@ -69,6 +69,7 @@ from ._core import (
     metadata_of,
     oauth_body,
     oauth_request_async,
+    own_answer,
     parse_body,
     part_file,
     pkce_challenge,
@@ -240,7 +241,7 @@ class AsyncVPNDetection:
         if is_bogon(ip):
             return bogon_result(ip)
         check_ip_address(ip)
-        return raise_if_capped(await self._answer((ip, agent), retries, timeout))
+        return raise_if_capped(own_answer(await self._answer((ip, agent), retries, timeout)))
 
     async def _answer(self, key: Key, retries: float | None, timeout: float | None) -> Result:
         """The answer for an address, a capped one included: the cache holds it a minute,
@@ -483,7 +484,8 @@ class AsyncVPNDetection:
                     timeout=timeout,
                 )
             )
-        return {ip: entry_of(answers[carried(ip)]) for ip in asked}
+        entries = {ip: entry_of(answer) for ip, answer in answers.items()}
+        return {ip: entries[carried(ip)] for ip in asked}
 
     # One POST /batch, mapped back onto the addresses it was asked about. A chunk-level
     # failure - the call refused, the transport failing, the retries exhausted - becomes

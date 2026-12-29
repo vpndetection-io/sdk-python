@@ -7,6 +7,7 @@ import asyncio
 import base64
 import contextlib
 import contextvars
+import dataclasses
 import hashlib
 import ipaddress
 import json
@@ -987,11 +988,27 @@ def raise_if_capped(result: Result) -> Result:
 
 
 def entry_of(answer: Result | VPNDetectionError) -> Result | VPNDetectionError:
-    """A batch entry's value: the answer, or the `CappedAnswerError` a capped one is, as a
-    failing address's value is its error."""
-    if isinstance(answer, Result) and answer.cap_reached is True:
-        return CappedAnswerError(answer)
-    return answer
+    """A batch entry's value: the caller's own copy of the answer, or the `CappedAnswerError`
+    a capped one is, as a failing address's value is its error."""
+    if not isinstance(answer, Result):
+        return answer
+    answer = own_answer(answer)
+    return CappedAnswerError(answer) if answer.cap_reached is True else answer
+
+
+def own_answer(result: Result) -> Result:
+    """`result` with a `raw` that no other call holds. The cache, and a request calls share,
+    hand one answer to all of them, so a caller editing its `raw` edited theirs."""
+    # Walked without recursion: an answer can nest deeper than Python code can follow.
+    top: dict[str, Any] = dict(result.raw)
+    unread: list[dict[str, Any] | list[Any]] = [top]
+    while unread:
+        held = unread.pop()
+        for key, value in held.items() if isinstance(held, dict) else enumerate(held):
+            if isinstance(value, dict | list):
+                held[key] = value.copy()  # type: ignore[index]
+                unread.append(held[key])  # type: ignore[index]
+    return dataclasses.replace(result, raw=top)
 
 
 def batch_request(chunk: list[str], agents: dict[str, str]) -> BatchLookupRequest:

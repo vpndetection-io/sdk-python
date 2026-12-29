@@ -586,7 +586,7 @@ def test_a_cached_answer_keeps_is_vpn_among_what_the_wire_left_out(
     first, second = client.lookup("8.8.8.8"), client.lookup("8.8.8.8")
 
     assert origin.paths == ["/8.8.8.8"], "the second lookup was the cache's"
-    assert second is first
+    assert second == first and second is not first, "each call its own copy"
     assert missing_members({"is_vpn": True}, second) == ["is_vpn"]
 
 
