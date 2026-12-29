@@ -606,11 +606,14 @@ class AsyncCore(_Base[Req]):
 
     async def _deliver(self) -> None:
         """Await an async ``on_warn`` with each line still waiting for it, holding the request
-        no longer for one than a lookup may."""
+        no longer for them all than a lookup may."""
+        if not self._pending:
+            return
+        end = asyncio.get_running_loop().time() + self._timeout
         while self._pending:
             pending, message = self._pending.pop(0)
             try:
-                async with asyncio.timeout(self._timeout):
+                async with asyncio.timeout_at(end):
                     await pending
             except asyncio.CancelledError:
                 task = asyncio.current_task()

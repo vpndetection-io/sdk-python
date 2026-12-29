@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import logging
+import time
 from typing import Any
 
 import pytest
@@ -304,3 +305,28 @@ def test_a_request_canceled_while_an_async_on_warn_runs_stays_canceled(
         assert asyncio.run(main()) is True
 
     assert "could not resolve a client address" in caplog.text
+
+
+def test_lines_waiting_for_a_stuck_on_warn_share_one_timeout(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    async def sink(message: str) -> None:
+        await asyncio.Event().wait()
+
+    async def main() -> float:
+        on_warn: Any = sink
+        core: AsyncCore[Req] = AsyncCore(
+            Options(api_key="k_1", timeout=0.5, on_warn=on_warn, skip=lambda _: True),
+            default_selector,
+        )
+        for message in ("first", "second", "third"):
+            core._warn(message)
+        started = time.monotonic()
+        await core.evaluate(Req())
+        return time.monotonic() - started
+
+    with caplog.at_level(logging.WARNING, logger="vpndetection"):
+        held = asyncio.run(main())
+
+    assert held < 1.2, held
+    assert all(message in _lines(caplog) for message in ("first", "second", "third"))
