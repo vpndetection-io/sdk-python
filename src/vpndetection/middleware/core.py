@@ -231,6 +231,11 @@ class Options(Generic[Req]):
     #: to the client, so it holds for a ``client`` you pass in without changing that client's
     #: timeout for anything else it does. Anything else that is not a finite number above 0
     #: is a ``ValueError`` when the middleware is built.
+    #:
+    #: A lookup that joins one already in flight for its address takes that one's answer,
+    #: under the timeout and retries of the call that started it, so it can hold a request
+    #: longer than this: where a ``client`` you pass in also serves calls of your own with a
+    #: longer timeout.
     timeout: float | None = DEFAULT_TIMEOUT
     #: Retry attempts for a transient failure. Defaults to 0, which None reads as too, unlike
     #: the client's 2. Anything else but a whole number from 0, or ``math.inf``, is a
