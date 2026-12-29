@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import httpx
 import pytest
-from helpers import ClientFactory
+from helpers import TESTDATA, ClientFactory
 
 from vpndetection import AsyncVPNDetection, VPNDetection, VPNDetectionError
 from vpndetection.middleware import Core, Options, RequestView, bind_selectors
@@ -161,10 +161,55 @@ def test_a_base_url_with_no_login_is_taken_as_before(flavor: str) -> None:
         seen.append(str(request.url))
         return httpx.Response(404, json={})
 
-    client = kind(base_url="https://h.example/a@b", transport=httpx.MockTransport(serve), retries=0)
+    client = kind(
+        base_url="https://h.example/a%40b", transport=httpx.MockTransport(serve), retries=0
+    )
     with pytest.raises(VPNDetectionError):
         if isinstance(client, VPNDetection):
             client.lookup("8.8.8.8")
         else:
             asyncio.run(client.lookup("8.8.8.8"))
-    assert seen == ["https://h.example/a@b/8.8.8.8"]
+    assert seen == ["https://h.example/a%40b/8.8.8.8"]
+
+
+CORPUS = TESTDATA["baseUrlLogin"]
+REFUSED = [
+    *CORPUS["refused"],
+    "https://bob:pw@alice:123/456@api.vpndetection.io",
+    "https://alice:123\u2028/456@api.vpndetection.io",
+    "https://alice:123/\u2028456@api.vpndetection.io",
+    "https://proxy.example.test/v1/@edge",
+    "https://proxy.example.test/v1?to=a@b",
+    "https://proxy.example.test/v1#a@b",
+]
+
+
+@pytest.mark.parametrize("kind", [VPNDetection, AsyncVPNDetection])
+@pytest.mark.parametrize("base_url", REFUSED)
+def test_an_at_sign_past_the_host_is_refused_where_the_client_is_built(
+    kind: type[VPNDetection | AsyncVPNDetection], base_url: str
+) -> None:
+    sent: list[str] = []
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        sent.append(str(request.url))
+        return httpx.Response(404, json={})
+
+    with pytest.raises(ValueError, match="base_url") as refused:
+        kind("k_1", base_url=base_url, transport=httpx.MockTransport(serve))
+
+    told = str(refused.value)
+    assert "%40" in told
+    for part in ("alice", "123", "456", "vpndetection", "proxy", "edge", base_url):
+        assert part not in told
+    assert refused.value.__context__ is None and sent == []
+
+
+@pytest.mark.parametrize("kind", [VPNDetection, AsyncVPNDetection])
+@pytest.mark.parametrize(
+    "base_url", [*CORPUS["accepted"], "https://bob:hunter2@proxy.example.test/v1"]
+)
+def test_a_base_url_with_no_at_sign_past_the_host_is_taken(
+    kind: type[VPNDetection | AsyncVPNDetection], base_url: str
+) -> None:
+    kind("k_1", base_url=base_url)

@@ -95,7 +95,7 @@ T = TypeVar("T")
 
 def check_base_url(base_url: str | None) -> str:
     """`base_url`, or the default for None or an empty one, once it is an http or https URL with
-    a host that httpx can read.
+    a host that httpx can read and no ``@`` past it.
 
     Refused where it is SET: `https://h:abc` raised a raw `httpx.InvalidURL` from every call,
     while a port past 65535, or a URL with no scheme or no host, failed each one (3.7.0). Never
@@ -119,6 +119,14 @@ def check_base_url(base_url: str | None) -> str:
         raise ValueError(
             "base_url is not an http or https URL that a request can be sent to: check its "
             "scheme, its host and its port"
+        )
+    # A password with a raw /, ? or # ends the host early: `https://alice:123/456@host` names
+    # the host `alice` and the port 123, so the API key would be sent there.
+    authority_and_rest = re.split(r"[/?#]", base_url.partition("://")[2], maxsplit=1)
+    if len(authority_and_rest) == 2 and "@" in authority_and_rest[1]:
+        raise ValueError(
+            "base_url holds an @ past its host, as a password with a raw /, ? or # leaves one: "
+            "percent-encode the password, and write any other @ there as %40"
         )
     return base_url
 
@@ -148,14 +156,8 @@ def split_login(base_url: str) -> tuple[str, httpx.BasicAuth | None]:
         url = httpx.URL(base_url)
     except httpx.InvalidURL:
         url = None
-    # An `@` in the query or the fragment is a password holding an unescaped `#` or `?`. Raised
-    # outside the `except`, since httpx's message can quote part of that password.
-    if (
-        url is None
-        or url.scheme not in ("http", "https")
-        or not url.host
-        or "@" in url.query.decode() + url.fragment
-    ):
+    # Raised outside the `except`, since httpx's message can quote part of a password.
+    if url is None or url.scheme not in ("http", "https") or not url.host:
         raise ValueError(
             "base_url holds a user or a password, and is no http or https URL that a request "
             "can be sent to"
