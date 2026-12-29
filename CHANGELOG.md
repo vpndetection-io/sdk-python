@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.6.1 - 2026-12-29
+
+### Fixes
+
+- Refuse a base_url with an @ past its host, so the API key stays with its host ([`1ad5e09`](https://github.com/vpndetection-io/sdk-python/commit/1ad5e09f77b98e38c749ec9b588838ae1b8f9ff9))
+- Middleware: look up an address a proxy wrote with its port ([`88690d2`](https://github.com/vpndetection-io/sdk-python/commit/88690d2c53877affc9aa12afd6780006732c9cf9))
+- Middleware: an async on_warn no longer loses its warnings ([`05ea663`](https://github.com/vpndetection-io/sdk-python/commit/05ea663635e20fbb787626502d02fbd7c32f1c9d))
+- Give each call its own result.raw, so editing one answer changes no later one ([`dde9461`](https://github.com/vpndetection-io/sdk-python/commit/dde9461ceeddfc1613fdfdd532ee04c2746c2a3d))
+- Middleware: recognize three more crawlers ([`61a411f`](https://github.com/vpndetection-io/sdk-python/commit/61a411f0cf87d24540f46ca99f05482fd64b13ff))
+
 ## 6.6.0 - 2026-12-28
 
 ### Features
