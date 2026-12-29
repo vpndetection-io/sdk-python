@@ -1508,3 +1508,74 @@ def test_the_async_core_fails_a_capped_lookup_the_same_way(
 
     closed = asyncio.run(run(True))
     assert all(lookup is not None and lookup.blocked is True for lookup in closed)
+
+
+FORWARDED = MIDDLEWARE["forwardedPort"]
+
+
+def _forwarded(
+    flavor: str, address: str, stub: Stub, warned: list[str] | None = None
+) -> Lookup | None:
+    """One request whose selector reads `address`, as a proxy wrote it."""
+    options: dict[str, Any] = {"block_condition": FORWARDED["condition"]}
+    if warned is not None:
+        options["on_warn"] = warned.append
+    if flavor == "sync":
+        client = VPNDetection(api_key="k_1", transport=stub.transport)
+        return Core(Options[Req](client=client, **options), lambda _: address).evaluate(Req())
+
+    async def main() -> Lookup | None:
+        async with AsyncVPNDetection(api_key="k_1", transport=stub.transport) as client:
+            core = AsyncCore(Options[Req](client=client, **options), lambda _: address)
+            return await core.evaluate(Req())
+
+    return asyncio.run(main())
+
+
+@pytest.mark.parametrize("flavor", ["sync", "async"])
+@pytest.mark.parametrize("case", FORWARDED["cases"], ids=lambda c: c["name"])
+def test_an_address_written_with_its_port_is_looked_up_without_it(
+    case: dict[str, str], flavor: str
+) -> None:
+    stub = Stub({case["asked"]: {"body": {"ip": case["asked"], "is_vpn": True}}})
+
+    lookup = _forwarded(flavor, case["address"], stub)
+
+    assert lookup is not None and lookup.blocked is FORWARDED["expect"]["blocked"]
+    assert lookup.ip == case["asked"]
+    assert len(stub.calls) == FORWARDED["expect"]["requests"]
+
+
+@pytest.mark.parametrize("flavor", ["sync", "async"])
+def test_a_private_address_written_with_its_port_is_skipped_and_named(flavor: str) -> None:
+    private = FORWARDED["private"]
+    stub = Stub({})
+    warned: list[str] = []
+
+    lookup = _forwarded(flavor, private["address"], stub, warned)
+
+    assert lookup is not None and lookup.ip == private["names"]
+    assert len(stub.calls) == private["requests"]
+    assert len(warned) == private["warnings"]
+    assert private["names"] in warned[0] and private["address"] not in warned[0]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "45.83.91.1:",
+        "45.83.91.1:abc",
+        "[45.83.91.1]:443",
+        "[2001:4860:4860::8888]443",
+        "example.test:443",
+        "45.83.91.1:51234, 9.9.9.9",
+        "[" + "1" * 10_000,
+    ],
+    ids=lambda text: text[:30],
+)
+def test_text_that_is_no_address_with_a_port_is_left_as_it_stands(text: str) -> None:
+    stub = Stub({})
+
+    lookup = _forwarded("sync", text, stub)
+
+    assert lookup is not None and lookup.ip == text
