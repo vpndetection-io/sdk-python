@@ -20,8 +20,8 @@ class IspproxyDetail:
     `is_ispproxy` is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
 
         Attributes:
-            provider (str | Unset): The proxy service's ID. Below `high` confidence it is our best guess, and it is empty
-                when we have none. Example: brightdata.
+            provider (str | Unset): The proxy service's ID. Below `high` confidence it is the likely one, and it is empty
+                when we don't know. Example: brightdata.
             provider_name (str | Unset): The service's name, to show to people. It is empty when `provider` is, or when our
                 catalog has no name for the ID. Example: Bright Data.
             first_seen (datetime.date | Unset): The day the address was first listed as an ISP proxy. It stays the same for
@@ -29,7 +29,7 @@ class IspproxyDetail:
             last_seen (datetime.date | Unset): The last day the address was listed as an ISP proxy. When that is some days
                 back, it isn't listed anymore. Example: 2026-12-03.
             confidence (IspproxyDetailConfidence | Unset): How sure we are that this is an ISP proxy: `high` is sure, and
-                `medium` is likely. `low` is a maybe, too weak to refuse anybody on by itself. Example: high.
+                `medium` is likely. `low` is less sure than that. Example: high.
     """
 
     provider: str | Unset = UNSET

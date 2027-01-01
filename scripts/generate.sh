@@ -82,5 +82,18 @@ for enum in entitlement_plan_tier standing database_format download_outcome \
 EOF
 done
 
+# A closed enum left in an answer would fail the whole call on the first value the API adds,
+# so stop generation when the list above misses one. Leave request parameters and the
+# enums used only by operations this client does not call alone.
+for file in $(grep -l '(StrEnum):$' src/vpndetection/_generated/models/*.py) ; do
+    grep -q '_missing_' "$file" && continue
+    case "$(basename "$file" .py)" in
+        oauth_authorize_code_challenge_method | oauth_authorize_response_type) ;;
+        account_credential_kind | delivery_create_request_kind | delivery_mode) ;;
+        usage_grain | usage_series_by | usage_top_by) ;;
+        *) echo "${file} is a closed enum: add it to the list of response enums" >&2 ; exit 1 ;;
+    esac
+done
+
 echo "src/vpndetection/_generated <- spec/openapi.yaml"
 grep -m1 '^  version:' spec/openapi.yaml

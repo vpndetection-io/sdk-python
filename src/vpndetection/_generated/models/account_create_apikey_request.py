@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from typing import Any, Self, TypeVar, cast
 
@@ -19,12 +20,19 @@ class AccountCreateApikeyRequest:
         name (str): What to call the key, such as the service that will send it. You see this name wherever the key is
             listed.
         allowed_scopes (list[str] | Unset): What the key may do: `ip.lookup` to look addresses up, `db.download` to
-            download databases. Leave it out and the key can do neither, until somebody gives it a permission in the
-            console. A name we don't know isn't refused, so a misspelled one goes in as it is and allows nothing.
+            download databases. An API key making another has to name at least one, each of them its own. For an app,
+            leaving it out makes a key that can do neither until somebody gives it a permission in the console, and a name
+            we don't know goes in as it is and allows nothing.
+        allowed_cidrs (list[str] | Unset): The addresses the key may be sent from, each an IP or a CIDR. Leave it out
+            and it's anywhere, or wherever the API key making it may be sent from.
+        expires (datetime.datetime | None | Unset): When the key stops working, as an instant with its offset, such as
+            `2027-04-01T00:00:00Z`. Leave it out and it never does, or it stops with the API key making it.
     """
 
     name: str
     allowed_scopes: list[str] | Unset = UNSET
+    allowed_cidrs: list[str] | Unset = UNSET
+    expires: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -33,6 +41,18 @@ class AccountCreateApikeyRequest:
         allowed_scopes: list[str] | Unset = UNSET
         if not isinstance(self.allowed_scopes, Unset):
             allowed_scopes = self.allowed_scopes
+
+        allowed_cidrs: list[str] | Unset = UNSET
+        if not isinstance(self.allowed_cidrs, Unset):
+            allowed_cidrs = self.allowed_cidrs
+
+        expires: None | str | Unset
+        if isinstance(self.expires, Unset):
+            expires = UNSET
+        elif isinstance(self.expires, datetime.datetime):
+            expires = self.expires.isoformat()
+        else:
+            expires = self.expires
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -43,6 +63,10 @@ class AccountCreateApikeyRequest:
         )
         if allowed_scopes is not UNSET:
             field_dict["allowed_scopes"] = allowed_scopes
+        if allowed_cidrs is not UNSET:
+            field_dict["allowed_cidrs"] = allowed_cidrs
+        if expires is not UNSET:
+            field_dict["expires"] = expires
 
         return field_dict
 
@@ -53,9 +77,30 @@ class AccountCreateApikeyRequest:
 
         allowed_scopes = cast(list[str], d.pop("allowed_scopes", UNSET))
 
+        allowed_cidrs = cast(list[str], d.pop("allowed_cidrs", UNSET))
+
+        def _parse_expires(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                expires_type_0 = datetime.datetime.fromisoformat(data)
+
+                return expires_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        expires = _parse_expires(d.pop("expires", UNSET))
+
         account_create_apikey_request = cls(
             name=name,
             allowed_scopes=allowed_scopes,
+            allowed_cidrs=allowed_cidrs,
+            expires=expires,
         )
 
         account_create_apikey_request.additional_properties = d

@@ -154,9 +154,9 @@ class IspproxyDetail:
     `provider` is the proxy network's ID, the empty string where unattributed, and the
     likely one below `high` confidence; `provider_name` is the name the provider catalog
     gives it. `confidence` is how sure we are that the address is an ISP proxy: `high`
-    where we're sure, `medium` where it likely is, and `low` where it may be, on evidence
-    too weak to block it on alone. Any other value a later API serves reads as served. Its
-    flag turns false 90 days after the last day it was listed.
+    where we're sure, `medium` where it likely is, and `low` where we're less sure than that.
+    Any other value a later API serves reads as served. Its flag turns false 90 days after
+    the last day it was listed.
     """
 
     provider: str | None = None
@@ -1040,8 +1040,8 @@ class TokenResponse:
     `apikey_id` names the API key the person picked, and `apikey` is its secret. Either can
     be None: no key was picked, or their role no longer reveals keys. `apikey` also stays
     None after a refresh, which never hands a secret over, and for a key created before
-    secrets could be revealed. The secrets are left out of the repr, so logging one does
-    not leak them.
+    secrets could be revealed. Printing this object hides the secrets. `dataclasses.asdict` copies
+    every field, including the secrets. Keep that dictionary out of logs.
     """
 
     access_token: str = field(repr=False)

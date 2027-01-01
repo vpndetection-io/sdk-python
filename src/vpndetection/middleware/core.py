@@ -228,7 +228,11 @@ class Options(Generic[Req]):
     """How a middleware behaves. Everything is optional, though a server wants an
     ``api_key``, a free one from https://app.vpndetection.io: every lookup it makes counts
     against its organization's quota, and a paid plan's answers carry more fields, the
-    hosting, CDN and proxy flags among them."""
+    hosting, CDN and proxy flags among them.
+
+    Printing the options hides the key and base URL. ``dataclasses.asdict`` copies both,
+    so keep that dictionary out of logs.
+    """
 
     #: An existing client to use. Prefer this if you already hold one: two clients mean
     #: two caches, and a cache is per instance because two keys can be on different
