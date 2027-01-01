@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import functools
+import types
 from typing import Any
 
 import pytest
@@ -30,8 +31,15 @@ def test_a_depth_that_is_no_count_is_refused_where_it_is_set(
 
 @pytest.mark.parametrize(
     "want",
-    [{"CU": 1}.keys(), {"CU": 1}.values(), (c for c in ["CU"]), b"CU", object()],
-    ids=["keys", "values", "generator", "bytes", "object"],
+    [
+        {"CU": 1}.keys(),
+        {"CU": 1}.values(),
+        (c for c in ["CU"]),
+        b"CU",
+        object(),
+        types.MappingProxyType({"code": "CU"}),
+    ],
+    ids=["keys", "values", "generator", "bytes", "object", "mappingproxy"],
 )
 def test_a_term_no_answer_can_be_compared_with_is_refused(want: Any) -> None:
     with pytest.raises(TypeError, match="location.country"):

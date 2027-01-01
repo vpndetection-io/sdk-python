@@ -100,7 +100,7 @@ def validate(condition: Conditions | None) -> None:
         return
     if isinstance(condition, list | tuple) and not condition:
         raise ValueError(
-            "vpndetection: an empty list of block conditions blocks nothing; leave "
+            "vpndetection: an empty list of block conditions constrains nothing and blocks nothing. Leave "
             "block_condition as None to only enrich the request, or list the conditions to "
             "block on"
         )
@@ -136,7 +136,7 @@ def _check_term(want: Any, path: str) -> None:
                 raise ValueError(
                     f"vpndetection: block condition {path}.{side} must be a number, not {got}"
                 )
-    elif isinstance(want, Mapping):
+    elif isinstance(want, dict):
         for member, inner in want.items():
             _check_term(inner, f"{path}.{member}")
     elif isinstance(want, (list, tuple, set, frozenset)):
