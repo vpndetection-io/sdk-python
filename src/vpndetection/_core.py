@@ -1068,7 +1068,11 @@ def entry_error(entry: dict[str, Any]) -> VPNDetectionError:
     """A per-entry failure inside a successful batch: the status the single lookup would
     have answered, and its message, with no headers at all - so a 429 here is a spent
     quota, which is the only kind the API puts in an entry."""
-    return error_from_response(int(entry["status"]), httpx.Headers(), {"error": entry.get("error")})
+    status = entry["status"]
+    message = entry["error"]
+    if type(status) is not int or not isinstance(message, str):
+        raise TypeError("expected an integer status and a string error for this address")
+    return error_from_response(status, httpx.Headers(), {"error": message})
 
 
 def batch_body(res: httpx.Response) -> dict[str, Any]:

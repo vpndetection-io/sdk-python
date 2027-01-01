@@ -1110,3 +1110,37 @@ def test_a_latitude_past_a_floats_range_is_its_failure_and_one_entrys_in_a_batch
     entries = client.lookup_batch(["8.8.8.8", "9.9.9.9"])
     assert isinstance(entries["8.8.8.8"], VPNDetectionError)
     assert entries["9.9.9.9"].ip == "9.9.9.9"
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"status": "403", "error": "refused"},
+        {"status": False, "error": "refused"},
+        {"status": 401.5, "error": "refused"},
+        {"status": 403, "error": None},
+        {"status": 403, "error": 1},
+        {"status": 403},
+    ],
+    ids=["text", "boolean", "fraction", "null-message", "numeric-message", "no-message"],
+)
+def test_a_malformed_batch_error_fails_only_its_address(
+    make_client: ClientFactory, entry: dict[str, Any]
+) -> None:
+    body = {
+        "results": {"1.1.1.1": {**LOOKUP, "ip": "1.1.1.1"}},
+        "errors": {"8.8.8.8": entry, "9.9.9.9": {"status": 403, "error": "refused"}},
+    }
+    origin = Raw(200, json.dumps(body))
+    client = make_client(transport=origin.transport, cache=False, retries=2)
+
+    answers = client.lookup_batch(["8.8.8.8", "1.1.1.1", "9.9.9.9"])
+
+    assert isinstance(answers["1.1.1.1"], Result)
+    refusal = answers["9.9.9.9"]
+    assert isinstance(refusal, VPNDetectionError)
+    assert (refusal.kind, refusal.status) == ("forbidden", 403)
+    failed = answers["8.8.8.8"]
+    assert isinstance(failed, VPNDetectionError)
+    assert (failed.kind, failed.status) == ("server_error", 200)
+    assert origin.paths == ["/batch"]
