@@ -62,8 +62,8 @@ sed -i -e 's/^    token: str$/    token: str = field(repr=False)/' \
 # emitting stops this script rather than leaving one enum closed.
 for enum in entitlement_plan_tier standing database_format download_outcome \
     database_license_type_type_1 database_license_type_type_2_type_1 \
-    database_license_type_type_3_type_1 user_agent_verdict_verdict \
-    ispproxy_detail_confidence proxy_detail_match ; do
+    database_license_type_type_3_type_1 user_agent_verdict_verdict ispproxy_detail_confidence \
+    proxy_detail_match usage_grain ; do
     file="src/vpndetection/_generated/models/${enum}.py"
     [ -f "$file" ] || { echo "no ${file}: the generated enums moved" >&2 ; exit 1 ; }
     class="$(sed -n 's/^class \([A-Za-z0-9]*\)(StrEnum):$/\1/p' "$file")"
@@ -88,9 +88,8 @@ done
 for file in $(grep -l '(StrEnum):$' src/vpndetection/_generated/models/*.py) ; do
     grep -q '_missing_' "$file" && continue
     case "$(basename "$file" .py)" in
-        oauth_authorize_code_challenge_method | oauth_authorize_response_type) ;;
-        account_credential_kind | delivery_create_request_kind | delivery_mode) ;;
-        usage_grain | usage_series_by | usage_top_by) ;;
+        oauth_authorize_code_challenge_method | oauth_authorize_response_type | account_credential_kind) ;;
+        delivery_create_request_kind | delivery_mode | usage_series_by | usage_top_by) ;;
         *) echo "${file} is a closed enum: add it to the list of response enums" >&2 ; exit 1 ;;
     esac
 done
