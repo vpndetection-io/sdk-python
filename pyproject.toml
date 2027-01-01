@@ -48,7 +48,7 @@ dependencies = [
     "certifi>=2026.10.18",  # GHSA-6q48-6c7w-9gw2
     "h11>=0.16.0",  # GHSA-vqfr-h8mv-ghfj, reached through httpcore
     "idna>=3.15",  # GHSA-65pc-fj4g-8rjx
-    "anyio>=4.14.2",  # GHSA-5p39-cfhj-2xmp, GHSA-82r6-8w77-94w6
+    "anyio>=4.17.0",  # GHSA-5p39-cfhj-2xmp, GHSA-82r6-8w77-94w6, GHSA-g36m-r6gw-cj73
 ]
 
 [project.optional-dependencies]
