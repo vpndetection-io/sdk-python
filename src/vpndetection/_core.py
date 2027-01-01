@@ -908,6 +908,12 @@ Key = tuple[str, str | None]
 Address = str | ipaddress.IPv4Address | ipaddress.IPv6Address
 
 
+def _is_address_object(ip: object) -> bool:
+    return isinstance(ip, ipaddress.IPv4Address | ipaddress.IPv6Address) and not isinstance(
+        ip, ipaddress.IPv4Interface | ipaddress.IPv6Interface
+    )
+
+
 def check_address(ip: object) -> str:
     """`ip` as the text a request sends: a string as given, an `ipaddress` address as its text.
 
@@ -919,9 +925,7 @@ def check_address(ip: object) -> str:
     """
     if isinstance(ip, str):
         return ip
-    if isinstance(ip, ipaddress.IPv4Address | ipaddress.IPv6Address) and not isinstance(
-        ip, ipaddress.IPv4Interface | ipaddress.IPv6Interface
-    ):
+    if _is_address_object(ip):
         return str(ip)
     raise VPNDetectionError(
         "bad_request",

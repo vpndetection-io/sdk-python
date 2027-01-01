@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import datetime
 import functools
+import ipaddress
 import types
 from typing import Any
 
+import httpx
 import pytest
 
+from vpndetection import VPNDetection, VPNDetectionError
 from vpndetection.middleware import Core, Options, RequestView, bind_selectors, validate
 
 
@@ -78,3 +81,22 @@ def test_printing_a_middleware_shows_neither_the_key_nor_a_password() -> None:
 
     for printed in (repr(options), repr(core._options), repr(vars(core))):
         assert "k_secret" not in printed and "hunter2" not in printed
+
+
+@pytest.mark.parametrize("address", ["9.9.9.9", "2606:4700:4700::1111"])
+def test_a_selector_returning_an_interface_is_reported(address: str) -> None:
+    sent: list[str] = []
+    warnings: list[str] = []
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        return httpx.Response(200, json={"ip": address})
+
+    interface = ipaddress.ip_interface(address)
+    with VPNDetection("k_1", transport=httpx.MockTransport(serve)) as client:
+        options: Options[None] = Options(client=client, fail_closed=True, on_warn=warnings.append)
+        found = Core(options, lambda _: interface).evaluate(None)
+    assert found is not None and found.blocked
+    assert isinstance(found.error, VPNDetectionError) and found.error.kind == "bad_request"
+    assert sent == []
+    assert any("ip_selector" in line and type(interface).__name__ in line for line in warnings)

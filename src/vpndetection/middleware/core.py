@@ -24,7 +24,14 @@ from typing import Generic, Literal, NamedTuple, TypeVar
 
 from cachetools import TLRUCache
 
-from .._core import DEFAULT_BASE_URL, Address, check_api_key, check_retries, check_timeout
+from .._core import (
+    DEFAULT_BASE_URL,
+    Address,
+    _is_address_object,
+    check_api_key,
+    check_retries,
+    check_timeout,
+)
 from ..aio import AsyncVPNDetection
 from ..bogon import carried, is_bogon, unmapped, without_zone
 from ..client import VPNDetection
@@ -369,7 +376,7 @@ class _Base(Generic[Req]):
         if inspect.iscoroutine(found):
             found.close()
         # An `ipaddress` address is taken as a lookup takes it.
-        if isinstance(found, ipaddress.IPv4Address | ipaddress.IPv6Address):
+        if _is_address_object(found):
             found = str(found)
         elif found is not None and not isinstance(found, str):
             self._warn(f"ip_selector answered {type(found).__name__}, which is no address")
