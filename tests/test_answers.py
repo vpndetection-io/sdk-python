@@ -1144,3 +1144,28 @@ def test_a_malformed_batch_error_fails_only_its_address(
     assert isinstance(failed, VPNDetectionError)
     assert (failed.kind, failed.status) == ("server_error", 200)
     assert origin.paths == ["/batch"]
+
+
+@pytest.mark.parametrize("member", ["id", "format", "md5", "sha1", "sha256", "sha512"])
+@pytest.mark.parametrize("bad", ["missing", "null", "number"])
+def test_checksum_fields_are_checked_on_other_success_statuses(
+    make_client: ClientFactory, member: str, bad: str
+) -> None:
+    path, call = CALLS["checksums"]
+    checksums: dict[str, Any] = {"md5": "a", "sha1": "b", "sha256": "c", "sha512": "d"}
+    body: dict[str, Any] = {"id": "vpn_ip_v1", "format": "mmdb", "checksums": checksums}
+    good = Raw(201, json.dumps(body), "application/json")
+    assert call(make_client(transport=good.transport)) == checksums
+    assert good.paths == [path]
+
+    fields = body if member in body else checksums
+    if bad == "missing":
+        del fields[member]
+    else:
+        fields[member] = None if bad == "null" else 42
+    broken = Raw(201, json.dumps(body), "application/json")
+    client = make_client(transport=broken.transport, retries=1)
+    with pytest.raises(VPNDetectionError) as refused:
+        call(client)
+    assert (refused.value.kind, refused.value.status) == ("server_error", 201)
+    assert broken.paths == [path, path]

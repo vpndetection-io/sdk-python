@@ -1163,10 +1163,18 @@ def _listed(body: dict[str, Any], name: str) -> list[Any]:
 
 
 def checksums_of(body: dict[str, Any]) -> dict[str, str]:
+    # The generated model checks these fields only for a 200. Other successful
+    # statuses must carry the same answer.
+    for member in ("id", "format"):
+        if not isinstance(body[member], str):
+            raise TypeError(f"expected a string for {member}")
     checksums = body["checksums"]
     # `dict` also takes `[]` and a list of pairs.
     if not isinstance(checksums, dict):
         raise TypeError(f"the answer's checksums is not an object: {checksums!r}")
+    for algorithm in ("md5", "sha1", "sha256", "sha512"):
+        if not isinstance(checksums[algorithm], str):
+            raise TypeError(f"expected a string for the {algorithm} checksum")
     return dict(checksums)
 
 
