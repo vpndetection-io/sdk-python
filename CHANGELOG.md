@@ -2,6 +2,21 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.4.2 are described by their release commits.
 
+## 6.6.2 - 2027-01-01
+
+### Fixes
+
+- Reject ambiguous base URLs before sending a request ([`2fb4bfd`](https://github.com/vpndetection-io/sdk-python/commit/2fb4bfd1a93a69f7924c735757f2442b66b3d821))
+- Report a malformed batch error only for its address ([`188f9ba`](https://github.com/vpndetection-io/sdk-python/commit/188f9ba4c43effa550a73d6a2cbcbb27324fe027))
+- Check all required fields in every successful checksum response ([`ea5a554`](https://github.com/vpndetection-io/sdk-python/commit/ea5a55453f50ff082020391b194cf88bcd5dbdfa))
+- Replace lone surrogates in user agents so lookups still run ([`5bdfbcc`](https://github.com/vpndetection-io/sdk-python/commit/5bdfbcc3b8f463f9abfbd73bf8c9bc9f175730a7))
+- Keep asynchronous middleware warnings with their own request ([`c276d94`](https://github.com/vpndetection-io/sdk-python/commit/c276d9491ecc87905c2dbb7c09884bd2cdb36a83))
+- Cancel a lookup without waiting for its queued warnings ([`1dcbfe9`](https://github.com/vpndetection-io/sdk-python/commit/1dcbfe9db36a00d74f6f5d3a8e352c35103f7a33))
+- Reject nested mappings that can never match a block condition ([`b486f1f`](https://github.com/vpndetection-io/sdk-python/commit/b486f1f39c52f3574b56b6b38d1b95a6bc3d52bb))
+- Warn when a client address selector returns a network interface ([`65015c5`](https://github.com/vpndetection-io/sdk-python/commit/65015c5950cfedc976365f86d35d11efe7347f8e))
+- Recognize eleven more crawler signatures ([`15b5739`](https://github.com/vpndetection-io/sdk-python/commit/15b5739a91c2f4f68816b2c8db64cb8d304e1e35))
+- Require AnyIO 4.17.0 or later ([`43379ce`](https://github.com/vpndetection-io/sdk-python/commit/43379cee18c5fd3db58d14e0521523b71dba7d7b))
+
 ## 6.6.1 - 2026-12-29
 
 ### Fixes
