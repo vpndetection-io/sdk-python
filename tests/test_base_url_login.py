@@ -213,3 +213,33 @@ def test_a_base_url_with_no_at_sign_past_the_host_is_taken(
     kind: type[VPNDetection | AsyncVPNDetection], base_url: str
 ) -> None:
     kind("k_1", base_url=base_url)
+
+
+@pytest.mark.parametrize("kind", [VPNDetection, AsyncVPNDetection])
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "https://proxy.example.test\\@edge",
+        "https://proxy.example.test:8443\\@edge/v1",
+        "https://alice:123\\456@edge",
+        "https://proxy.example.test\t@edge",
+        "https://proxy.example.test\x7f@edge",
+    ],
+)
+def test_ambiguous_authorities_are_refused_at_construction(
+    kind: type[VPNDetection | AsyncVPNDetection], base_url: str
+) -> None:
+    def unused(request: httpx.Request) -> httpx.Response:
+        pytest.fail("the constructor must not send a request")
+
+    transport = httpx.MockTransport(unused)
+    for accepted in (
+        "https://alice%5Cuser:pa%09ss@proxy.example.test",
+        "https://proxy.example.test/a\\b",
+    ):
+        kind("example", base_url=accepted, transport=transport)
+    with pytest.raises(ValueError, match="base_url") as refused:
+        kind("example", base_url=base_url, transport=transport)
+    assert refused.value.__context__ is None
+    for part in ("alice", "123", "456", "proxy", "edge", base_url):
+        assert part not in str(refused.value)
