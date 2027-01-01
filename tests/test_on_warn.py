@@ -5,9 +5,11 @@ threads take the same one."""
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any
 
 import httpx
+import pytest
 from helpers import TESTDATA
 
 from vpndetection import AsyncVPNDetection
@@ -53,3 +55,40 @@ def test_a_request_is_held_by_its_own_lines_alone() -> None:
             assert awaited_by == [first]
 
     asyncio.run(main())
+
+
+def test_canceling_a_lookup_does_not_start_its_warning_callback(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    called: list[str] = []
+
+    async def main() -> None:
+        looking = asyncio.Event()
+
+        async def serve(request: httpx.Request) -> httpx.Response:
+            looking.set()
+            await asyncio.Event().wait()
+            raise AssertionError("the canceled lookup resumed")
+
+        async def warn(message: str) -> None:
+            called.append(message)
+
+        async def yes() -> bool:
+            return True
+
+        skip: Any = lambda _: yes()
+        async with AsyncVPNDetection("k_1", transport=httpx.MockTransport(serve)) as client:
+            core: AsyncCore[str] = AsyncCore(
+                Options(client=client, skip=skip, on_warn=warn), address
+            )
+            task = asyncio.create_task(core.evaluate("9.9.9.9"))
+            await asyncio.wait_for(looking.wait(), 1)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+    with caplog.at_level(logging.WARNING, logger="vpndetection"):
+        asyncio.run(main())
+
+    assert not called
+    assert "skip answered an awaitable" in caplog.text

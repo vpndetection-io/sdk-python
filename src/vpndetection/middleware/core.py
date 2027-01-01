@@ -639,10 +639,7 @@ class AsyncCore(_Base[Req]):
                 # The request's own cancellation, not one `on_warn` raised by itself.
                 if task is not None and task.cancelling():
                     _log.warning("%s", message)
-                    for unsent, line in lines[index + 1 :]:
-                        if inspect.iscoroutine(unsent):
-                            unsent.close()
-                        _log.warning("%s", line)
+                    _log_undelivered(lines[index + 1 :])
                     raise
                 _sink_failed(message)
             except Exception:  # noqa: BLE001 - a warning sink that fails must never fail the request
@@ -654,6 +651,11 @@ class AsyncCore(_Base[Req]):
         token = _WAITING.set((self, lines))
         try:
             return await self._classify(request)
+        except asyncio.CancelledError:
+            # Awaiting a callback here could hold the canceled request for another timeout.
+            _log_undelivered(lines)
+            lines.clear()
+            raise
         finally:
             _WAITING.reset(token)
             await self._deliver(lines)
@@ -875,6 +877,13 @@ def _first(warned: set[str], key: str) -> bool:
         return False
     warned.add(key)
     return True
+
+
+def _log_undelivered(lines: list[_Line]) -> None:
+    for pending, message in lines:
+        if inspect.iscoroutine(pending):
+            pending.close()
+        _log.warning("%s", message)
 
 
 def _warn_once(warned: set[str], on_warn: Callable[[str], object] | None, message: str) -> None:
